@@ -517,8 +517,9 @@ Samples (64, seed 42); real = train + val. Flat: free generation. Rock: 64 val w
 
 - a=0.5 is again the best match. Higher strengths lose doors and rooms quickly.
 - **Doors fixed:** 89% of rooms have a door at a=0.5 (v2a: 63%, v1_more at a=0.6: 86%). The door weight was the cause.
-- **Rock works:** with the condition grid given, the model digs bases into rock (walled, typed rooms: kitchen, workshop,
-  bedrooms) or builds beside it, and leaves the rock alone. No wall masses as with the v1 rock shell. Room count and size
+- **Rock works:** with the condition grid of real rock windows given, the model fills the mined-out spaces in the rock
+  with walled, typed rooms (kitchen, workshop, bedrooms) or builds beside the rock, and leaves the rock alone. (Those
+  spaces are free cells in the grid; mining into solid rock is tested in the evaluation below, dig3.) No wall masses as with the v1 rock shell. Room count and size
   are close to real (4.0 vs 3.4 per window, median 17 vs 20 cells).
 - Rooms stay as clean as in v2a: 98% of typed rooms hold one type.
 - **Still open, as in v2a:** too much loose floor outside rooms (11.7% of cells vs 3.3% real; only 1.4% of floor enclosed vs
