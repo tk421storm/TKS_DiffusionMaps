@@ -526,3 +526,69 @@ Samples (64, seed 42); real = train + val. Flat: free generation. Rock: 64 val w
 - Not yet tested: the unbuildable condition (water), inpainting with block masks, the density input. That is step 4.
 
 Files: `docs/history/v2b_mdm/` (config, loss log, metrics at a=0.5/0.75/1.0 flat and rock, a=0.5 sample sheets and ASCII).
+
+## 2026-10-30: v2 evaluation, step 4 (`train/eval_v2.py`, `runs/eval_v2`)
+
+v1_more (logit adjust a=0.6), v2a (a=0.5) and v2b (a=0.5) on the same scenes, 64 each, in one GPU process. Cross-model
+metrics use the v1 categories (room types count as floor, embrasure as wall), so "floor" below includes rooms. Real:
+v2_48 val windows. Mountain and water are measured on the centred 36x36 square, with rock counted as wall.
+Files: `docs/history/eval_v2/` (all metrics, selected sheets).
+
+**Free generation**
+
+| | real | v1_more | v2a | v2b |
+|---|---|---|---|---|
+| Rooms per window | 3.02 | 4.16 | 2.20 | 2.69 |
+| Median room size | 28 | 15 | 25 | 20 |
+| Rooms with a door | 0.96 | 0.74 | 0.61 | **0.86** |
+| Floor + room cells | 0.123 | 0.140 | 0.115 | 0.184 |
+| Floor inside rooms | 0.46 | 0.25 | 0.31 | 0.21 |
+
+**Mountains** (step A's synthetic mountains, 2 mixed seeds). v1_more and v2a get the rock shell, as in game now. v2b gets
+the condition grid (`cond`), or the condition grid with the outer 3 rock cells left free (`dig3`); built cells there count
+as mined out, the rest stays rock. Real: val windows with rock (no seeds).
+
+| | real | v1_more shell | v2a shell | v2b cond | v2b dig3 |
+|---|---|---|---|---|---|
+| Rooms per window | 1.86 | 4.89 | 6.05 | 3.00 | 3.94 |
+| Median room size | 18 | 8 | 4 | 17 | 19.5 |
+| Rooms with a door | 0.74 | 0.56 | 0.22 | 0.80 | 0.82 |
+| Built wall-like cells | 67 | 172 | 208 | 102 | 125 |
+| Open cells along the rock face that are built on | 0.28 | 0.73 | 0.83 | 0.12 | 0.26 |
+| Rooms using rock as part of their outline | 0.44 | 1.86 | 2.28 | 0.30 | 0.45 |
+| Rock cells mined out | | | | | 37 |
+
+- The shell is worse with v2a than with v1: walls trace the rock outline and close blob-shaped slivers (median 4 cells),
+  and only 22% of them have a door.
+- v2b with the condition grid builds normal, typed buildings with doors. With rock fixed it keeps a little away from the
+  face (12% of face cells built vs 28% real). **dig3** matches real hugging closely (26%, 0.45 rooms on rock) and mines
+  about 37 cells per square into the rock edge. dig3 is the way to give rock in game.
+- Without seeds every variant builds less; the seed count still sets density (or the density input, below).
+
+**Water** (synthetic lakes and rivers): the test doesn't separate the models. None of them walls the shore (0-2% of shore
+cells), with water given as empty or, for v2b, as condition 2. The v1 problem in game (wall along water) isn't reproduced
+by these shapes; check in game instead. v2b again has the most rooms with a door (0.87 with 2 seeds vs v2a 0.31).
+
+**Inpainting** (real flat windows, the middle 32x32 regenerated; seam = walls entering the hole that are continued):
+
+| | real | v1_more | v2a | v2b | v2b on rock windows (real) |
+|---|---|---|---|---|---|
+| Rooms per window | 5.97 | 3.81 | 4.73 | 4.78 | 4.08 (4.98) |
+| Rooms with a door | 0.98 | 0.93 | 0.77 | **0.94** | 0.71 (0.80) |
+| Seam continued | | 0.87 | 0.83 | 0.85 | 0.92 |
+
+- All three complete context well. Block-mask training didn't make v2b clearly better than v1 here; v1 was already good at
+  this hole size. v2b does fix v2a's missing doors.
+
+**Room types** (free generation; rooms per 100 windows / median size / with a door): v2b is close to real for the common
+types (bedroom 67/20/0.93 vs real 80/20/1.00; barracks 16/49/0.90 vs 16/42/1.00; kitchen 16/16/1.00 vs 10/18/1.00; dining
+12/92/0.88 vs 11/81/0.81). Rare types are too few to judge (64 windows); rec rooms are short (3 vs 10), bathrooms missing.
+
+**Density input** (v2b, no seeds): the structure share follows the bucket (mean 0.015 / 0.033 / 0.049 / 0.077 / 0.122 for
+buckets 0-4, each within its range), rooms per window 0.9 / 2.2 / 2.9 / 4.3 / 8.0. It works as a density control; the
+game can use bucket 2-3 for vanilla's ~7 rooms per 36x36 instead of extra seeds.
+
+**Conclusions**
+- v2b is the model to take into the game (step 5): rock through the condition grid with dig3, density through the input.
+- The remaining flaw is loose floor: v2b paves 18% of cells against 12% real, and only 21% of it lies in rooms (real 46%).
+  Options: a logit bias against floor, or drop unenclosed floor in the game's placer.

@@ -1,0 +1,910 @@
+{
+ "real": {
+  "free": {
+   "freq_empty": 0.8383525674273858,
+   "freq_door": 0.0022493804748732133,
+   "freq_wall": 0.03566411652835408,
+   "freq_fence": 0.0002161134163208852,
+   "freq_wall_mounted": 0.00034217957584140154,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.12317564257722453,
+   "stray_wall": 0.008551682991100283,
+   "door_valid": 0.9343474779823859,
+   "mounted_valid": 0.9210526315789473,
+   "rooms_per_window": 3.016597510373444,
+   "room_area_median": 28.0,
+   "rooms_with_door": 0.9573590096286108,
+   "floor_enclosed": 0.461276409094232
+  },
+  "mountain": {
+   "freq_empty": 0.8432961772608237,
+   "freq_door": 0.0028058361391694723,
+   "freq_wall": 0.04853883957419311,
+   "freq_fence": 0.00023169404482535795,
+   "freq_wall_mounted": 0.0004293779546304799,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.10469807502635785,
+   "stray_wall": 0.009332066015726259,
+   "door_valid": 0.7537878787878788,
+   "mounted_valid": 0.7425742574257426,
+   "rooms_per_window": 1.856749311294766,
+   "room_area_median": 18.0,
+   "rooms_with_door": 0.7403560830860534,
+   "floor_enclosed": 0.33675768957466246,
+   "wall_like_cells": 67.39944903581267,
+   "floor_cells": 135.68870523415978,
+   "rock_edge_built": 0.2785081532471929,
+   "rooms_on_rock": 0.44352617079889806
+  },
+  "inpaint": {
+   "freq_empty": 0.7398749457465278,
+   "freq_door": 0.004007975260416667,
+   "freq_wall": 0.0635104709201389,
+   "freq_fence": 0.0,
+   "freq_wall_mounted": 0.0007866753472222222,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.19181993272569445,
+   "stray_wall": 0.006961291003058749,
+   "door_valid": 0.9543147208121827,
+   "mounted_valid": 0.9137931034482759,
+   "rooms_per_window": 5.96875,
+   "room_area_median": 28.0,
+   "rooms_with_door": 0.9764397905759162,
+   "floor_enclosed": 0.5587413823581403
+  },
+  "inpaint_rock": {
+   "freq_empty": 0.8275824652777778,
+   "freq_door": 0.002739800347222222,
+   "freq_wall": 0.056498209635416664,
+   "freq_fence": 0.00014241536458333334,
+   "freq_wall_mounted": 0.0006510416666666666,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.11238606770833333,
+   "stray_wall": 0.010535037878787878,
+   "door_valid": 0.7599009900990099,
+   "mounted_valid": 0.8645833333333334,
+   "rooms_per_window": 4.984375,
+   "room_area_median": 25.0,
+   "rooms_with_door": 0.8025078369905956,
+   "floor_enclosed": 0.7538619357953174
+  }
+ },
+ "v1_more_mdm": {
+  "free": {
+   "freq_empty": 0.7960951063368056,
+   "freq_door": 0.002922905815972222,
+   "freq_wall": 0.05963134765625,
+   "freq_fence": 0.001430935329861111,
+   "freq_wall_mounted": 0.00010850694444444444,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.13981119791666666,
+   "stray_wall": 0.009312638580931265,
+   "door_valid": 0.8538283062645011,
+   "mounted_valid": 0.75,
+   "rooms_per_window": 4.15625,
+   "room_area_median": 15.0,
+   "rooms_with_door": 0.7368421052631579,
+   "floor_enclosed": 0.2530558789289872
+  },
+  "mountain_shell_noseed": {
+   "freq_empty": 0.7329282407407407,
+   "freq_door": 0.0019290123456790122,
+   "freq_wall": 0.06948061342592593,
+   "freq_fence": 0.0,
+   "freq_wall_mounted": 1.2056327160493826e-05,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.19565007716049382,
+   "stray_wall": 0.007460097154753644,
+   "door_valid": 0.6875,
+   "mounted_valid": 1.0,
+   "rooms_per_window": 1.390625,
+   "room_area_median": 11.0,
+   "rooms_with_door": 0.550561797752809,
+   "floor_enclosed": 0.09606852353956125,
+   "wall_like_cells": 92.5625,
+   "floor_cells": 253.5625,
+   "rock_edge_built": 0.6936416184971098,
+   "rooms_on_rock": 0.640625,
+   "dug_cells": 0.0
+  },
+  "water_empty_noseed": {
+   "freq_empty": 0.9692081404320988,
+   "freq_door": 0.0016155478395061729,
+   "freq_wall": 0.02101417824074074,
+   "freq_fence": 0.0,
+   "freq_wall_mounted": 0.000277295524691358,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.007884837962962963,
+   "stray_wall": 0.008493771234428085,
+   "door_valid": 0.8582089552238806,
+   "mounted_valid": 0.9565217391304348,
+   "rooms_per_window": 0.671875,
+   "room_area_median": 12.0,
+   "rooms_with_door": 0.813953488372093,
+   "floor_enclosed": 0.14831804281345565,
+   "wall_like_cells": 29.6875,
+   "floor_cells": 10.21875,
+   "shore_wall": 0.001558325912733749,
+   "shore_floor": 0.0
+  },
+  "mountain_shell_mix2": {
+   "freq_empty": 0.6750337577160493,
+   "freq_door": 0.00406298225308642,
+   "freq_wall": 0.1284722222222222,
+   "freq_fence": 0.0,
+   "freq_wall_mounted": 4.8225308641975306e-05,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.1923828125,
+   "stray_wall": 0.004596622889305816,
+   "door_valid": 0.6498516320474778,
+   "mounted_valid": 0.0,
+   "rooms_per_window": 4.890625,
+   "room_area_median": 8.0,
+   "rooms_with_door": 0.5591054313099042,
+   "floor_enclosed": 0.2601992855799962,
+   "wall_like_cells": 171.828125,
+   "floor_cells": 249.328125,
+   "rock_edge_built": 0.7288263382759488,
+   "rooms_on_rock": 1.859375,
+   "dug_cells": 0.0
+  },
+  "water_empty_mix2": {
+   "freq_empty": 0.9016083140432098,
+   "freq_door": 0.004123263888888889,
+   "freq_wall": 0.06897424768518519,
+   "freq_fence": 0.0,
+   "freq_wall_mounted": 0.0001326195987654321,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.02516155478395062,
+   "stray_wall": 0.0024424284717376133,
+   "door_valid": 0.7426900584795322,
+   "mounted_valid": 0.7272727272727273,
+   "rooms_per_window": 3.140625,
+   "room_area_median": 9.0,
+   "rooms_with_door": 0.7512437810945274,
+   "floor_enclosed": 0.34355534259702925,
+   "wall_like_cells": 94.90625,
+   "floor_cells": 32.609375,
+   "shore_wall": 0.012466607301869992,
+   "shore_floor": 0.0
+  },
+  "inpaint": {
+   "freq_empty": 0.7682359483506944,
+   "freq_door": 0.0030110677083333335,
+   "freq_wall": 0.05008273654513889,
+   "freq_fence": 0.0,
+   "freq_wall_mounted": 0.0008612738715277778,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.17780897352430555,
+   "stray_wall": 0.0075878594249201275,
+   "door_valid": 0.9301801801801802,
+   "mounted_valid": 0.8976377952755905,
+   "rooms_per_window": 3.8125,
+   "room_area_median": 31.5,
+   "rooms_with_door": 0.9344262295081968,
+   "floor_enclosed": 0.38304283153438345,
+   "seam_continued": 0.8664850136239782
+  }
+ },
+ "v2a_mdm": {
+  "free": {
+   "freq_empty": 0.8421495225694444,
+   "freq_door": 0.0013970269097222222,
+   "freq_wall": 0.04098171657986111,
+   "freq_fence": 8.138020833333333e-05,
+   "freq_wall_mounted": 0.00015597873263888888,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.115234375,
+   "stray_wall": 0.009213557091148404,
+   "door_valid": 0.8398058252427184,
+   "mounted_valid": 0.6956521739130435,
+   "rooms_per_window": 2.203125,
+   "room_area_median": 25.0,
+   "rooms_with_door": 0.6099290780141844,
+   "floor_enclosed": 0.3080273069679849
+  },
+  "free_native": {
+   "freq_empty": 0.8412407769097222,
+   "freq_door": 0.0013970269097222222,
+   "freq_wall": 0.040351019965277776,
+   "freq_fence": 8.138020833333333e-05,
+   "freq_wall_mounted": 0.00015597873263888888,
+   "freq_embrasure": 0.0006306966145833334,
+   "freq_cover": 0.0005967881944444445,
+   "freq_trap": 0.00011528862847222222,
+   "freq_turret": 0.00019666883680555556,
+   "freq_bedroom": 0.005967881944444444,
+   "freq_barracks": 0.003655327690972222,
+   "freq_dining": 0.0018513997395833333,
+   "freq_rec": 0.0026109483506944445,
+   "freq_kitchen": 0.0029771592881944445,
+   "freq_workshop": 0.001430935329861111,
+   "freq_lab": 0.0014444986979166667,
+   "freq_storage": 0.004584418402777778,
+   "freq_freezer": 0.00189208984375,
+   "freq_bathroom": 0.00048149956597222225,
+   "freq_utility": 0.002041286892361111,
+   "freq_hospital": 0.00347900390625,
+   "freq_crypt": 0.002753363715277778,
+   "freq_temple": 0.0007527669270833334,
+   "freq_nursery": 0.0023193359375,
+   "freq_barn": 0.0003662109375,
+   "freq_room_untyped": 0.002373589409722222,
+   "freq_room_empty": 0.005947536892361111,
+   "freq_floor": 0.06830512152777778,
+   "stray_wall": 0.009213557091148404,
+   "door_valid": 0.8398058252427184,
+   "mounted_valid": 0.6956521739130435,
+   "rooms_per_window": 2.203125,
+   "room_area_median": 25.0,
+   "rooms_with_door": 0.6099290780141844,
+   "floor_enclosed": 0.029189833200953138,
+   "room_typed_cells": 0.9034381858083395,
+   "room_type_pure": 0.972972972972973,
+   "room_type_outside": 0.2861271676300578,
+   "typed_with_door": 0.6396396396396397
+  },
+  "types": {
+   "crypt": {
+    "per100": 6.25,
+    "median_size": 91.5,
+    "with_door": 0.0
+   },
+   "room_untyped": {
+    "per100": 15.625,
+    "median_size": 19.5,
+    "with_door": 0.6
+   },
+   "room_empty": {
+    "per100": 23.4375,
+    "median_size": 30.0,
+    "with_door": 0.7333333333333333
+   },
+   "storage": {
+    "per100": 14.0625,
+    "median_size": 58.0,
+    "with_door": 0.5555555555555556
+   },
+   "kitchen": {
+    "per100": 12.5,
+    "median_size": 39.0,
+    "with_door": 0.875
+   },
+   "bedroom": {
+    "per100": 39.0625,
+    "median_size": 24.0,
+    "with_door": 0.6
+   },
+   "hospital": {
+    "per100": 6.25,
+    "median_size": 76.5,
+    "with_door": 1.0
+   },
+   "barracks": {
+    "per100": 14.0625,
+    "median_size": 42.0,
+    "with_door": 0.5555555555555556
+   },
+   "utility": {
+    "per100": 3.125,
+    "median_size": 37.0,
+    "with_door": 0.5
+   },
+   "temple": {
+    "per100": 3.125,
+    "median_size": 33.0,
+    "with_door": 0.5
+   },
+   "dining": {
+    "per100": 10.9375,
+    "median_size": 20.0,
+    "with_door": 0.42857142857142855
+   },
+   "barn": {
+    "per100": 1.5625,
+    "median_size": 54.0,
+    "with_door": 0.0
+   },
+   "workshop": {
+    "per100": 6.25,
+    "median_size": 37.5,
+    "with_door": 1.0
+   },
+   "nursery": {
+    "per100": 4.6875,
+    "median_size": 91.0,
+    "with_door": 0.3333333333333333
+   },
+   "freezer": {
+    "per100": 6.25,
+    "median_size": 61.5,
+    "with_door": 1.0
+   },
+   "lab": {
+    "per100": 3.125,
+    "median_size": 106.5,
+    "with_door": 1.0
+   },
+   "bathroom": {
+    "per100": 3.125,
+    "median_size": 28.0,
+    "with_door": 1.0
+   }
+  },
+  "mountain_shell_noseed": {
+   "freq_empty": 0.8365403163580247,
+   "freq_door": 0.0010730131172839506,
+   "freq_wall": 0.08156105324074074,
+   "freq_fence": 0.0,
+   "freq_wall_mounted": 4.8225308641975306e-05,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.08077739197530864,
+   "stray_wall": 0.006795686216575565,
+   "door_valid": 0.4157303370786517,
+   "mounted_valid": 0.25,
+   "rooms_per_window": 2.59375,
+   "room_area_median": 8.0,
+   "rooms_with_door": 0.22289156626506024,
+   "floor_enclosed": 0.44656716417910447,
+   "wall_like_cells": 107.15625,
+   "floor_cells": 104.6875,
+   "rock_edge_built": 0.7843679316411158,
+   "rooms_on_rock": 1.75,
+   "dug_cells": 0.0
+  },
+  "water_empty_noseed": {
+   "freq_empty": 0.9612509645061729,
+   "freq_door": 0.0005184220679012346,
+   "freq_wall": 0.015600887345679012,
+   "freq_fence": 0.0008318865740740741,
+   "freq_wall_mounted": 0.00010850694444444444,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.021689332561728395,
+   "stray_wall": 0.014577259475218658,
+   "door_valid": 0.7674418604651163,
+   "mounted_valid": 0.8888888888888888,
+   "rooms_per_window": 0.25,
+   "room_area_median": 25.5,
+   "rooms_with_door": 0.5625,
+   "floor_enclosed": 0.3079488604780434,
+   "wall_like_cells": 22.109375,
+   "floor_cells": 28.109375,
+   "shore_wall": 0.0,
+   "shore_floor": 0.0
+  },
+  "mountain_shell_mix2": {
+   "freq_empty": 0.7626109182098766,
+   "freq_door": 0.001820505401234568,
+   "freq_wall": 0.15846836419753085,
+   "freq_fence": 0.0,
+   "freq_wall_mounted": 0.0001326195987654321,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.07696759259259259,
+   "stray_wall": 0.0034967692892436337,
+   "door_valid": 0.3576158940397351,
+   "mounted_valid": 0.36363636363636365,
+   "rooms_per_window": 6.046875,
+   "room_area_median": 4.0,
+   "rooms_with_door": 0.21963824289405684,
+   "floor_enclosed": 0.4780701754385965,
+   "wall_like_cells": 207.90625,
+   "floor_cells": 99.75,
+   "rock_edge_built": 0.8321186227695401,
+   "rooms_on_rock": 2.28125,
+   "dug_cells": 0.0
+  },
+  "water_empty_mix2": {
+   "freq_empty": 0.9319299768518519,
+   "freq_door": 0.0009283371913580247,
+   "freq_wall": 0.05442226080246913,
+   "freq_fence": 0.0,
+   "freq_wall_mounted": 0.00012056327160493826,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.012598861882716049,
+   "stray_wall": 0.007294429708222812,
+   "door_valid": 0.6623376623376623,
+   "mounted_valid": 0.9,
+   "rooms_per_window": 1.53125,
+   "room_area_median": 10.0,
+   "rooms_with_door": 0.30612244897959184,
+   "floor_enclosed": 0.44401913875598087,
+   "wall_like_cells": 71.890625,
+   "floor_cells": 16.328125,
+   "shore_wall": 0.010908281389136243,
+   "shore_floor": 0.0
+  },
+  "inpaint": {
+   "freq_empty": 0.7793240017361112,
+   "freq_door": 0.0027669270833333335,
+   "freq_wall": 0.05953640407986111,
+   "freq_fence": 0.0,
+   "freq_wall_mounted": 0.0008477105034722222,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.1575249565972222,
+   "stray_wall": 0.009546271338724169,
+   "door_valid": 0.8995098039215687,
+   "mounted_valid": 0.888,
+   "rooms_per_window": 4.734375,
+   "room_area_median": 28.0,
+   "rooms_with_door": 0.768976897689769,
+   "floor_enclosed": 0.5039176855519201,
+   "seam_continued": 0.8283378746594006
+  }
+ },
+ "v2b_mdm": {
+  "free": {
+   "freq_empty": 0.7619357638888888,
+   "freq_door": 0.004170735677083333,
+   "freq_wall": 0.04966905381944445,
+   "freq_fence": 0.0001220703125,
+   "freq_wall_mounted": 0.00019666883680555556,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.1839057074652778,
+   "stray_wall": 0.010310676977343645,
+   "door_valid": 0.8504065040650407,
+   "mounted_valid": 0.7241379310344828,
+   "rooms_per_window": 2.6875,
+   "room_area_median": 20.0,
+   "rooms_with_door": 0.8546511627906976,
+   "floor_enclosed": 0.20591489047864886
+  },
+  "free_native": {
+   "freq_empty": 0.7608506944444444,
+   "freq_door": 0.004170735677083333,
+   "freq_wall": 0.048909505208333336,
+   "freq_fence": 0.0001220703125,
+   "freq_wall_mounted": 0.00019666883680555556,
+   "freq_embrasure": 0.0007595486111111111,
+   "freq_cover": 0.0006849500868055555,
+   "freq_trap": 0.0002780490451388889,
+   "freq_turret": 0.0001220703125,
+   "freq_bedroom": 0.009331597222222222,
+   "freq_barracks": 0.004374186197916667,
+   "freq_dining": 0.005703396267361111,
+   "freq_rec": 0.0033365885416666665,
+   "freq_kitchen": 0.0017496744791666667,
+   "freq_workshop": 0.003607855902777778,
+   "freq_lab": 0.00335693359375,
+   "freq_storage": 0.005418565538194444,
+   "freq_freezer": 0.0027601453993055555,
+   "freq_bathroom": 0.0003865559895833333,
+   "freq_utility": 0.00274658203125,
+   "freq_hospital": 0.0030992296006944445,
+   "freq_crypt": 0.0035875108506944445,
+   "freq_temple": 0.0009969075520833333,
+   "freq_nursery": 0.001803927951388889,
+   "freq_barn": 0.00037299262152777775,
+   "freq_room_untyped": 0.001925998263888889,
+   "freq_room_empty": 0.007073296440972222,
+   "freq_floor": 0.12227376302083333,
+   "stray_wall": 0.010310676977343645,
+   "door_valid": 0.8504065040650407,
+   "mounted_valid": 0.7241379310344828,
+   "rooms_per_window": 2.6875,
+   "room_area_median": 20.0,
+   "rooms_with_door": 0.8546511627906976,
+   "floor_enclosed": 0.013144758735440932,
+   "room_typed_cells": 0.9325078479246599,
+   "room_type_pure": 0.958041958041958,
+   "room_type_outside": 0.4116417253521127,
+   "typed_with_door": 0.9020979020979021
+  },
+  "types": {
+   "room_untyped": {
+    "per100": 14.0625,
+    "median_size": 15.0,
+    "with_door": 1.0
+   },
+   "barracks": {
+    "per100": 15.625,
+    "median_size": 49.0,
+    "with_door": 0.9
+   },
+   "room_empty": {
+    "per100": 40.625,
+    "median_size": 12.0,
+    "with_door": 0.9615384615384616
+   },
+   "kitchen": {
+    "per100": 15.625,
+    "median_size": 15.5,
+    "with_door": 1.0
+   },
+   "freezer": {
+    "per100": 6.25,
+    "median_size": 83.0,
+    "with_door": 0.75
+   },
+   "storage": {
+    "per100": 20.3125,
+    "median_size": 40.0,
+    "with_door": 0.8461538461538461
+   },
+   "bedroom": {
+    "per100": 67.1875,
+    "median_size": 20.0,
+    "with_door": 0.9302325581395349
+   },
+   "utility": {
+    "per100": 6.25,
+    "median_size": 30.0,
+    "with_door": 1.0
+   },
+   "dining": {
+    "per100": 12.5,
+    "median_size": 92.0,
+    "with_door": 0.875
+   },
+   "temple": {
+    "per100": 1.5625,
+    "median_size": 70.0,
+    "with_door": 1.0
+   },
+   "crypt": {
+    "per100": 4.6875,
+    "median_size": 185.0,
+    "with_door": 0.0
+   },
+   "hospital": {
+    "per100": 6.25,
+    "median_size": 61.5,
+    "with_door": 1.0
+   },
+   "barn": {
+    "per100": 1.5625,
+    "median_size": 40.0,
+    "with_door": 0.0
+   },
+   "workshop": {
+    "per100": 4.6875,
+    "median_size": 33.0,
+    "with_door": 1.0
+   },
+   "rec": {
+    "per100": 3.125,
+    "median_size": 49.5,
+    "with_door": 1.0
+   },
+   "lab": {
+    "per100": 1.5625,
+    "median_size": 77.0,
+    "with_door": 0.0
+   },
+   "nursery": {
+    "per100": 1.5625,
+    "median_size": 224.0,
+    "with_door": 1.0
+   }
+  },
+  "mountain_cond_noseed": {
+   "freq_empty": 0.8839578510802469,
+   "freq_door": 0.002459490740740741,
+   "freq_wall": 0.036144868827160496,
+   "freq_fence": 0.00014467592592592592,
+   "freq_wall_mounted": 3.616898148148148e-05,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.07725694444444445,
+   "stray_wall": 0.009956853634251576,
+   "door_valid": 0.7843137254901961,
+   "mounted_valid": 0.6666666666666666,
+   "rooms_per_window": 1.046875,
+   "room_area_median": 15.0,
+   "rooms_with_door": 0.7910447761194029,
+   "floor_enclosed": 0.16198501872659177,
+   "wall_like_cells": 50.265625,
+   "floor_cells": 100.125,
+   "rock_edge_built": 0.08268409148027142,
+   "rooms_on_rock": 0.125,
+   "dug_cells": 0.0
+  },
+  "mountain_dig3_noseed": {
+   "freq_empty": 0.8366488233024691,
+   "freq_door": 0.0029538001543209878,
+   "freq_wall": 0.0457055362654321,
+   "freq_fence": 0.00014467592592592592,
+   "freq_wall_mounted": 7.233796296296296e-05,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.1144748263888889,
+   "stray_wall": 0.008138619060120767,
+   "door_valid": 0.7877551020408163,
+   "mounted_valid": 0.6666666666666666,
+   "rooms_per_window": 1.421875,
+   "room_area_median": 16.0,
+   "rooms_with_door": 0.7362637362637363,
+   "floor_enclosed": 0.2545550289626119,
+   "wall_like_cells": 63.34375,
+   "floor_cells": 148.359375,
+   "rock_edge_built": 0.18276632729078718,
+   "rooms_on_rock": 0.3125,
+   "dug_cells": 30.265625
+  },
+  "water_cond_noseed": {
+   "freq_empty": 0.9391878858024691,
+   "freq_door": 0.0019169560185185186,
+   "freq_wall": 0.02336516203703704,
+   "freq_fence": 0.0,
+   "freq_wall_mounted": 1.2056327160493826e-05,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.03551793981481482,
+   "stray_wall": 0.005157297576070139,
+   "door_valid": 0.8301886792452831,
+   "mounted_valid": 1.0,
+   "rooms_per_window": 0.546875,
+   "room_area_median": 16.0,
+   "rooms_with_door": 0.9142857142857143,
+   "floor_enclosed": 0.3044806517311609,
+   "wall_like_cells": 32.78125,
+   "floor_cells": 46.03125,
+   "shore_wall": 0.0,
+   "shore_floor": 0.0
+  },
+  "water_empty_noseed": {
+   "freq_empty": 0.945264274691358,
+   "freq_door": 0.0019772376543209878,
+   "freq_wall": 0.02223186728395062,
+   "freq_fence": 0.0,
+   "freq_wall_mounted": 4.8225308641975306e-05,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.030478395061728395,
+   "stray_wall": 0.00974025974025974,
+   "door_valid": 0.8475609756097561,
+   "mounted_valid": 0.5,
+   "rooms_per_window": 0.515625,
+   "room_area_median": 12.0,
+   "rooms_with_door": 0.9696969696969697,
+   "floor_enclosed": 0.3314873417721519,
+   "wall_like_cells": 31.4375,
+   "floor_cells": 39.5,
+   "shore_wall": 0.0004452359750667854,
+   "shore_floor": 0.0011130899376669634
+  },
+  "mountain_cond_mix2": {
+   "freq_empty": 0.7866874035493827,
+   "freq_door": 0.004894868827160494,
+   "freq_wall": 0.07351948302469136,
+   "freq_fence": 0.00016878858024691357,
+   "freq_wall_mounted": 0.00021701388888888888,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.13451244212962962,
+   "stray_wall": 0.007014681892332789,
+   "door_valid": 0.8497536945812808,
+   "mounted_valid": 0.8333333333333334,
+   "rooms_per_window": 3.0,
+   "room_area_median": 17.0,
+   "rooms_with_door": 0.8020833333333334,
+   "floor_enclosed": 0.39383346777807654,
+   "wall_like_cells": 102.125,
+   "floor_cells": 174.328125,
+   "rock_edge_built": 0.1208846443830108,
+   "rooms_on_rock": 0.296875,
+   "dug_cells": 0.0
+  },
+  "mountain_dig3_mix2": {
+   "freq_empty": 0.6964216820987654,
+   "freq_door": 0.006643036265432099,
+   "freq_wall": 0.08947000385802469,
+   "freq_fence": 1.2056327160493826e-05,
+   "freq_wall_mounted": 0.00014467592592592592,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.20730854552469136,
+   "stray_wall": 0.006725854183481302,
+   "door_valid": 0.8239564428312159,
+   "mounted_valid": 1.0,
+   "rooms_per_window": 3.9375,
+   "room_area_median": 19.5,
+   "rooms_with_door": 0.8214285714285714,
+   "floor_enclosed": 0.38604245420180283,
+   "wall_like_cells": 124.765625,
+   "floor_cells": 268.671875,
+   "rock_edge_built": 0.2585949177877429,
+   "rooms_on_rock": 0.453125,
+   "dug_cells": 36.953125
+  },
+  "water_cond_mix2": {
+   "freq_empty": 0.843701774691358,
+   "freq_door": 0.004147376543209877,
+   "freq_wall": 0.06157166280864197,
+   "freq_fence": 0.0,
+   "freq_wall_mounted": 9.645061728395061e-05,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.09048273533950617,
+   "stray_wall": 0.004496578690127077,
+   "door_valid": 0.8081395348837209,
+   "mounted_valid": 0.75,
+   "rooms_per_window": 2.125,
+   "room_area_median": 14.5,
+   "rooms_with_door": 0.7573529411764706,
+   "floor_enclosed": 0.389873417721519,
+   "wall_like_cells": 85.296875,
+   "floor_cells": 117.265625,
+   "shore_wall": 0.006678539626001781,
+   "shore_floor": 0.0002226179875333927
+  },
+  "water_empty_mix2": {
+   "freq_empty": 0.8453293788580247,
+   "freq_door": 0.004135320216049383,
+   "freq_wall": 0.06117380401234568,
+   "freq_fence": 1.2056327160493826e-05,
+   "freq_wall_mounted": 8.439429012345679e-05,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.0892650462962963,
+   "stray_wall": 0.004722550177095631,
+   "door_valid": 0.8367346938775511,
+   "mounted_valid": 0.8571428571428571,
+   "rooms_per_window": 1.96875,
+   "room_area_median": 16.0,
+   "rooms_with_door": 0.8650793650793651,
+   "floor_enclosed": 0.3964073473797947,
+   "wall_like_cells": 84.765625,
+   "floor_cells": 115.6875,
+   "shore_wall": 0.017364203027604632,
+   "shore_floor": 0.0004452359750667854
+  },
+  "inpaint": {
+   "freq_empty": 0.7487996419270834,
+   "freq_door": 0.004523383246527778,
+   "freq_wall": 0.056803385416666664,
+   "freq_fence": 6.781684027777778e-05,
+   "freq_wall_mounted": 0.0007188585069444445,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.1890869140625,
+   "stray_wall": 0.006123410268487989,
+   "door_valid": 0.9265367316341829,
+   "mounted_valid": 0.9245283018867925,
+   "rooms_per_window": 4.78125,
+   "room_area_median": 30.0,
+   "rooms_with_door": 0.9411764705882353,
+   "floor_enclosed": 0.5113693422279607,
+   "seam_continued": 0.8528610354223434
+  },
+  "inpaint_rock": {
+   "freq_empty": 0.8466593424479166,
+   "freq_door": 0.0030042860243055555,
+   "freq_wall": 0.04574245876736111,
+   "freq_fence": 0.0,
+   "freq_wall_mounted": 0.00048828125,
+   "freq_bridge": 0.0,
+   "freq_floor": 0.10410563151041667,
+   "stray_wall": 0.007481296758104738,
+   "door_valid": 0.6884875846501128,
+   "mounted_valid": 0.8472222222222222,
+   "rooms_per_window": 4.078125,
+   "room_area_median": 21.0,
+   "rooms_with_door": 0.7049808429118773,
+   "floor_enclosed": 0.7371506742231776,
+   "seam_continued": 0.9243986254295533
+  },
+  "density_0": {
+   "range": [
+    0.0,
+    0.027777777777777776
+   ],
+   "share_mean": 0.014533148871527776,
+   "in_range": 0.984375,
+   "rooms_per_window": 0.890625
+  },
+  "density_1": {
+   "range": [
+    0.027777777777777776,
+    0.04600694444444445
+   ],
+   "share_mean": 0.03280978732638889,
+   "in_range": 0.5625,
+   "rooms_per_window": 2.171875
+  },
+  "density_2": {
+   "range": [
+    0.04600694444444445,
+    0.07291666666666667
+   ],
+   "share_mean": 0.04905870225694445,
+   "in_range": 0.578125,
+   "rooms_per_window": 2.9375
+  },
+  "density_3": {
+   "range": [
+    0.07291666666666667,
+    0.11414930555555555
+   ],
+   "share_mean": 0.07697889539930555,
+   "in_range": 0.53125,
+   "rooms_per_window": 4.296875
+  },
+  "density_4": {
+   "range": [
+    0.11414930555555555,
+    1.0
+   ],
+   "share_mean": 0.12190077039930555,
+   "in_range": 0.625,
+   "rooms_per_window": 7.984375
+  }
+ },
+ "real_types": {
+  "storage": {
+   "per100": 16.182572614107883,
+   "median_size": 60.0,
+   "with_door": 1.0
+  },
+  "kitchen": {
+   "per100": 9.95850622406639,
+   "median_size": 18.0,
+   "with_door": 1.0
+  },
+  "bedroom": {
+   "per100": 80.49792531120332,
+   "median_size": 20.0,
+   "with_door": 1.0
+  },
+  "dining": {
+   "per100": 10.78838174273859,
+   "median_size": 81.0,
+   "with_door": 0.8076923076923077
+  },
+  "utility": {
+   "per100": 8.298755186721992,
+   "median_size": 35.0,
+   "with_door": 1.0
+  },
+  "barracks": {
+   "per100": 16.182572614107883,
+   "median_size": 42.0,
+   "with_door": 1.0
+  },
+  "room_untyped": {
+   "per100": 24.896265560165975,
+   "median_size": 34.0,
+   "with_door": 1.0
+  },
+  "rec": {
+   "per100": 9.95850622406639,
+   "median_size": 50.0,
+   "with_door": 1.0
+  },
+  "room_empty": {
+   "per100": 44.81327800829875,
+   "median_size": 24.0,
+   "with_door": 0.9722222222222222
+  },
+  "workshop": {
+   "per100": 8.71369294605809,
+   "median_size": 42.0,
+   "with_door": 1.0
+  },
+  "barn": {
+   "per100": 6.224066390041494,
+   "median_size": 65.0,
+   "with_door": 1.0
+  },
+  "lab": {
+   "per100": 3.7344398340248963,
+   "median_size": 63.0,
+   "with_door": 1.0
+  },
+  "crypt": {
+   "per100": 9.12863070539419,
+   "median_size": 124.0,
+   "with_door": 0.5454545454545454
+  },
+  "bathroom": {
+   "per100": 4.979253112033195,
+   "median_size": 16.0,
+   "with_door": 1.0
+  },
+  "freezer": {
+   "per100": 5.394190871369295,
+   "median_size": 28.0,
+   "with_door": 1.0
+  },
+  "temple": {
+   "per100": 0.8298755186721992,
+   "median_size": 135.0,
+   "with_door": 1.0
+  },
+  "hospital": {
+   "per100": 1.2448132780082988,
+   "median_size": 24.0,
+   "with_door": 1.0
+  }
+ }
+}
