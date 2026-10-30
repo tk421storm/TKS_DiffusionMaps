@@ -127,17 +127,20 @@ namespace DiffusionMaps
             {
                 if (!cats.WallLike(g[i]) || g[i] == Categories.Rock)
                     continue;
-                int walls = 0, floors = 0;
+                int walls = 0, floors = 0, paving = cats.floor;
                 foreach (int nb in LayoutGrid.Neighbours4(i, n))
                 {
                     if (cats.WallLike(g[nb]))
                         walls++;
-                    else if (g[nb] == cats.floor)
+                    else if (cats.Paved(g[nb]))
+                    {
                         floors++;
+                        paving = g[nb];      // a room type continues its room
+                    }
                 }
                 if (walls > 0)
                     continue;
-                g[i] = floors >= 2 ? cats.floor : cats.empty;
+                g[i] = floors >= 2 ? paving : cats.empty;
                 report.straysRemoved++;
             }
         }

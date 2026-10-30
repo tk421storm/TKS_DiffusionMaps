@@ -593,3 +593,34 @@ game can use bucket 2-3 for vanilla's ~7 rooms per 36x36 instead of extra seeds.
 - v2b is the model to take into the game (step 5): rock through the condition grid with dig3, density through the input.
 - The remaining flaw is loose floor: v2b paves 18% of cells against 12% real, and only 21% of it lies in rooms (real 46%).
   Options: a logit bias against floor, or drop unenclosed floor in the game's placer.
+
+## 2026-10-30: v2b in the mod, step 5 code (`Models/v2b_mdm`)
+
+- `train/export_onnx.py`: exports the `cond` and `density` inputs when the model has them, and writes `chars`,
+  `cond_classes`, `density_buckets` and `density_edges` to `model_meta.json`. Fixed: the logit bias now uses
+  `weight_power_class` (v2b's door bias was off). PyTorch vs ONNX Runtime: argmax agreement 100%, deterministic samples
+  100% identical. CPU: 31 ms per forward, 0.5 s per layout (all threads), as v1.
+- Reference files are one base-36 character per cell (28 categories no longer fit in a digit); condition models are
+  sampled on a fixed reference scene (rock in the 10 east columns, water in the south-west corner, density 2).
+  `LayoutCheck`: 2304/2304 cells identical for v2b and still for v1 (`--model v1_mdm`).
+- `LayoutModel`: optional condition grid and density bucket. `Categories`: room types (every category outside the base
+  set) are paved open cells, embrasures count as wall.
+- `LayoutGenerator`: condition models get rock as 1 and other obstacles (water, marsh, caves, off the map) as 2, no shell.
+  `digDepth` (default 3) leaves the rock this close to open ground free; built cells there are mined, the rest stays
+  rock. `density` passes a bucket (default unknown).
+- `LayoutPlacer`: mines rock under anything built or paved; room types get the faction floor (hospitals and labs sterile
+  tile); cover -> sandbags, trap -> spike trap, turret -> mini-turret, embrasure -> wall (no embrasure in the base game).
+- Dev actions: "Cycle dig depth (0, 3, 5)", "Cycle density (unknown, 0-4)"; the shell toggle is for v1 models only.
+  The mod now loads `Models/v2b_mdm`.
+
+Outside the game (`LayoutCheck . repair 12`, after repair; vanilla in game: ~155 wall-like cells, ~7 rooms):
+
+| | wall-like | paved | rooms | with door | unreachable |
+|---|---|---|---|---|---|
+| no seeds | 135 | 322 | 4.8 | 4.8 | 0 |
+| 2 corner | 235 | 496 | 8.9 | 8.9 | 0 |
+| 2 mixed | 230 | 561 | 9.6 | 9.6 | 0 |
+
+`LayoutCheck . rock 10` (wavy cliff, 2 mixed seeds): dig depth 0 / 3 / 5 give 0.3 / 0.7 / 0.5 rooms using rock and 0 /
+13.5 / 22 rock cells dug; rock survives everywhere else. Without seeds v2b is already near vanilla's density; with seeds
+it is denser than v1 was. The leaky rooms show here too (typed cells in a wall gap); repair doesn't close them yet.

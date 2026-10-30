@@ -17,6 +17,14 @@ namespace DiffusionMaps
         [DataMember(Name = "num_classes")] public int numClasses;
         [DataMember(Name = "mask_token")] public int maskToken;
         [DataMember(Name = "categories")] public Dictionary<string, string> categories;
+        /// <summary>ASCII character per category (v2 exports); older exports have none.</summary>
+        [DataMember(Name = "chars")] public Dictionary<string, string> chars;
+        /// <summary>v2b: number of condition values (0 free, 1 rock, 2 unbuildable), 0 = no condition input.</summary>
+        [DataMember(Name = "cond_classes")] public int condClasses;
+        /// <summary>v2b: density buckets K (input 0..K-1, K = unknown), 0 = no density input.</summary>
+        [DataMember(Name = "density_buckets")] public int densityBuckets;
+        /// <summary>Structure-share bucket edges, K - 1 values.</summary>
+        [DataMember(Name = "density_edges")] public float[] densityEdges;
         [DataMember(Name = "logit_bias")] public float[] logitBias;
         [DataMember(Name = "adjust")] public float adjust;
         [DataMember(Name = "sampler")] public SamplerMeta sampler;
@@ -39,6 +47,9 @@ namespace DiffusionMaps
 
         public string CategoryName(int id) =>
             categories != null && categories.TryGetValue(id.ToString(), out string name) ? name : id.ToString();
+
+        public char? CategoryChar(int id) =>
+            chars != null && chars.TryGetValue(id.ToString(), out string c) && c.Length > 0 ? c[0] : (char?)null;
     }
 
     /// <summary>
@@ -46,6 +57,7 @@ namespace DiffusionMaps
     /// A port of the MaskGIT sampler in train/diffusion.py; deterministic mode matches export_onnx.ort_sample.
     /// No game dependencies, so it can be shared with a 1.7 build and test tools.
     /// Grids are flat arrays of window * window cells, row-major, row 0 = south.
+    /// v2b models also take a condition grid (0 free, 1 rock, 2 unbuildable) and a density bucket.
     /// </summary>
     public class LayoutModel : IDisposable
     {
@@ -63,19 +75,48 @@ namespace DiffusionMaps
 
         public int Size => meta.window;
 
+        /// <summary>The model takes a condition grid (rock and unbuildable ground).</summary>
+        public bool HasCondition => meta.condClasses > 0;
+
+        /// <summary>The model takes a density bucket.</summary>
+        public bool HasDensity => meta.densityBuckets > 0;
+
+        /// <summary>The density input for "unknown".</summary>
+        public int DensityUnknown => meta.densityBuckets;
+
         public static string RuntimeVersion => OrtEnv.Instance().GetVersionString();
 
         /// <summary>One forward pass: logits laid out [class, row, column].</summary>
-        public float[] Logits(long[] tokens, float maskedRatio)
+        /// <param name="cond">condition grid, required when HasCondition</param>
+        /// <param name="density">density bucket, used when HasDensity</param>
+        public float[] Logits(long[] tokens, float maskedRatio, long[] cond = null, long density = 0)
         {
             int n = Size;
-            using (var tokenValue = OrtValue.CreateTensorValueFromMemory(tokens, new long[] { 1, n, n }))
-            using (var ratioValue = OrtValue.CreateTensorValueFromMemory(new[] { maskedRatio }, new long[] { 1 }))
+            var values = new List<OrtValue>();
+            try
             {
-                var inputs = new Dictionary<string, OrtValue> { { "tokens", tokenValue }, { "ratio", ratioValue } };
+                OrtValue Add(OrtValue v)
+                {
+                    values.Add(v);
+                    return v;
+                }
+                var inputs = new Dictionary<string, OrtValue>
+                {
+                    { "tokens", Add(OrtValue.CreateTensorValueFromMemory(tokens, new long[] { 1, n, n })) },
+                    { "ratio", Add(OrtValue.CreateTensorValueFromMemory(new[] { maskedRatio }, new long[] { 1 })) },
+                };
+                if (HasCondition)
+                    inputs["cond"] = Add(OrtValue.CreateTensorValueFromMemory(cond ?? new long[n * n], new long[] { 1, n, n }));
+                if (HasDensity)
+                    inputs["density"] = Add(OrtValue.CreateTensorValueFromMemory(new[] { density }, new long[] { 1 }));
                 using (var runOptions = new RunOptions())
                 using (var results = session.Run(runOptions, inputs, outputNames))
                     return results[0].GetTensorDataAsSpan<float>().ToArray();
+            }
+            finally
+            {
+                foreach (OrtValue v in values)
+                    v.Dispose();
             }
         }
 
@@ -85,8 +126,11 @@ namespace DiffusionMaps
         /// -1 leaves it free (inpainting). deterministic: argmax picks and no confidence noise.
         /// extraBias: optional per-class values added on top of the model's logit bias (e.g. a large negative value
         /// rules a category out).
+        /// cond: optional condition grid (HasCondition models): non-zero cells are fixed as empty, as in training.
+        /// density: optional bucket (HasDensity models); null = unknown.
         /// </summary>
-        public int[] Sample(Random rng, bool deterministic = false, int[] fixedCells = null, int? steps = null, float[] extraBias = null)
+        public int[] Sample(Random rng, bool deterministic = false, int[] fixedCells = null, int? steps = null, float[] extraBias = null,
+            int[] cond = null, int? density = null)
         {
             int n = Size, cells = n * n, classes = meta.numClasses, mask = meta.maskToken;
             int stepCount = steps ?? meta.sampler.steps;
@@ -95,9 +139,22 @@ namespace DiffusionMaps
             for (int c = 0; c < classes; c++)
                 bias[c] = (meta.logitBias != null ? meta.logitBias[c] : 0f) + (extraBias != null ? extraBias[c] : 0f);
 
+            long[] condInput = null;
+            int empty = -1;
+            if (HasCondition && cond != null)
+            {
+                condInput = new long[cells];
+                for (int i = 0; i < cells; i++)
+                    condInput[i] = cond[i];
+                foreach (var pair in meta.categories)
+                    if (pair.Value == "empty")
+                        empty = int.Parse(pair.Key);
+            }
+            long densityInput = density ?? DensityUnknown;
+
             var x = new long[cells];
             for (int i = 0; i < cells; i++)
-                x[i] = fixedCells != null && fixedCells[i] >= 0 ? fixedCells[i] : mask;
+                x[i] = condInput != null && condInput[i] > 0 ? empty : fixedCells != null && fixedCells[i] >= 0 ? fixedCells[i] : mask;
             int start = 0;
             for (int i = 0; i < cells; i++)
                 if (x[i] == mask)
@@ -113,7 +170,7 @@ namespace DiffusionMaps
                 for (int i = 0; i < cells; i++)
                     if (x[i] == mask)
                         maskedCount++;
-                float[] logits = Logits(x, (float)maskedCount / cells);
+                float[] logits = Logits(x, (float)maskedCount / cells, condInput, densityInput);
                 double noiseScale = meta.sampler.confNoise * (1.0 - (k + 1.0) / stepCount);
 
                 for (int i = 0; i < cells; i++)
@@ -186,6 +243,25 @@ namespace DiffusionMaps
             for (int i = 0; i < cells; i++)
                 grid[i] = (int)x[i];
             return grid;
+        }
+
+        /// <summary>Digits of the deterministic reference files (train/ort_reference.py).</summary>
+        public const string Base36 = "0123456789abcdefghijklmnopqrstuvwxyz";
+
+        /// <summary>train/export_onnx.py REFERENCE_DENSITY.</summary>
+        public const int ReferenceDensity = 2;
+
+        /// <summary>
+        /// train/export_onnx.py reference_scene: rock in the 10 easternmost columns, unbuildable ground in the south-west
+        /// corner (rows 0-4, columns 0-19).
+        /// </summary>
+        public static int[] ReferenceScene(int w)
+        {
+            var cond = new int[w * w];
+            for (int z = 0; z < w; z++)
+                for (int x = 0; x < w; x++)
+                    cond[z * w + x] = x >= w - 10 ? 1 : z < 5 && x < 20 ? 2 : 0;
+            return cond;
         }
 
         public void Dispose() => session.Dispose();

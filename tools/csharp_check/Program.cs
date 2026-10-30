@@ -4,17 +4,27 @@ using System.IO;
 using System.Linq;
 using DiffusionMaps;
 
-// Usage:
+// Usage (--model <name> picks Models/<name>, default v2b_mdm):
 //   LayoutCheck <mod root> [reference.txt]   deterministic sample vs the Python reference, plus timing
 //   LayoutCheck <mod root> repair [n]        generate n layouts per seed setting, measures before and after repair
-//   LayoutCheck <mod root> rock [n]          n layouts (2 mixed seeds) beside a wavy cliff, rock shell on and off
+//   LayoutCheck <mod root> rock [n]          n layouts (2 mixed seeds) beside a wavy cliff: rock shell on and off (v1),
+//                                            dig depth 0, 3 and 5 (models with a condition input)
 // Loads the native ONNX Runtime from <mod root>/Native/win-x64 the same way the mod does.
 static class Program
 {
-    static int Main(string[] args)
+    static int Main(string[] argv)
     {
+        var list = argv.ToList();
+        string modelName = "v2b_mdm";
+        int at = list.IndexOf("--model");
+        if (at >= 0)
+        {
+            modelName = list[at + 1];
+            list.RemoveRange(at, 2);
+        }
+        string[] args = list.ToArray();
         string root = args[0];
-        string modelDir = Path.Combine(root, "Models", "v1_mdm");
+        string modelDir = Path.Combine(root, "Models", modelName);
         OnnxNative.EnsureLoaded(Path.Combine(root, "Native", "win-x64"));
         Console.WriteLine($"native: {OnnxNative.LoadedPath}, ONNX Runtime {LayoutModel.RuntimeVersion}");
         using (var model = new LayoutModel(Path.Combine(modelDir, "model.onnx"), Path.Combine(modelDir, "model_meta.json")))
@@ -30,12 +40,13 @@ static class Program
     static int Deterministic(LayoutModel model, string reference)
     {
         int n = model.Size;
-        int[] grid = model.Sample(null, deterministic: true);
+        int[] grid = model.Sample(null, deterministic: true, cond: model.HasCondition ? LayoutModel.ReferenceScene(n) : null,
+            density: model.HasDensity ? LayoutModel.ReferenceDensity : (int?)null);
         string[] want = File.ReadAllLines(reference).Where(l => l.Length > 0).ToArray();
         int same = 0;
         for (int z = 0; z < n; z++)
             for (int x = 0; x < n; x++)
-                if (want[z][x] - '0' == grid[z * n + x])
+                if (LayoutModel.Base36.IndexOf(want[z][x]) == grid[z * n + x])
                     same++;
         Console.WriteLine($"deterministic sample vs reference: {same}/{n * n} cells identical ({100.0 * same / (n * n):F2}%)");
 
@@ -90,17 +101,24 @@ static class Program
         return problems == 0 ? 0 : 1;
     }
 
-    /// <summary>A cliff on the east side of the window with a wavy face; rock must survive repair except for mined doors.</summary>
+    /// <summary>
+    /// A cliff on the east side of the window with a wavy face; rock must survive repair except for mined doors and, with a
+    /// dig depth, cells the model built on.
+    /// </summary>
     static int RockFace(LayoutModel model, int count)
     {
         var cats = new Categories(model.meta);
         int w = model.Size;
         int problems = 0;
-        foreach (bool shell in new[] { false, true })
+        var settings = model.HasCondition
+            ? new[] { (false, 0), (false, 3), (false, 5) }
+            : new[] { (false, 0), (true, 0) };
+        foreach ((bool shell, int dig) in settings)
         {
+            string label = model.HasCondition ? $"dig depth {dig}" : $"rock shell {(shell ? "on" : "off")}";
             var rng = new Random(5);
             double rooms = 0, rockRooms = 0, built = 0;
-            int rockDoors = 0, seedsPlaced = 0;
+            int rockDoors = 0, seedsPlaced = 0, dug = 0;
             for (int i = 0; i < count; i++)
             {
                 double phase = rng.NextDouble() * 6;
@@ -108,12 +126,13 @@ static class Program
                 for (int z = 0; z < w; z++)
                     for (int x = 0; x < w; x++)
                         rock[z * w + x] = x > 32 + 4 * Math.Sin(z / 4.0 + phase);
-                var options = new GenerateOptions { seeds = 2, shape = SeedShape.Mixed, rockShell = shell };
+                var options = new GenerateOptions { seeds = 2, shape = SeedShape.Mixed, rockShell = shell, digDepth = dig };
                 GeneratedLayout layout = LayoutGenerator.Generate(model, cats, options, rng, rock: rock);
                 rooms += layout.after.rooms;
                 built += layout.after.wallLike;
                 rockDoors += layout.repairs.rockDoors;
                 seedsPlaced += layout.seedsPlaced;
+                dug += layout.dug;
                 // rooms with rock in their outline
                 var regions = LayoutGrid.Label(layout.grid, layout.size, v => !cats.WallLike(v));
                 var touching = new System.Collections.Generic.HashSet<int>();
@@ -123,21 +142,24 @@ static class Program
                             if (regions.Enclosed(nb))
                                 touching.Add(regions.label[nb]);
                 rockRooms += touching.Count;
-                // every rock cell of the crop must still be rock, or a door mined through it
+                // every rock cell of the crop must still be rock, or a door mined through it, or (dig depth) built on
+                // within reach of the face
                 for (int z = 0; z < layout.size; z++)
                     for (int x = 0; x < layout.size; x++)
                     {
+                        int wi = (layout.oz + z) * w + layout.ox + x;
                         int v = layout.grid[z * layout.size + x];
-                        if (rock[(layout.oz + z) * w + layout.ox + x] && v != Categories.Rock && v != cats.door)
+                        if (rock[wi] && v != Categories.Rock && v != cats.door && layout.window[wi] == Categories.Rock)
                             problems++;
                     }
                 problems += layout.after.inaccessibleRooms;
                 if (i == 0)
-                    Console.WriteLine($"\n== rock shell {(shell ? "on" : "off")}: first layout, before | after repair\n" +
+                    Console.WriteLine($"\n== {label}: first layout, before | after repair\n" +
                         LayoutGrid.RenderSideBySide(new[] { layout.raw, layout.grid }, layout.size, cats));
             }
-            Console.WriteLine($"== rock shell {(shell ? "on" : "off")}: {count} layouts: {built / count:F0} built wall-like cells, " +
-                $"{rooms / count:F1} rooms, {rockRooms / count:F1} rooms using rock, {rockDoors} doors mined through rock, {seedsPlaced} seeds placed");
+            Console.WriteLine($"== {label}: {count} layouts: {built / count:F0} built wall-like cells, " +
+                $"{rooms / count:F1} rooms, {rockRooms / count:F1} rooms using rock, {rockDoors} doors mined through rock, " +
+                $"{dug / (double)count:F1} rock cells dug, {seedsPlaced} seeds placed");
         }
         Console.WriteLine(problems == 0 ? "rock check: ok" : $"rock check: {problems} problems");
         return problems == 0 ? 0 : 1;

@@ -6,21 +6,29 @@ namespace DiffusionMaps
 {
     /// <summary>
     /// Category ids by name, from model_meta.json. Missing categories are -1.
-    /// "Wall-like" = wall, door, fence, wall_mounted: anything that blocks a room or sits in a wall line (as train/metrics.py),
-    /// plus natural rock.
+    /// "Wall-like" = wall, door, fence, wall_mounted, embrasure: anything that blocks a room or sits in a wall line
+    /// (as train/metrics.py), plus natural rock.
+    /// v2 models add defences (embrasure, cover, trap, turret) and room types: every category not in BaseNames is a room
+    /// type, an open cell paved like floor.
     /// </summary>
     public class Categories
     {
+        static readonly HashSet<string> BaseNames = new HashSet<string>
+            { "empty", "wall", "door", "floor", "bridge", "fence", "wall_mounted", "embrasure", "cover", "trap", "turret" };
+
         /// <summary>
         /// Natural rock on the map. Not a model category: layouts use it after sampling, so that repair and placement
         /// treat mountains as walls that are already there.
         /// </summary>
         public const int Rock = -2;
 
-        public readonly int empty, wall, door, floor, bridge, fence, mounted;
+        public readonly int empty, wall, door, floor, bridge, fence, mounted, embrasure, cover, trap, turret;
+        readonly bool[] roomType;
+        readonly ModelMeta meta;
 
         public Categories(ModelMeta meta)
         {
+            this.meta = meta;
             int Id(string name)
             {
                 foreach (var pair in meta.categories)
@@ -35,19 +43,35 @@ namespace DiffusionMaps
             bridge = Id("bridge");
             fence = Id("fence");
             mounted = Id("wall_mounted");
+            embrasure = Id("embrasure");
+            cover = Id("cover");
+            trap = Id("trap");
+            turret = Id("turret");
+            roomType = new bool[meta.numClasses];
+            foreach (var pair in meta.categories)
+                if (!BaseNames.Contains(pair.Value))
+                    roomType[int.Parse(pair.Key)] = true;
         }
 
-        public bool WallLike(int v) => v == wall || v == door || v == fence || v == mounted || v == Rock;
+        public bool WallLike(int v) => v == wall || v == door || v == fence || v == mounted || v == embrasure || v == Rock;
 
         /// <summary>Wall-like but not a door: the cells a room's outline is made of.</summary>
-        public bool Blocking(int v) => v == wall || v == fence || v == mounted || v == Rock;
+        public bool Blocking(int v) => v == wall || v == fence || v == mounted || v == embrasure || v == Rock;
 
         /// <summary>Wall-like and built by the layout, i.e. not rock.</summary>
         public bool Built(int v) => v != Rock && WallLike(v);
 
+        /// <summary>A room-type cell (v2): open, paved, part of a room of that type.</summary>
+        public bool RoomType(int v) => v >= 0 && v < roomType.Length && roomType[v];
+
+        /// <summary>Floor or a room type: cells that get a constructed floor.</summary>
+        public bool Paved(int v) => v == floor || RoomType(v);
+
+        public string Name(int v) => v == Rock ? "rock" : meta.CategoryName(v);
+
         public char Char(int v) =>
-            v == empty ? ' ' : v == wall ? '#' : v == door ? '+' : v == floor ? '.' : v == bridge ? '=' : v == fence ? ':' : v == mounted ? '%'
-            : v == Rock ? 'R' : '?';
+            v == Rock ? 'R' : v == empty ? ' ' : meta.CategoryChar(v)
+            ?? (v == wall ? '#' : v == door ? '+' : v == floor ? '.' : v == bridge ? '=' : v == fence ? ':' : v == mounted ? '%' : '?');
     }
 
     /// <summary>
@@ -169,7 +193,7 @@ namespace DiffusionMaps
                     s.wallLike++;
                 if (v == Categories.Rock)
                     s.rock++;
-                if (v == cats.floor)
+                if (cats.Paved(v))
                     s.floor++;
                 int nWall = 0;
                 foreach (int nb in LayoutGrid.Neighbours4(i, size))

@@ -31,7 +31,8 @@ namespace DiffusionMaps
                 int seed = Rand.Int;
                 watch.Restart();
                 int[] grid = m.Sample(new Random(seed));
-                report.AppendLine($"sampled 1 layout in {watch.ElapsedMilliseconds} ms ({m.meta.sampler.steps} steps, seed {seed})");
+                report.AppendLine($"sampled 1 layout in {watch.ElapsedMilliseconds} ms ({m.meta.sampler.steps} steps, seed {seed}, " +
+                    $"condition input {(m.HasCondition ? "yes" : "no")}, density input {(m.HasDensity ? "yes" : "no")})");
                 report.Append(Render(grid, m.meta));
                 Log.Message(report.ToString());
             });
@@ -51,8 +52,9 @@ namespace DiffusionMaps
         }
 
         /// <summary>
-        /// Deterministic sample (argmax, no noise), written as digits to runs/ingame_deterministic.txt so it can be
-        /// compared with the Python reference sampler (train/export_onnx.py ort_sample).
+        /// Deterministic sample (argmax, no noise), written as base-36 digits to runs/ingame_deterministic.txt so it can be
+        /// compared with the Python reference sampler (train/ort_reference.py). Models with a condition or density input
+        /// get the reference scene (LayoutModel.ReferenceScene).
         /// </summary>
         [DebugAction(Category, "Deterministic sample (write file)", allowedGameStates = AllowedGameStates.Invalid)]
         static void DeterministicSample()
@@ -60,7 +62,8 @@ namespace DiffusionMaps
             Run("Deterministic sample", () =>
             {
                 LayoutModel m = DiffusionMapsMod.Model;
-                int[] grid = m.Sample(null, deterministic: true);
+                int[] grid = m.Sample(null, deterministic: true, cond: m.HasCondition ? LayoutModel.ReferenceScene(m.Size) : null,
+                    density: m.HasDensity ? LayoutModel.ReferenceDensity : (int?)null);
                 string dir = Path.Combine(DiffusionMapsMod.Instance.Content.RootDir, "runs");
                 Directory.CreateDirectory(dir);
                 string path = Path.Combine(dir, "ingame_deterministic.txt");
@@ -75,14 +78,34 @@ namespace DiffusionMaps
         const int CompareGap = 12;
         const int MinSeparation = 3;
 
-        /// <summary>Whether layouts give rock to the model as a shell (GenerateOptions.rockShell). On by default.</summary>
+        /// <summary>Whether layouts give rock to the model as a shell (GenerateOptions.rockShell). On by default; v1 models only.</summary>
         static bool rockShell = true;
+        /// <summary>GenerateOptions.digDepth for models with a condition input.</summary>
+        static int digDepth = 3;
+        /// <summary>GenerateOptions.density for models with a density input; null = unknown.</summary>
+        static int? density;
 
-        [DebugAction(Category, "Toggle rock shell", allowedGameStates = AllowedGameStates.Invalid)]
+        [DebugAction(Category, "Toggle rock shell (v1 models)", allowedGameStates = AllowedGameStates.Invalid)]
         static void ToggleRockShell()
         {
             rockShell = !rockShell;
             Messages.Message($"DiffusionMaps: rock shell {(rockShell ? "on (build against mountains)" : "off (rock is empty ground)")}",
+                MessageTypeDefOf.NeutralEvent, false);
+        }
+
+        [DebugAction(Category, "Cycle dig depth (0, 3, 5)", allowedGameStates = AllowedGameStates.Invalid)]
+        static void CycleDigDepth()
+        {
+            digDepth = digDepth == 0 ? 3 : digDepth == 3 ? 5 : 0;
+            Messages.Message($"DiffusionMaps: dig depth {digDepth}" + (digDepth == 0 ? " (rock stays as is)" : " (the model may mine rock this deep)"),
+                MessageTypeDefOf.NeutralEvent, false);
+        }
+
+        [DebugAction(Category, "Cycle density (unknown, 0-4)", allowedGameStates = AllowedGameStates.Invalid)]
+        static void CycleDensity()
+        {
+            density = density == null ? 0 : density < 4 ? density + 1 : null;
+            Messages.Message($"DiffusionMaps: density {(density.HasValue ? density + " (0 sparse, 4 dense)" : "unknown")}",
                 MessageTypeDefOf.NeutralEvent, false);
         }
 
@@ -155,6 +178,8 @@ namespace DiffusionMaps
                 LayoutModel model = DiffusionMapsMod.Model;
                 var cats = new Categories(model.meta);
                 options.rockShell = rockShell;
+                options.digDepth = digDepth;
+                options.density = density;
                 var report = new StringBuilder();
                 report.AppendLine($"[DiffusionMaps] {faction.Name} ({faction.def.label}), {options}");
                 int[] vanillaGrid = null;
@@ -173,7 +198,8 @@ namespace DiffusionMaps
                 LayoutPlacer.Result result = LayoutPlacer.Generate(map, ours, faction, model, options, seed,
                     allowed: compare ? (Func<CellRect, bool>)(r => !r.Overlaps(avoid)) : null);
                 GeneratedLayout layout = result.layout;
-                report.AppendLine($"ours     {result.rect} sampled in {layout.sampleMs} ms, seed {seed}, {layout.seedsPlaced} seeds placed, rock shell {(options.rockShell ? "on" : "off")}, {result.rock} rock and {result.obstacles} other obstacle cells");
+                string rockMode = model.HasCondition ? $"dig depth {options.digDepth}, {layout.dug} rock cells dug" : $"rock shell {(options.rockShell ? "on" : "off")}";
+                report.AppendLine($"ours     {result.rect} sampled in {layout.sampleMs} ms, seed {seed}, {layout.seedsPlaced} seeds placed, {rockMode}, {result.rock} rock and {result.obstacles} other obstacle cells");
                 report.AppendLine($"  model:  {layout.before}");
                 report.AppendLine($"  repair: {layout.repairs}");
                 report.AppendLine($"  built:  {layout.after}");
@@ -233,44 +259,17 @@ namespace DiffusionMaps
             }
         }
 
-        /// <summary>ASCII picture, north at the top. Same characters as tools/report.py.</summary>
-        public static string Render(int[] grid, ModelMeta meta)
-        {
-            int n = meta.window;
-            var sb = new StringBuilder();
-            for (int z = n - 1; z >= 0; z--)
-            {
-                sb.Append('|');
-                for (int x = 0; x < n; x++)
-                    sb.Append(Char(meta.CategoryName(grid[z * n + x])));
-                sb.AppendLine("|");
-            }
-            return sb.ToString();
-        }
+        /// <summary>ASCII picture, north at the top, with the model's category characters.</summary>
+        public static string Render(int[] grid, ModelMeta meta) => LayoutGrid.Render(grid, meta.window, new Categories(meta));
 
-        static char Char(string category)
-        {
-            switch (category)
-            {
-                case "empty": return ' ';
-                case "wall": return '#';
-                case "door": return '+';
-                case "floor": return '.';
-                case "bridge": return '=';
-                case "fence": return ':';
-                case "wall_mounted": return '%';
-                default: return '?';
-            }
-        }
-
-        /// <summary>One line per row, row 0 (south) first, one digit per cell.</summary>
+        /// <summary>One line per row, row 0 (south) first, one base-36 digit per cell (as train/ort_reference.py).</summary>
         public static string Digits(int[] grid, int n)
         {
             var sb = new StringBuilder();
             for (int z = 0; z < n; z++)
             {
                 for (int x = 0; x < n; x++)
-                    sb.Append(grid[z * n + x]);
+                    sb.Append(LayoutModel.Base36[grid[z * n + x]]);
                 sb.Append('\n');
             }
             return sb.ToString();

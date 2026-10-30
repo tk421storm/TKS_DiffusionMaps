@@ -8,7 +8,8 @@ namespace DiffusionMaps
     {
         public static DiffusionMapsMod Instance { get; private set; }
 
-        public const string ModelName = "v1_mdm";
+        /// <summary>Models/&lt;name&gt;: v2b (room types, condition and density input); v1_mdm still loads.</summary>
+        public const string ModelName = "v2b_mdm";
 
         public DiffusionMapsMod(ModContentPack content) : base(content)
         {

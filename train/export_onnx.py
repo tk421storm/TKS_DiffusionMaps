@@ -7,6 +7,9 @@ Checks:
   3. timing on CPU, batch 1: one forward pass and a full sampling run, with 1 thread (a background
      thread in game) and with all threads
 
+v2b models also take `cond` (int64 [batch, H, W]: 0 free, 1 rock, 2 unbuildable) and `density` (int64 [batch]:
+bucket 0..K-1, K = unknown). The checks then run on the reference scene (reference_scene), the one the C# check uses.
+
 Usage (inside WSL, needs `pip install onnx onnxruntime` in the venv):
   ~/venvs/dm/bin/python -u train/export_onnx.py runs/v1_mdm/ckpt_best.pt [--steps 16] [--opset 17]
 Writes model.onnx next to the checkpoint and onnx_check.json with the results.
@@ -34,16 +37,36 @@ def load(ckpt_path):
     return net, state
 
 
-def ort_sample(session, n, size, num_classes, steps, logit_bias=None):
-    """Deterministic MaskGIT sampler in numpy + ONNX Runtime; the reference for the C# port."""
+# Reference scene for models with a condition input; tools/csharp_check builds the same one.
+REFERENCE_DENSITY = 2
+
+
+def reference_scene(w):
+    """(w, w) condition grid, row 0 = south: rock in the 10 easternmost columns, water in the south-west corner."""
+    cond = np.zeros((w, w), np.int64)
+    cond[:, w - 10:] = 1
+    cond[:5, :20] = 2
+    return cond
+
+
+def ort_sample(session, n, size, num_classes, steps, logit_bias=None, cond=None, density=None, empty_id=0):
+    """Deterministic MaskGIT sampler in numpy + ONNX Runtime; the reference for the C# port.
+    cond: optional (n, H, W) int64, non-zero cells fixed as empty_id; density: optional (n,) int64."""
     H, W = size
     mask_token = num_classes
     x = np.full((n, H, W), mask_token, np.int64)
+    if cond is not None:
+        x = np.where(cond > 0, empty_id, x)
     start = (x == mask_token).reshape(n, -1).sum(1)
+    extra = {}
+    if cond is not None:
+        extra["cond"] = cond.astype(np.int64)
+    if density is not None:
+        extra["density"] = density.astype(np.int64)
     for k in range(steps):
         masked = x == mask_token
         ratio = masked.reshape(n, -1).mean(1).astype(np.float32)
-        logits = session.run(None, {"tokens": x, "ratio": ratio})[0].transpose(0, 2, 3, 1)
+        logits = session.run(None, {"tokens": x, "ratio": ratio, **extra})[0].transpose(0, 2, 3, 1)
         if logit_bias is not None:
             logits = logits + logit_bias
         logits = logits - logits.max(-1, keepdims=True)
@@ -56,6 +79,20 @@ def ort_sample(session, n, size, num_classes, steps, logit_bias=None):
         stay = (flat < kth).reshape(n, H, W) & (keep_hidden > 0)[:, None, None]
         x = np.where(masked & ~stay, pick, x)
     return x
+
+
+class Inputs(torch.nn.Module):
+    """The network with exactly the inputs the model uses, so the ONNX graph has no unused ones."""
+
+    def __init__(self, net, cond, density):
+        super().__init__()
+        self.net, self.cond, self.density = net, cond, density
+
+    def forward(self, tokens, ratio, *rest):
+        rest = list(rest)
+        cond = rest.pop(0) if self.cond else None
+        density = rest.pop(0) if self.density else None
+        return self.net(tokens, ratio, cond, density)
 
 
 def main():
@@ -80,12 +117,22 @@ def main():
     bias = np.zeros(C, np.float32)
     if args.adjust:
         weights, _ = data.WindowSet(os.path.join(ROOT, cfg["set"]), "train", "cpu").class_weights(
-            cfg["weight_power"], cfg["weight_cap"])
+            cfg["weight_power"], cfg["weight_cap"], cfg.get("weight_power_class"))
         bias = (-args.adjust * np.log(np.maximum(weights.numpy(), 1e-6))).astype(np.float32)
+    use_cond, buckets = cfg.get("cond_classes", 0) > 0, cfg.get("density_buckets", 0)
+    names = {int(k): v for k, v in state["names"].items()}
+    empty_id = next(k for k, v in names.items() if v == "empty")
+    inputs = {"tokens": "int64 [batch, H, W] (row 0 = south)", "ratio": "float32 [batch] masked fraction"}
+    if use_cond:
+        inputs["cond"] = "int64 [batch, H, W] 0 free, 1 rock, 2 unbuildable; non-zero cells are fixed as empty"
+    if buckets:
+        inputs["density"] = f"int64 [batch] structure-share bucket 0..{buckets - 1}, {buckets} = unknown"
     # Everything the in-game sampler needs besides the network itself.
     meta = {"window": win, "num_classes": C, "mask_token": C,
-            "categories": {int(k): v for k, v in state["names"].items()},
-            "inputs": {"tokens": "int64 [batch, H, W] (row 0 = south)", "ratio": "float32 [batch] masked fraction"},
+            "categories": names, "chars": {int(k): v for k, v in state["chars"].items()},
+            "cond_classes": cfg.get("cond_classes", 0), "density_buckets": buckets,
+            "density_edges": state.get("density_edges") or [],
+            "inputs": inputs,
             "output": "logits float32 [batch, C, H, W]",
             "logit_bias": bias.tolist(), "adjust": args.adjust,
             "sampler": {"steps": args.steps, "schedule": "keep cos(pi/2*(k+1)/steps) of the free cells masked",
@@ -96,9 +143,19 @@ def main():
     tokens = torch.randint(0, C, (2, win, win))
     tokens[torch.rand(tokens.shape) < 0.5] = C
     ratio = (tokens == C).float().mean(dim=(1, 2))
-    torch.onnx.export(net, (tokens, ratio), onnx_path, input_names=["tokens", "ratio"], output_names=["logits"],
-                      dynamic_axes={"tokens": {0: "batch"}, "ratio": {0: "batch"}, "logits": {0: "batch"}},
-                      opset_version=args.opset, dynamo=False)
+    in_names, ex_args = ["tokens", "ratio"], [tokens, ratio]
+    axes = {"tokens": {0: "batch"}, "ratio": {0: "batch"}, "logits": {0: "batch"}}
+    if use_cond:
+        in_names.append("cond")
+        ex_args.append(torch.randint(0, cfg["cond_classes"], (2, win, win)))
+        axes["cond"] = {0: "batch"}
+    if buckets:
+        in_names.append("density")
+        ex_args.append(torch.tensor([0, buckets]))
+        axes["density"] = {0: "batch"}
+    # eval(): export restores the module's training flag afterwards, and that would switch dropout on in net
+    torch.onnx.export(Inputs(net, use_cond, buckets > 0).eval(), tuple(ex_args), onnx_path, input_names=in_names,
+                      output_names=["logits"], dynamic_axes=axes, opset_version=args.opset, dynamo=False)
     size_mb = os.path.getsize(onnx_path) / 2 ** 20
     print(f"exported {onnx_path} ({size_mb:.1f} MB, opset {args.opset})")
     report = {"onnx": onnx_path, "size_mb": round(size_mb, 2), "opset": args.opset, "ort": ort.__version__}
@@ -110,19 +167,31 @@ def main():
     for i, p in enumerate(np.linspace(0.1, 1.0, args.n)):
         t[i][torch.rand((win, win), generator=g) < p] = C
     r = (t == C).float().mean(dim=(1, 2))
+    feeds = {"tokens": t.numpy(), "ratio": r.numpy()}
+    cond_t = dens_t = None
+    if use_cond:
+        cond_t = torch.from_numpy(np.stack([reference_scene(win)] * args.n))
+        feeds["cond"] = cond_t.numpy()
+    if buckets:
+        dens_t = torch.arange(args.n) % (buckets + 1)
+        feeds["density"] = dens_t.numpy()
     with torch.no_grad():
-        ref = net(t, r).numpy()
-    got = sess.run(None, {"tokens": t.numpy(), "ratio": r.numpy()})[0]
+        ref = net(t, r, cond_t, dens_t).numpy()
+    got = sess.run(None, feeds)[0]
     diff = float(np.abs(ref - got).max())
     agree = float((ref.argmax(1) == got.argmax(1)).mean())
     print(f"1. logits: max abs diff {diff:.2e}, argmax agreement {agree:.4%}")
     report["logits_max_abs_diff"], report["logits_argmax_agreement"] = diff, agree
 
     # 2. deterministic sampling, PyTorch vs numpy + ORT
+    scene = np.stack([reference_scene(win)] * args.n) if use_cond else None
+    dens = np.full(args.n, REFERENCE_DENSITY) if buckets else None
     with torch.no_grad():
         ts = diffusion.sample(net, args.n, (win, win), C, steps=args.steps, device="cpu", deterministic=True,
-                              logit_bias=torch.from_numpy(bias)).numpy()
-    os_ = ort_sample(sess, args.n, (win, win), C, args.steps, bias)
+                              logit_bias=torch.from_numpy(bias),
+                              cond=None if scene is None else torch.from_numpy(scene),
+                              density=None if dens is None else torch.from_numpy(dens), empty_id=empty_id).numpy()
+    os_ = ort_sample(sess, args.n, (win, win), C, args.steps, bias, scene, dens, empty_id)
     same = float((ts == os_).mean())
     print(f"2. deterministic sampling ({args.steps} steps, {args.n} windows): {same:.4%} identical cells")
     report["sampling_identical_cells"] = same
@@ -133,7 +202,7 @@ def main():
         so = ort.SessionOptions()
         so.intra_op_num_threads = threads
         s = ort.InferenceSession(onnx_path, so, providers=["CPUExecutionProvider"])
-        one = {"tokens": t[:1].numpy(), "ratio": r[:1].numpy()}
+        one = {k: v[:1] for k, v in feeds.items()}
         for _ in range(3):
             s.run(None, one)
         t0 = time.perf_counter()
@@ -141,7 +210,8 @@ def main():
             s.run(None, one)
         fwd = (time.perf_counter() - t0) / 20
         t0 = time.perf_counter()
-        ort_sample(s, 1, (win, win), C, args.steps, bias)
+        ort_sample(s, 1, (win, win), C, args.steps, bias, None if scene is None else scene[:1],
+                   None if dens is None else dens[:1], empty_id)
         full = time.perf_counter() - t0
         label = "1 thread" if threads == 1 else "all threads"
         print(f"3. CPU {label}: {fwd * 1000:.1f} ms per forward, {full:.2f} s per {args.steps}-step sample")

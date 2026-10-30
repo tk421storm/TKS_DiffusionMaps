@@ -9,7 +9,8 @@ namespace DiffusionMaps
     /// <summary>
     /// The game side of a generated layout: marks rock and other obstacles for the generator, then clears the chosen square
     /// and builds floors, walls, doors, fences and vents, and roofs the rooms. Materials follow the faction the same way vanilla
-    /// BaseGen picks them.
+    /// BaseGen picks them. v2 models add room types (each paved, hospitals and labs with sterile tile) and defences
+    /// (embrasures as wall, sandbags, spike traps, mini-turrets). Rock under anything built or paved is mined first.
     /// </summary>
     public static class LayoutPlacer
     {
@@ -27,6 +28,13 @@ namespace DiffusionMaps
 
         /// <summary>Rooms larger than this stay unroofed (yards and courtyards).</summary>
         const int MaxRoofedRoom = 150;
+
+        /// <summary>Room types with their own floor; the others get the faction's basic floor.</summary>
+        static readonly Dictionary<string, string> RoomFloors = new Dictionary<string, string>
+        {
+            { "hospital", "SterileTile" },
+            { "lab", "SterileTile" },
+        };
 
         /// <param name="rect">requested square; the model window is centred on it and the result may shift by up to
         /// (window - size) / 2 cells to avoid cutting buildings</param>
@@ -111,13 +119,20 @@ namespace DiffusionMaps
             TerrainDef floor = BaseGenUtility.RandomBasicFloorDef(faction);
             ThingDef fence = DefDatabase<ThingDef>.GetNamedSilentFail("Fence");
             ThingDef vent = DefDatabase<ThingDef>.GetNamedSilentFail("Vent");
+            ThingDef sandbags = DefDatabase<ThingDef>.GetNamedSilentFail("Sandbags");
+            ThingDef trap = DefDatabase<ThingDef>.GetNamedSilentFail("TrapSpike");
+            ThingDef turret = DefDatabase<ThingDef>.GetNamedSilentFail("Turret_MiniTurret");
+            var roomFloors = new Dictionary<int, TerrainDef>();
 
             for (int z = 0; z < n; z++)
                 for (int x = 0; x < n; x++)
                 {
                     IntVec3 c = new IntVec3(result.rect.minX + x, 0, result.rect.minZ + z);
                     int v = grid[z * n + x];
-                    if (v == cats.wall)
+                    if (v != cats.empty && v != Categories.Rock)
+                        MineRock(c, map, result);
+                    if (v == cats.wall || v == cats.embrasure)
+                        // no embrasure building in the base game; a wall keeps the line closed
                         Spawn(ThingDefOf.Wall, wallStuff, c, map, faction, result);
                     else if (v == cats.door)
                         Spawn(ThingDefOf.Door, wallStuff, c, map, faction, result);
@@ -129,6 +144,23 @@ namespace DiffusionMaps
                     else if (v == cats.floor || v == cats.bridge)
                         // bridges are ruled out while sampling unless allowed; if any come through they are laid as floor
                         SetFloor(floor, c, map, result);
+                    else if (cats.RoomType(v))
+                    {
+                        if (!roomFloors.TryGetValue(v, out TerrainDef roomFloor))
+                        {
+                            roomFloor = RoomFloors.TryGetValue(cats.Name(v), out string defName)
+                                ? DefDatabase<TerrainDef>.GetNamedSilentFail(defName) ?? floor : floor;
+                            roomFloors[v] = roomFloor;
+                        }
+                        SetFloor(roomFloor, c, map, result);
+                        result.Count("room " + cats.Name(v));
+                    }
+                    else if (v == cats.cover)
+                        Spawn(sandbags, wallStuff, c, map, faction, result);
+                    else if (v == cats.trap)
+                        Spawn(trap, wallStuff, c, map, faction, result);
+                    else if (v == cats.turret)
+                        Spawn(turret, wallStuff, c, map, faction, result);
                 }
             RoofRooms(map, result, cats);
         }
@@ -137,13 +169,6 @@ namespace DiffusionMaps
         {
             if (def == null)
                 return;
-            // repair only builds on rock to put a door through it when a room has no other way out: mine the cell first
-            Thing rock = NaturalRockAt(c, map);
-            if (rock != null)
-            {
-                rock.Destroy();
-                result.Count("mined");
-            }
             ThingDef stuff = null;
             if (def.MadeFromStuff)
                 stuff = wallStuff.stuffProps.CanMake(def) ? wallStuff : GenStuff.DefaultStuffFor(def);
@@ -151,6 +176,19 @@ namespace DiffusionMaps
             thing.SetFaction(faction);
             GenSpawn.Spawn(thing, c, map);
             result.Count(def.defName);
+        }
+
+        /// <summary>
+        /// Rock under a built or paved cell: a cell the model dug into (digDepth), or a door repair put through rock so a
+        /// room has a way out.
+        /// </summary>
+        static void MineRock(IntVec3 c, Map map, Result result)
+        {
+            Thing rock = NaturalRockAt(c, map);
+            if (rock == null)
+                return;
+            rock.Destroy();
+            result.Count("mined");
         }
 
         static void SetFloor(TerrainDef floor, IntVec3 c, Map map, Result result)
@@ -169,7 +207,7 @@ namespace DiffusionMaps
         {
             int n = result.layout.size;
             int[] grid = result.layout.grid;
-            var regions = LayoutGrid.Label(grid, n, v => v != cats.wall && v != cats.door && v != cats.mounted && v != Categories.Rock);
+            var regions = LayoutGrid.Label(grid, n, v => v != cats.wall && v != cats.door && v != cats.mounted && v != cats.embrasure && v != Categories.Rock);
             for (int i = 0; i < grid.Length; i++)
             {
                 if (!regions.Enclosed(i) || regions.area[regions.label[i]] > MaxRoofedRoom)

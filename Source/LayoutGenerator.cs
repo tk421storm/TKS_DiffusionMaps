@@ -30,10 +30,20 @@ namespace DiffusionMaps
         /// Give natural rock to the model as a "shell": its outermost cells as wall, the inside as empty. The model then
         /// treats a mountain like a long building wall and builds rooms against it. With false, rock is plain empty,
         /// which the model reads as open ground and keeps away from (docs/HISTORY.md, step A).
+        /// Only for models without a condition input (v1, v2a).
         /// </summary>
         public bool rockShell = true;
+        /// <summary>
+        /// Models with a condition input: rock cells this close to open ground (4-steps) are left free for the model; where
+        /// it builds there the rock is mined, the rest stays rock. 0 = rock is fixed as is. 3 matches how real bases hug
+        /// and dig into rock (docs/HISTORY.md, v2 evaluation).
+        /// </summary>
+        public int digDepth = 3;
+        /// <summary>Models with a density input: structure-share bucket 0 (sparse) to K-1 (dense); null = unknown.</summary>
+        public int? density;
 
-        public override string ToString() => seeds == 0 ? "no seeds" : $"{seeds} {shape} seed{(seeds > 1 ? "s" : "")}";
+        public override string ToString() =>
+            (seeds == 0 ? "no seeds" : $"{seeds} {shape} seed{(seeds > 1 ? "s" : "")}") + (density.HasValue ? $", density {density}" : "");
     }
 
     public class GeneratedLayout
@@ -48,11 +58,14 @@ namespace DiffusionMaps
         public LayoutStats before, after;
         public long sampleMs;
         public int seedsPlaced;
+        /// <summary>Rock cells of the window the model built on (mined out; condition models with digDepth > 0).</summary>
+        public int dug;
     }
 
     /// <summary>
     /// Generates a size x size layout with the model (see docs/HISTORY.md, 2026-10-28):
-    /// - Only real obstacles are fixed (as empty); there is no fixed-empty ring around the square.
+    /// - Only real obstacles are fixed: as empty for v1 models, through the condition grid (rock 1, other obstacles 2)
+    ///   for models that have one. There is no fixed-empty ring around the square.
     /// - Optional seeds: a few wall fragments fixed in the middle of the window for the model to complete; the main
     ///   density control.
     /// - The square is cut from the model window where it cuts the fewest walls, always containing all seeds.
@@ -78,10 +91,25 @@ namespace DiffusionMaps
             bool RockOrOff(int x, int z) => x < 0 || z < 0 || x >= w || z >= w || RockIn(x, z);
             var fixedCells = new int[w * w];
             var noSeed = new bool[w * w];
+            int[] cond = null;
+            bool[] diggable = null;
+            if (model.HasCondition)
+            {
+                cond = new int[w * w];
+                diggable = DigZone(rock, blocked, w, options.digDepth);
+            }
             for (int i = 0; i < fixedCells.Length; i++)
             {
                 int x = i % w, z = i / w;
-                if (rock != null && rock[i])
+                if (cond != null)
+                {
+                    fixedCells[i] = -1;
+                    if (rock != null && rock[i])
+                        cond[i] = diggable[i] ? 0 : 1;
+                    else if (blocked != null && blocked[i])
+                        cond[i] = 2;
+                }
+                else if (rock != null && rock[i])
                 {
                     // the shell: rock with open ground beside it (the window edge doesn't count)
                     bool face = !RockOrOff(x - 1, z) || !RockOrOff(x + 1, z) || !RockOrOff(x, z - 1) || !RockOrOff(x, z + 1);
@@ -114,12 +142,18 @@ namespace DiffusionMaps
                 extraBias[cats.bridge] = -30f;
             }
             var watch = Stopwatch.StartNew();
-            layout.window = model.Sample(rng, fixedCells: fixedCells, extraBias: extraBias);
+            layout.window = model.Sample(rng, fixedCells: fixedCells, extraBias: extraBias, cond: cond, density: options.density);
             layout.sampleMs = watch.ElapsedMilliseconds;
+            // rock stays rock, except free (diggable) rock cells the model built on: those are mined out
             if (rock != null)
                 for (int i = 0; i < rock.Length; i++)
                     if (rock[i])
-                        layout.window[i] = Categories.Rock;
+                    {
+                        if (diggable != null && diggable[i] && layout.window[i] != cats.empty)
+                            layout.dug++;
+                        else
+                            layout.window[i] = Categories.Rock;
+                    }
 
             // the crop must contain every seed cell
             bool Fits(int ox, int oz) => (cropFits == null || cropFits(ox, oz))
@@ -131,6 +165,40 @@ namespace DiffusionMaps
             layout.grid = LayoutRepair.Repair(layout.window, w, layout.ox, layout.oz, size, cats, layout.repairs);
             layout.after = LayoutStats.Of(layout.grid, size, cats);
             return layout;
+        }
+
+        /// <summary>
+        /// Rock cells within depth 4-steps of open ground (cells that are neither rock nor blocked), as the eroded-away
+        /// outer layers in train/eval_v2.py's dig variant. The window edge doesn't count as open.
+        /// </summary>
+        static bool[] DigZone(bool[] rock, bool[] blocked, int w, int depth)
+        {
+            var zone = new bool[w * w];
+            if (rock == null || depth <= 0)
+                return zone;
+            var dist = new int[w * w];
+            var queue = new Queue<int>();
+            for (int i = 0; i < dist.Length; i++)
+            {
+                bool open = !rock[i] && (blocked == null || !blocked[i]);
+                dist[i] = open ? 0 : int.MaxValue;
+                if (open)
+                    queue.Enqueue(i);
+            }
+            while (queue.Count > 0)
+            {
+                int cell = queue.Dequeue();
+                if (dist[cell] >= depth)
+                    continue;
+                foreach (int next in LayoutGrid.Neighbours4(cell, w))
+                    if (rock[next] && dist[next] == int.MaxValue)
+                    {
+                        dist[next] = dist[cell] + 1;
+                        zone[next] = true;
+                        queue.Enqueue(next);
+                    }
+            }
+            return zone;
         }
 
         /// <summary>The crop with the most structure and the fewest wall lines cut by its edge (as train/inpaint_test.py).</summary>

@@ -1,7 +1,8 @@
 """Write the deterministic reference sample for checking the C# sampler (tools/csharp_check, in-game dev action).
 
-Runs export_onnx.ort_sample (numpy + ONNX Runtime, argmax, no noise) on one grid and writes it as digits,
-one line per row, row 0 (south) first - the same format as the C# side writes.
+Runs export_onnx.ort_sample (numpy + ONNX Runtime, argmax, no noise) on one grid and writes it one character per cell
+(category id in base 36: 0-9, then a-z), one line per row, row 0 (south) first - the same format as the C# side writes.
+Models with a condition / density input are sampled on export_onnx.reference_scene with REFERENCE_DENSITY.
 
 Usage (CPU is enough): python -u train/ort_reference.py Models/v1_mdm [out.txt]
 """
@@ -13,7 +14,9 @@ import numpy as np
 import onnxruntime as ort
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from export_onnx import ort_sample  # noqa: E402
+from export_onnx import REFERENCE_DENSITY, ort_sample, reference_scene  # noqa: E402
+
+DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
 
 
 def main():
@@ -22,10 +25,13 @@ def main():
     meta = json.load(open(os.path.join(model_dir, "model_meta.json")))
     sess = ort.InferenceSession(os.path.join(model_dir, "model.onnx"), providers=["CPUExecutionProvider"])
     n = meta["window"]
+    cond = reference_scene(n)[None] if meta.get("cond_classes") else None
+    density = np.array([REFERENCE_DENSITY]) if meta.get("density_buckets") else None
+    empty_id = next(int(k) for k, v in meta["categories"].items() if v == "empty")
     grid = ort_sample(sess, 1, (n, n), meta["num_classes"], meta["sampler"]["steps"],
-                      np.array(meta["logit_bias"], np.float32))[0]
+                      np.array(meta["logit_bias"], np.float32), cond, density, empty_id)[0]
     with open(out, "w", newline="\n") as f:
-        f.write("".join("".join(str(int(v)) for v in row) + "\n" for row in grid))
+        f.write("".join("".join(DIGITS[int(v)] for v in row) + "\n" for row in grid))
     print(f"wrote {out} (ONNX Runtime {ort.__version__})")
 
 
