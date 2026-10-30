@@ -2,13 +2,17 @@
 
 Usage (inside WSL):
   HSA_ENABLE_DXG_DETECTION=1 ~/venvs/dm/bin/python -u train/sample.py runs/v1_mdm/ckpt_best.pt
-      [--n 64] [--steps 16] [--temperature 1.0] [--conf-noise 4.5] [--seed 42] [--out DIR]
+      [--n 64] [--steps 16] [--temperature 1.0] [--conf-noise 4.5] [--seed 42] [--adjust A] [--out DIR]
+      [--rock] [--density K]
+--rock (models with a condition input): condition on random val windows with rock, compared with real ones.
+--density K (models with a density input): bucket 0..K-1; default unknown.
 """
 import argparse
 import json
 import os
 import sys
 
+import numpy as np
 import torch
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -30,6 +34,8 @@ def main():
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--adjust", type=float, default=0.0,
                     help="logit adjustment strength: add -adjust*log(class weight) to the logits (1 = full)")
+    ap.add_argument("--rock", action="store_true")
+    ap.add_argument("--density", type=int, default=None)
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -45,21 +51,32 @@ def main():
     train = data.WindowSet(os.path.join(ROOT, cfg["set"]), "train", dev)
     bias = None
     if args.adjust:
-        weights, _ = train.class_weights(cfg["weight_power"], cfg["weight_cap"])
+        weights, _ = train.class_weights(cfg["weight_power"], cfg["weight_cap"], cfg.get("weight_power_class"))
         bias = -args.adjust * torch.log(weights.clamp(min=1e-6))
+    cond = cnp = None
+    if args.rock:
+        idx = np.nonzero((val.cond_np > 0).any(axis=(1, 2)))[0]
+        idx = idx[np.random.default_rng(args.seed).permutation(len(idx))[:args.n]]
+        cnp = val.cond_np[idx]
+        cond = torch.from_numpy(cnp).to(dev)
+    n = len(cnp) if cnp is not None else args.n
+    density = None if args.density is None else torch.full((n,), args.density, dtype=torch.long, device=dev)
+    empty_id = next(i for i, nm in names.items() if nm == "empty")
     g = torch.Generator(device=dev).manual_seed(args.seed)
-    samples = diffusion.sample(net, args.n, tuple(val.cells.shape[1:]), C, steps=args.steps,
+    samples = diffusion.sample(net, n, tuple(val.cells.shape[1:]), C, steps=args.steps,
                                temperature=args.temperature, conf_noise=args.conf_noise,
-                               generator=g, device=dev, logit_bias=bias).cpu().numpy()
+                               generator=g, device=dev, logit_bias=bias, cond=cond, density=density,
+                               empty_id=empty_id).cpu().numpy()
     out = args.out or os.path.join(os.path.dirname(os.path.abspath(args.ckpt)),
                                    f"sample_e{state['epoch']}_s{args.steps}_t{args.temperature}_c{args.conf_noise}"
-                                   f"_a{args.adjust}_seed{args.seed}")
+                                   f"_a{args.adjust}_seed{args.seed}" + ("_rock" if args.rock else "")
+                                   + (f"_d{args.density}" if args.density is not None else ""))
     os.makedirs(out, exist_ok=True)
     with open(os.path.join(out, "samples.txt"), "w", encoding="utf-8") as f:
-        f.write(render.ascii_sheet(samples, chars))
-    render.png_sheet(samples, names, os.path.join(out, "samples.png"))
-    ref, _ = reference_metrics([train, val], names)
-    gen = metrics.compute(samples, names)
+        f.write(render.ascii_sheet(samples, chars, cond=cnp))
+    render.png_sheet(samples, names, os.path.join(out, "samples.png"), cond=cnp)
+    ref, _ = reference_metrics([train, val], names, rock=args.rock)
+    gen = metrics.compute(samples, names, cnp)
     json.dump({"real": ref, "generated": gen}, open(os.path.join(out, "metrics.json"), "w"), indent=1)
     print(metrics.table(ref, gen))
     print("wrote", out)

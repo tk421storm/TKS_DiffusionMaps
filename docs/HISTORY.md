@@ -477,3 +477,52 @@ Samples (64, seed 42) at several logit-adjust strengths; real = val set:
 - Defences show up as thin rows of traps and cover, plus the odd turret. Too few to judge.
 
 Files: `docs/history/v2a_mdm/` (config, loss log, metrics at a=0/0.5/0.75/1.0, a=0.5 sample sheet and ASCII).
+
+## 2026-10-29: v2b, condition input, rock windows, block masks, density, door weight (`configs/train_v2b.json`, `runs/v2b_mdm`)
+
+v2a plus the rest of the v2 plan (`docs/PLAN_v2.md`, sections 2-5). Same 16.47M-param U-Net, 100 epochs, 2.8 h. Changes:
+- data: the full `v2_48` set, 37,661 windows (35,689 / 1,972), 22,264 of them with rock. v2a used the 15,704 flat ones.
+- condition input (0 free, 1 rock, 2 unbuildable), embedded and added to the token embedding. Condition cells are never hidden
+  in training and are fixed as `empty` in sampling. Unbuildable ground is synthetic (`train/masks.py`): blobs on open ground in
+  half the windows, a quarter of those with an off-map strip along one side.
+- block masks: half the windows hide cells only inside one rectangle or blob covering 30-90% of the window (inpainting).
+- density input: 5 equal-count buckets of the structure share, plus "unknown" for 20% of windows.
+- `weight_power_class: {"door": 0.5}`: door weight 12.56 (v2a: 3.07); everything else stays at 0.25.
+- `train.py` also writes sample sheets and metrics on val windows with rock; `sample.py --rock`, `--density`; new metric
+  `typed_with_door`.
+- `tools/sample_sweep.py`: several `sample.py` settings in one process. Each GPU process can hang on exit under WSL, and
+  the runner only clears the last one, so a shell loop of GPU jobs stalls after the first.
+
+Epochs ran at about 91 s; the first 15 were slower (134-209 s) while the PC was short of memory. The first test start after
+the PC crash sat in epoch 1 for over 10 minutes and was stopped; the rerun was normal. Best val loss 0.4238 at epoch 100,
+still falling slowly (not comparable with v2a: more data, other door weight).
+
+Samples (64, seed 42); real = train + val. Flat: free generation. Rock: 64 val windows with rock, their condition grid given.
+
+| | real | a=0.5 | a=0.75 | a=1.0 | v2a a=0.5 | real rock | rock a=0.5 | rock a=0.75 | rock a=1.0 |
+|---|---|---|---|---|---|---|---|---|---|
+| freq_empty | 0.882 | 0.765 | 0.842 | 0.906 | 0.807 | 0.888 | 0.809 | 0.859 | 0.893 |
+| freq_wall | 0.034 | 0.045 | 0.036 | 0.025 | 0.046 | 0.036 | 0.048 | 0.040 | 0.033 |
+| freq_floor | 0.033 | 0.117 | 0.076 | 0.043 | 0.078 | 0.022 | 0.066 | 0.047 | 0.032 |
+| freq_door | 0.0020 | 0.0039 | 0.0015 | 0.0006 | 0.0016 | 0.0020 | 0.0040 | 0.0018 | 0.0008 |
+| rooms_per_window | 2.70 | 2.94 | 1.78 | 1.30 | 2.72 | 3.37 | 4.02 | 3.03 | 2.81 |
+| room_area_median | 25 | 20 | 30 | 24 | 25 | 20 | 17 | 20 | 16 |
+| rooms_with_door | 0.953 | **0.888** | 0.781 | 0.554 | 0.626 | 0.729 | 0.778 | 0.603 | 0.422 |
+| typed_with_door | 0.973 | 0.909 | 0.814 | 0.614 | | 0.893 | 0.910 | 0.763 | 0.551 |
+| door_valid | 0.906 | 0.835 | 0.839 | 0.821 | 0.825 | 0.777 | 0.768 | 0.704 | 0.669 |
+| stray_wall | 0.013 | 0.009 | 0.010 | 0.017 | 0.013 | 0.011 | 0.006 | 0.007 | 0.007 |
+| floor_enclosed | 0.107 | 0.014 | 0.030 | 0.015 | 0.015 | 0.068 | 0.015 | 0.046 | 0.047 |
+| room_type_pure | 1.0 | 0.981 | 0.979 | 0.971 | 0.967 | 1.0 | 0.935 | 0.964 | 0.937 |
+| room_type_outside | 0.005 | 0.284 | 0.278 | 0.251 | 0.273 | 0.019 | 0.180 | 0.193 | 0.126 |
+
+- a=0.5 is again the best match. Higher strengths lose doors and rooms quickly.
+- **Doors fixed:** 89% of rooms have a door at a=0.5 (v2a: 63%, v1_more at a=0.6: 86%). The door weight was the cause.
+- **Rock works:** with the condition grid given, the model digs bases into rock (walled, typed rooms: kitchen, workshop,
+  bedrooms) or builds beside it, and leaves the rock alone. No wall masses as with the v1 rock shell. Room count and size
+  are close to real (4.0 vs 3.4 per window, median 17 vs 20 cells).
+- Rooms stay as clean as in v2a: 98% of typed rooms hold one type.
+- **Still open, as in v2a:** too much loose floor outside rooms (11.7% of cells vs 3.3% real; only 1.4% of floor enclosed vs
+  10.7%), in large brown blobs and paths. 28% of room-type cells are not enclosed (leaky rooms).
+- Not yet tested: the unbuildable condition (water), inpainting with block masks, the density input. That is step 4.
+
+Files: `docs/history/v2b_mdm/` (config, loss log, metrics at a=0.5/0.75/1.0 flat and rock, a=0.5 sample sheets and ASCII).

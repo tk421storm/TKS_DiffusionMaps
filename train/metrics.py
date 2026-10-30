@@ -14,7 +14,9 @@ With room-type categories (v2: every name not in BASE is a room type):
   room_typed_cells     share of the open cells of enclosed regions that hold a room type
   room_type_pure       enclosed regions whose room-type cells are at least 90% one type (of regions with any)
   room_type_outside    share of room-type cells that lie outside every enclosed region (should be ~0)
-Embrasures count as wall.
+  typed_with_door      enclosed regions holding room-type cells that touch at least one door
+Embrasures count as wall. With a condition grid, rock and unbuildable cells bound rooms and back doors like walls,
+but don't count as built.
 """
 import numpy as np
 from scipy import ndimage
@@ -23,7 +25,7 @@ FOUR = np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]], bool)
 BASE = {"empty", "wall", "door", "floor", "bridge", "fence", "wall_mounted", "embrasure", "cover", "trap", "turret"}
 
 
-def compute(cells, names):
+def compute(cells, names, cond=None):
     ids = {v: k for k, v in names.items()}
     wall, door = ids.get("wall", -1), ids.get("door", -1)
     fence, mounted, floor = ids.get("fence", -1), ids.get("wall_mounted", -1), ids.get("floor", -1)
@@ -41,9 +43,11 @@ def compute(cells, names):
     areas = []
     rooms_door = 0
     floor_in = floor_all = 0
-    typed_in = open_in = typed_all = typed_out = pure = with_type = 0
-    for c in cells:
+    typed_in = open_in = typed_all = typed_out = pure = with_type = typed_door = 0
+    for i, c in enumerate(cells):
         wl = np.isin(c, [wall, door, fence, mounted, embrasure])
+        if cond is not None:
+            wl |= cond[i] > 0
         p = np.pad(wl, 1)
         nbr = p[:-2, 1:-1].astype(int) + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]
         blocks = np.isin(c, [wall, fence, mounted, embrasure])
@@ -84,6 +88,7 @@ def compute(cells, names):
                 if len(t):
                     with_type += 1
                     pure += np.bincount(t).max() >= 0.9 * len(t)
+                    typed_door += bool((region & door_touch).any())
 
     out["stray_wall"] = stray / max(1, blocking)
     out["door_valid"] = door_ok / max(1, door_n)
@@ -96,6 +101,7 @@ def compute(cells, names):
         out["room_typed_cells"] = typed_in / max(1, open_in)
         out["room_type_pure"] = pure / max(1, with_type)
         out["room_type_outside"] = typed_out / max(1, typed_all)
+        out["typed_with_door"] = typed_door / max(1, with_type)
     return out
 
 
