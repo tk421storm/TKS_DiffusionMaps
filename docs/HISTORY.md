@@ -624,3 +624,34 @@ Outside the game (`LayoutCheck . repair 12`, after repair; vanilla in game: ~155
 `LayoutCheck . rock 10` (wavy cliff, 2 mixed seeds): dig depth 0 / 3 / 5 give 0.3 / 0.7 / 0.5 rooms using rock and 0 /
 13.5 / 22 rock cells dug; rock survives everywhere else. Without seeds v2b is already near vanilla's density; with seeds
 it is denser than v1 was. The leaky rooms show here too (typed cells in a wall gap); repair doesn't close them yet.
+
+## 2026-11-02 to 11-03: blueprint checks in game, 30,000 more blueprints, set v3_48 (`configs/v3.json`, plan in `docs/PLAN_v3.md`)
+
+- `Source/Blueprints.cs`, `Source/BlueprintActions.cs`: the mod reads RealRuins blueprints (`BlueprintReader`, also
+  `LayoutCheck . blueprints`). Dev actions: "Blueprint wealth and defs" writes `data/blueprint_wealth.csv` (market value,
+  rows kept, unknown defs, beds, research per blueprint) and `data/blueprint_defs.csv` (what the loaded defs say about
+  every def seen); the terrain check regenerates each blueprint's source map on the current world and compares its
+  mountains with the blueprint's roofs.
+- Terrain: vanilla and a 51-mod list don't reproduce any blueprint's terrain. With Geological Landforms and Biome
+  Transitions, 9 of 10 judgeable 1.6 uploads match (score at least 0.6, best 0.95), older eras 2 of 65; one world only.
+  The open terrain items (map-removal crash, more worlds, terrain as condition input) are in the plan.
+- Data: the RealRuins author allowed pulling every blueprint (raw files and everything derived stay in the ignored
+  `data/`). `tools/rr_fetch.py` chose and downloaded 30,000: 12,000 1.6 uploads from worlds with at least 20 colonies
+  (at most 100 per world, cheapest for terrain), 12,000 other 1.6, 6,000 1.5; temperate forest at most 35%. 29,999
+  saved, 1 gone, to `T:\Rimworld` through the junction `data/raw/rr_fetch`. Every 1.6 file is truncated, but only 3% lose
+  more than 10% of their rows.
+- Unknown defs: hidden pipes, conduits, ducts and cables are ignored (2.0 M things), defs named as walls count as granite
+  walls (2.5 M). Training categories already took modded walls and doors from the blueprints' own flags; terrain named
+  "floor" is now always floor. `snapshot_filter` in the set config keeps blueprints with at least 90% of rows, at most
+  20% unknown things and at least 20 buildings: 30,861 of 38,507.
+- Extract version 2: thing ids are uint32 (87,167 thing names now; uint16 wrapped silently at 65,536, now a hard stop).
+  `extract.py` reads subfolders of `data/raw`.
+- Split bug: `rr_snapshot.load` dropped the `<world>` element of truncated files, so they had no colony and all went to
+  the train side. In v2_48 that was 64% of the blueprints (val 5% instead of 10%, from few colonies); fixed.
+- Hallways: open, untyped rooms at most 2 wide and 6 long with 2 doors, or 4 wide and 8 long with 3 doors (category 28),
+  4% of rooms.
+- Set v3_48: 115,229 train and 12,626 val windows from 21,477 blueprints (v2_48: 35,689 and 1,972). Category shares are
+  close to v2's; hallway 0.11% of cells.
+- In game: `RoomFurnisher` puts the least furniture each room type needs for the game to give it its role (bed, two beds,
+  fueled stove, table, shelf...); the generate dev action logs `room roles:` (not yet tested in game). Density defaults
+  to bucket 4.

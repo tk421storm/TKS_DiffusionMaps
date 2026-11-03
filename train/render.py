@@ -12,7 +12,7 @@ COLORS = {
     "kitchen": (230, 200, 70), "workshop": (160, 110, 60), "lab": (110, 200, 220), "storage": (140, 130, 110),
     "freezer": (190, 230, 250), "bathroom": (90, 170, 160), "utility": (240, 230, 140), "hospital": (240, 240, 240),
     "crypt": (90, 70, 90), "temple": (170, 120, 210), "nursery": (250, 190, 200), "barn": (130, 160, 70),
-    "room_untyped": (150, 140, 125), "room_empty": (100, 95, 85),
+    "room_untyped": (150, 140, 125), "room_empty": (100, 95, 85), "hallway": (125, 115, 95),
 }
 COND_COLORS = {1: (88, 78, 72), 2: (35, 70, 125)}     # rock, unbuildable (drawn over empty cells)
 COND_CHARS = {1: "R", 2: "~"}

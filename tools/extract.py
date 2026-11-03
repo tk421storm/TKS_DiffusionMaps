@@ -16,7 +16,7 @@ Output per snapshot <out>/<id>.npz:
   building_class uint8 (B+1,)  class code per building index (CLASSES), [0] unused
   mountain      bool   (H, W)  mountain blobs + smoothed walls, grown by MOUNTAIN_GROW cells
   valid         bool   (H, W)  inside the snapshot and below the truncation row
-  things        structured (N,) z, x, def, stuff, rot, stack for all other top-level things
+  things        structured (N,) z, x, def (uint32), stuff, rot, stack for all other top-level things
 Shared: <out>/vocab.json, <out>/index.json
 Pawns and corpses are skipped entirely (names, health and stories are not stored).
 """
@@ -33,12 +33,13 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rr_snapshot  # noqa: E402
 import segment  # noqa: E402
 
-EXTRACT_VERSION = 1
+EXTRACT_VERSION = 2   # 2: thing def ids are uint32 (over 65,535 thing names with the 2026-11 downloads)
 CLASSES = ["none", "free_standing", "mountain_adjacent", "unroofed_enclosure", "clipped_at_edge"]
 MOUNTAIN_GROW = 2
 SKIP_DEFS = ("Pawn", "corpse")
 VOCAB_KINDS = ("terrain", "edifice", "thing", "stuff")
-THING_DTYPE = np.dtype([("z", "i2"), ("x", "i2"), ("def", "u2"), ("stuff", "u2"), ("rot", "u1"), ("stack", "i4")])
+ID_LIMIT = {"terrain": 65535, "edifice": 65535, "stuff": 65535, "thing": 2**32 - 1}
+THING_DTYPE = np.dtype([("z", "i2"), ("x", "i2"), ("def", "u4"), ("stuff", "u2"), ("rot", "u1"), ("stack", "i4")])
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DEFAULT_RAW = os.path.join(HERE, "..", "data", "raw")
@@ -170,8 +171,13 @@ def main():
     index = load_json(index_path, {})
     lookup = {k: {n: i for i, n in enumerate(vocab[k]["names"])} for k in VOCAB_KINDS}
 
-    files = sorted(f for f in os.listdir(args.raw) if f.endswith(".bp"))
-    todo = [os.path.join(args.raw, f) for f in files
+    # Subfolders too (data/raw/rr_fetch is the downloads junction); a name found twice is extracted once.
+    files = {}
+    for root, _, names in os.walk(args.raw, followlinks=True):
+        for f in names:
+            if f.endswith(".bp"):
+                files.setdefault(f, os.path.join(root, f))
+    todo = [p for f, p in sorted(files.items())
             if args.force or index.get(os.path.splitext(f)[0], {}).get("extract_version") != EXTRACT_VERSION]
     print(f"{len(files)} raw files, {len(todo)} to extract, {args.workers} workers")
 
@@ -194,9 +200,11 @@ def main():
             # Remap local ids to global vocab ids and update counts.
             maps = {}
             for kind in VOCAB_KINDS:
-                maps[kind] = np.array([0] + [global_id(kind, nm) for nm in lv.names[kind][1:]], np.uint16)
+                maps[kind] = np.array([0] + [global_id(kind, nm) for nm in lv.names[kind][1:]], np.int64)
+                if maps[kind].max() > ID_LIMIT[kind]:
+                    sys.exit(f"{kind} vocabulary passed {ID_LIMIT[kind]} names: widen its id type and bump EXTRACT_VERSION")
             for kind, key in (("terrain", "terrain_id"), ("edifice", "edifice_id")):
-                arrays[key] = maps[kind][arrays[key]]
+                arrays[key] = maps[kind][arrays[key]].astype(np.uint16)
                 ids, cnt = np.unique(arrays[key][arrays[key] > 0], return_counts=True)
                 for i, c in zip(ids, cnt):
                     vocab[kind]["counts"][i] += int(c)

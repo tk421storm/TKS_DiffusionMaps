@@ -44,7 +44,7 @@ python -I report.py --vocab ../configs/v1.json          # which defs map to whic
 
 | File | What it does |
 |---|---|
-| `extract.py` | Writes one `.npz` of full-detail layers per snapshot, plus a vocabulary (`vocab.json`) whose ids never change and `index.json`. Rerun after adding files to `data/raw/`. Bump `EXTRACT_VERSION` when parsing or segmentation changes. |
+| `extract.py` | Writes one `.npz` of full-detail layers per snapshot, plus a vocabulary (`vocab.json`) whose ids never change and `index.json`. Rerun after adding files to `data/raw/` (subfolders, such as the `rr_fetch` junction, are included). Bump `EXTRACT_VERSION` when parsing or segmentation changes. |
 | `categories.py` | Config-driven def → category rules, overrides and regex patterns. Shared with training code. |
 | `windows.py` | Cuts windows per config. Edge policy `mask` or `reject`, filters, de-duplication, train/val split by colony. |
 | `report.py` | Inspects a set or the category mapping. |
@@ -126,5 +126,14 @@ Consequences:
 ## Data source etiquette
 
 The RealRuins API (`https://api.woolstrand.art/maps/random?limit=N`) and bucket are run by the
-RealRuins author (Woolstrand / mr.teterew) for the mod's own use. Ask before downloading in bulk or
-training on player uploads, and keep request rates low.
+RealRuins author (Woolstrand / mr.teterew) for the mod's own use. The author has allowed us to download
+blueprints from the bucket; keep request rates low. Their database dump was given privately: it and
+everything derived from it stay in the gitignored `data/` and are never released.
+
+## Downloading more blueprints
+
+`python -I tools/rr_fetch.py select` writes `data/selection.csv` from `data/gamemap.csv`, and
+`python -I tools/rr_fetch.py fetch` downloads it at 4 requests per second and can be rerun to resume.
+Files go to `data/raw/rr_fetch`, a local junction to `T:\Rimworld` that a fresh clone has to recreate:
+`New-Item -ItemType Junction -Path dataawr_fetch -Target T:\Rimworld`. It holds raw files only, so if
+it is lost, recreate the folder and rerun `fetch`.

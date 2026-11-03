@@ -27,6 +27,7 @@ NATURAL_TERRAIN_SUFFIXES = ("_Rough", "_RoughHewn", "_Smooth")
 RAW_ROCK = ("Granite", "Limestone", "Marble", "Sandstone", "Slate")
 
 _CELL = re.compile(r"<cell [^>]*/>|<cell [^>]*>.*?</cell>", re.S)
+_WORLD = re.compile(r"\s*<world [^>]*/>")
 
 
 def read_text(path):
@@ -44,9 +45,11 @@ def load(path):
     except ET.ParseError:
         # Truncated upload: keep whole cells only. The last complete-looking cell may still hold an
         # unfinished pawn record, so it is dropped too.
+        # The <world> element (seed, tile, gameId: the colony) comes before the cells and must be kept.
         head = s[:s.index(">") + 1]
-        cells = _CELL.findall(s, len(head))
-        return ET.fromstring(head + "".join(cells[:-1]) + "</snapshot>"), True
+        world = _WORLD.match(s, len(head))
+        cells = _CELL.findall(s, world.end() if world else len(head))
+        return ET.fromstring(head + (world.group(0) if world else "") + "".join(cells[:-1]) + "</snapshot>"), True
 
 
 class Grids:

@@ -82,8 +82,11 @@ namespace DiffusionMaps
         static bool rockShell = true;
         /// <summary>GenerateOptions.digDepth for models with a condition input.</summary>
         static int digDepth = 3;
-        /// <summary>GenerateOptions.density for models with a density input; null = unknown.</summary>
-        static int? density;
+        /// <summary>
+        /// GenerateOptions.density for models with a density input; null = unknown. Default 4: without seeds about 9 rooms
+        /// and 244 wall-like cells per 36x36 (vanilla about 7 and 155; 3 gives about 5 and 158, unknown about 4 and 122).
+        /// </summary>
+        static int? density = 4;
 
         [DebugAction(Category, "Toggle rock shell (v1 models)", allowedGameStates = AllowedGameStates.Invalid)]
         static void ToggleRockShell()
@@ -204,6 +207,7 @@ namespace DiffusionMaps
                 report.AppendLine($"  repair: {layout.repairs}");
                 report.AppendLine($"  built:  {layout.after}");
                 report.AppendLine("  placed: " + string.Join(", ", result.placed.Select(p => $"{p.Key} {p.Value}")));
+                report.AppendLine("  room roles: " + RoomFurnisher.RoleReport(map, result));
                 report.Append(compare
                     ? LayoutGrid.RenderSideBySide(new[] { vanillaGrid, layout.grid }, CompareSize, cats)
                     : LayoutGrid.Render(layout.grid, CompareSize, cats));

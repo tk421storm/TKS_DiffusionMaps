@@ -13,6 +13,9 @@ invalid part, has min_cells..max_cells cells and is at least min_roof roofed. It
     5. storage_stacks or more item stacks (stack > 1) and nothing else typed -> storage
     6. nothing but ignored things -> empty; anything else (including a single small table) -> untyped
   A room typed storage that touches a cooler (edifice or thing matching freezer_coolers) becomes freezer.
+  With "hallway" and "hallway_rules" in the config, an empty or untyped room becomes a hallway if it passes any rule. Rules are
+  [max_width, min_length, min_doors]: width is the side of the largest open square in the room, length is cells / width, doors
+  are groups of touching door cells next to the room. Rooms with a real type keep it.
 The room's cells that hold `empty` or `floor` take the type's category; other cells (turrets, cover...) keep theirs.
 """
 import re
@@ -23,6 +26,27 @@ from scipy import ndimage
 IGNORE, BED, TABLE = -1, -2, -3
 SPECIAL = {"ignore": IGNORE, "bed": BED, "table": TABLE}
 _SIZE = re.compile(r"(\d)x(\d)")
+
+
+def room_width(mask, limit):
+    """Side of the largest open square in the room, stopping at limit + 1."""
+    w = 1
+    while w <= limit and ndimage.binary_erosion(mask, structure=np.ones((w + 1, w + 1), bool)).any():
+        w += 1
+    return w
+
+
+def is_hallway(lab, door_lab, i, box, area, rules):
+    """box: the room's bounding box in lab. door_lab: door groups, 0 = no door."""
+    limit = max(r[0] for r in rules)
+    width = room_width(lab[box] == i, limit)
+    if width > limit:
+        return False
+    pad = tuple(slice(max(s.start - 1, 0), s.stop + 1) for s in box)
+    around = ndimage.binary_dilation(lab[pad] == i)
+    doors = np.count_nonzero(np.unique(door_lab[pad][around]))
+    length = area / width
+    return any(width <= w and length >= ln and doors >= d for w, ln, d in rules)
 
 
 class RoomTyper:
@@ -112,6 +136,9 @@ class RoomTyper:
 
         room_type = np.zeros(k + 1, np.int32)
         storage, freezer = self.cat(rr["storage"]), self.cat(rr["freezer"])
+        hallway_rules = rr.get("hallway_rules")
+        plain = (self.cat(rr["empty"]), self.cat(rr["untyped"]))
+        boxes = door_lab = None
         for i in np.nonzero(is_room)[0]:
             pr = next((p for p in self.priority if votes[i, p]), None)
             if pr is not None:
@@ -130,6 +157,12 @@ class RoomTyper:
                 c = self.cat(rr["untyped"])
             if c == storage and near_cool[i]:
                 c = freezer
+            if hallway_rules and c in plain:
+                if boxes is None:
+                    boxes = ndimage.find_objects(lab)
+                    door_lab = ndimage.label((e["edifice_flag"] & 2) > 0, structure=np.ones((3, 3)))[0]
+                if is_hallway(lab, door_lab, i, boxes[i - 1], size[i], hallway_rules):
+                    c = self.cat(rr["hallway"])
             room_type[i] = c
             counts[c] = counts.get(c, 0) + 1
         typed = room_type[lab]

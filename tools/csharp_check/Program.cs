@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -26,6 +27,8 @@ static class Program
         string root = args[0];
         string modelDir = Path.Combine(root, "Models", modelName);
         OnnxNative.EnsureLoaded(Path.Combine(root, "Native", "win-x64"));
+        if (args.Length > 1 && args[1] == "blueprints")
+            return Blueprints(Path.Combine(root, "data", "raw"), args.Length > 2 ? args[2] : null);
         Console.WriteLine($"native: {OnnxNative.LoadedPath}, ONNX Runtime {LayoutModel.RuntimeVersion}");
         using (var model = new LayoutModel(Path.Combine(modelDir, "model.onnx"), Path.Combine(modelDir, "model_meta.json")))
         {
@@ -35,6 +38,33 @@ static class Program
                 return Repair(model, args.Length > 2 ? int.Parse(args[2]) : 12);
             return Deterministic(model, args.Length > 1 ? args[1] : Path.Combine(modelDir, "ref_deterministic.txt"));
         }
+    }
+
+    /// <summary>BlueprintReader over every .bp in data/raw: headers, cells, things, truncated files; one file in detail if named.</summary>
+    static int Blueprints(string dir, string detail)
+    {
+        var watch = Stopwatch.StartNew();
+        int files = 0, noHeader = 0, truncated = 0;
+        long cells = 0, things = 0, roofs = 0, floors = 0;
+        foreach (string path in BlueprintReader.Files(dir))
+        {
+            BlueprintHeader h = null;
+            int c = 0, t = 0, r = 0, f = 0, maxZ = -1;
+            bool complete = BlueprintReader.Read(path, x => h = x, cell =>
+            {
+                c++; t += cell.things.Count; r += cell.roof ? 1 : 0; f += cell.terrain != null ? 1 : 0; maxZ = Math.Max(maxZ, cell.z);
+            });
+            files++;
+            if (h == null) { noHeader++; continue; }
+            if (!complete) truncated++;
+            cells += c; things += t; roofs += r; floors += f;
+            if (detail != null && h.name == detail)
+                Console.WriteLine($"{h.name}: seed {h.seed} coverage {h.coverage} tile {h.tile} biome {h.biome} rect ({h.x},{h.z}) {h.width}x{h.height} " +
+                    $"map {h.mapSize} year {h.inGameYear} version {h.version}; {c} cells, {t} things, {r} roofed, {f} floors, max z {maxZ}, complete {complete}");
+        }
+        Console.WriteLine($"{files} files in {watch.Elapsed.TotalSeconds:F0} s: {noHeader} without header, {truncated} truncated; " +
+            $"{cells} cells, {things} things, {roofs} roofed, {floors} floors");
+        return noHeader == 0 ? 0 : 1;
     }
 
     static int Deterministic(LayoutModel model, string reference)
@@ -62,7 +92,7 @@ static class Program
     static int Repair(LayoutModel model, int count)
     {
         var cats = new Categories(model.meta);
-        var settings = new[]
+        var settings = new List<GenerateOptions>
         {
             new GenerateOptions { seeds = 0 },
             new GenerateOptions { seeds = 2, shape = SeedShape.Corner },
@@ -70,6 +100,9 @@ static class Program
             new GenerateOptions { seeds = 1, shape = SeedShape.Staircase },
             new GenerateOptions { seeds = 2, shape = SeedShape.Mixed },
         };
+        if (model.HasDensity)
+            for (int d = 0; d < model.meta.densityBuckets; d++)
+                settings.Add(new GenerateOptions { seeds = 0, density = d });
         int problems = 0;
         foreach (GenerateOptions options in settings)
         {

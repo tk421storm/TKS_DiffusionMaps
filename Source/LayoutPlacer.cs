@@ -11,6 +11,7 @@ namespace DiffusionMaps
     /// and builds floors, walls, doors, fences and vents, and roofs the rooms. Materials follow the faction the same way vanilla
     /// BaseGen picks them. v2 models add room types (each paved, hospitals and labs with sterile tile) and defences
     /// (embrasures as wall, sandbags, spike traps, mini-turrets). Rock under anything built or paved is mined first.
+    /// Rooms then get basic furniture (RoomFurnisher).
     /// </summary>
     public static class LayoutPlacer
     {
@@ -22,6 +23,7 @@ namespace DiffusionMaps
             /// <summary>Cells in the requested square: natural rock, and other cells that can't be built on.</summary>
             public int rock, obstacles;
             public readonly Dictionary<string, int> placed = new Dictionary<string, int>();
+            public readonly List<RoomFurnisher.FurnishedRoom> furnished = new List<RoomFurnisher.FurnishedRoom>();
 
             public void Count(string what) => placed[what] = placed.TryGetValue(what, out int n) ? n + 1 : 1;
         }
@@ -72,7 +74,7 @@ namespace DiffusionMaps
             result.rect = Square(result.layout.ox, result.layout.oz);
 
             ClearRect(map, result.rect);
-            Place(map, result, faction, cats);
+            Place(map, result, faction, cats, seed);
             return result;
         }
 
@@ -111,7 +113,7 @@ namespace DiffusionMaps
                     t.Destroy();
         }
 
-        static void Place(Map map, Result result, Faction faction, Categories cats)
+        static void Place(Map map, Result result, Faction faction, Categories cats, int seed)
         {
             int n = result.layout.size;
             int[] grid = result.layout.grid;
@@ -162,10 +164,12 @@ namespace DiffusionMaps
                     else if (v == cats.turret)
                         Spawn(turret, wallStuff, c, map, faction, result);
                 }
-            RoofRooms(map, result, cats);
+            var regions = RoofRegions(grid, n, cats);
+            RoofRooms(map, result, regions);
+            RoomFurnisher.Furnish(map, result, faction, cats, wallStuff, regions, MaxRoofedRoom, seed);
         }
 
-        static void Spawn(ThingDef def, ThingDef wallStuff, IntVec3 c, Map map, Faction faction, Result result)
+        internal static void Spawn(ThingDef def, ThingDef wallStuff, IntVec3 c, Map map, Faction faction, Result result, Rot4 rot = default)
         {
             if (def == null)
                 return;
@@ -174,7 +178,7 @@ namespace DiffusionMaps
                 stuff = wallStuff.stuffProps.CanMake(def) ? wallStuff : GenStuff.DefaultStuffFor(def);
             Thing thing = ThingMaker.MakeThing(def, stuff);
             thing.SetFaction(faction);
-            GenSpawn.Spawn(thing, c, map);
+            GenSpawn.Spawn(thing, c, map, rot);
             result.Count(def.defName);
         }
 
@@ -199,15 +203,15 @@ namespace DiffusionMaps
             result.Count(floor.defName);
         }
 
-        /// <summary>
-        /// Constructed roof over enclosed rooms up to MaxRoofedRoom cells. Fences don't count as walls here, so animal
-        /// pens stay open to the sky.
-        /// </summary>
-        static void RoofRooms(Map map, Result result, Categories cats)
+        /// <summary>Rooms as roofing sees them. Fences don't count as walls here, so animal pens stay open to the sky.</summary>
+        static LayoutGrid.Regions RoofRegions(int[] grid, int n, Categories cats) =>
+            LayoutGrid.Label(grid, n, v => v != cats.wall && v != cats.door && v != cats.mounted && v != cats.embrasure && v != Categories.Rock);
+
+        /// <summary>Constructed roof over enclosed rooms up to MaxRoofedRoom cells.</summary>
+        static void RoofRooms(Map map, Result result, LayoutGrid.Regions regions)
         {
             int n = result.layout.size;
             int[] grid = result.layout.grid;
-            var regions = LayoutGrid.Label(grid, n, v => v != cats.wall && v != cats.door && v != cats.mounted && v != cats.embrasure && v != Categories.Rock);
             for (int i = 0; i < grid.Length; i++)
             {
                 if (!regions.Enclosed(i) || regions.area[regions.label[i]] > MaxRoofedRoom)

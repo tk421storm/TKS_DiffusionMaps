@@ -24,6 +24,8 @@ Rock: natural rock isn't stored in the snapshots. Cells of the extract's mountai
 nothing built (category empty) and are not enclosed by walls are taken as rock. Rock bounds rooms, is category
 empty, and is left out of the loss.
 Rooms: with a "rooms" config section, room cells take a room-type category (rooms.py).
+Snapshot filter: with a "snapshot_filter" section ({"min_rows_kept", "max_unknown_share", "min_buildings"}), only
+snapshots passing those limits in data/blueprint_wealth.csv are used (snapshot_filter below).
 
 Output <out>/: train.npz and val.npz (cells uint8 [N,W,W], loss_mask bool, cond uint8 [N,W,W] (0 free,
 1 rock), source int32 [N,3] = snapshot index, z, x of the window's lower-left corner in snapshot cells,
@@ -199,6 +201,33 @@ def code_version():
     return h.hexdigest()[:12]
 
 
+def snapshot_filter(sids, f):
+    """Keep snapshots whose row in the wealth table (the in-game "Blueprint wealth and defs" action) passes every
+    limit. unknown share = things whose def isn't loaded / all things; the action already leaves out hidden pipes
+    and conduits and counts modded walls as walls. Snapshots with no row are dropped."""
+    import csv
+    rows = {}
+    with open(os.path.join(HERE, "..", f.get("table", "data/blueprint_wealth.csv")), encoding="utf-8", newline="") as fh:
+        for r in csv.DictReader(fh):
+            rows[r["name"]] = r
+    kept, dropped = [], collections.Counter()
+    for s in sids:
+        r = rows.get(s)
+        if r is None:
+            dropped["no wealth row"] += 1
+            continue
+        things = int(r["buildings"]) + int(r["items"]) + int(r["unknownThings"])
+        if float(r["rowsKept"]) < f.get("min_rows_kept", 0):
+            dropped["rows kept"] += 1
+        elif int(r["unknownThings"]) > f.get("max_unknown_share", 1) * max(things, 1):
+            dropped["unknown defs"] += 1
+        elif int(r["buildings"]) < f.get("min_buildings", 0):
+            dropped["buildings"] += 1
+        else:
+            kept.append(s)
+    return kept, dict(dropped)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("config")
@@ -213,6 +242,10 @@ def main():
     vocab = json.load(open(os.path.join(args.extract, "vocab.json"), encoding="utf-8"))
     index = json.load(open(os.path.join(args.extract, "index.json"), encoding="utf-8"))
     sids = sorted(s for s, m in index.items() if "error" not in m)
+    dropped = {}
+    if cfg.get("snapshot_filter"):
+        sids, dropped = snapshot_filter(sids, cfg["snapshot_filter"])
+        print(f"snapshot filter: {len(sids)} kept, dropped {dropped}")
     paths = [os.path.join(args.extract, s + ".npz") for s in sids]
     sidx = {s: i for i, s in enumerate(sids)}
 
@@ -253,7 +286,7 @@ def main():
                          "rock_fraction": float((cond == 1).mean()) if n else 0.0,
                          "biomes": dict(biomes[split].most_common())}
     manifest = {"config": cfg, "code_version": code_version(), "extract_version": extract.EXTRACT_VERSION,
-                "snapshots": sids, "filter_counts": dict(stats), "splits": counts}
+                "snapshots": sids, "snapshots_dropped": dropped, "filter_counts": dict(stats), "splits": counts}
     with open(os.path.join(out, "manifest.json"), "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=1)
     print(json.dumps({"filter_counts": dict(stats),
