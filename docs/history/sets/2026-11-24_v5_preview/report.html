@@ -1,0 +1,119 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Window set check</title><style>
+body{background:#121417;color:#ddd;font:14px system-ui,sans-serif;margin:16px} h1{font-size:20px}
+h2{font-size:16px;margin-top:28px} .grid{display:flex;flex-wrap:wrap;gap:12px}
+.card{background:#1c1f24;padding:8px;border-radius:6px;font-size:12px;max-width:100%} .card img{display:block;max-width:100%}
+code{color:#9cf} table{border-collapse:collapse;margin:8px 0} td,th{border:1px solid #333;padding:2px 8px;text-align:right}
+.legend span{display:inline-block;margin:0 14px 4px 0} .sw{display:inline-block;width:12px;height:12px;vertical-align:middle;margin-right:4px}
+</style></head><body><h1>Window set check: v5_64 (train)</h1>
+<p>117,880 train windows of 64x64 from 26,317 snapshots (snapshots dropped: {&quot;unknown defs&quot;: 5628, &quot;rows kept&quot;: 1769, &quot;buildings&quot;: 249, &quot;gravship ship_only&quot;: 4544}).
+Whole-base windows 9,955; windows with a killbox region masked 3,847; out of the loss overall
+6.7%, rock 7.9%.
+All splits: ship cells masked 2,096,821, killbox cells 1,387,629, fleshmass cells turned
+to ground 21,013.</p>
+<table><tr><th>side</th><th>base</th><th>exposed</th><th>unknown</th></tr><tr><td>N</td><td>44,352 (38%)</td><td>44,364 (38%)</td><td>29,164 (25%)</td></tr><tr><td>E</td><td>40,802 (35%)</td><td>37,490 (32%)</td><td>39,588 (34%)</td></tr><tr><td>S</td><td>30,421 (26%)</td><td>35,418 (30%)</td><td>52,041 (44%)</td></tr><tr><td>W</td><td>43,369 (37%)</td><td>36,431 (31%)</td><td>38,080 (32%)</td></tr></table><p>Each card: the window as training sees it, north up. The coloured bars on its edges are the
+exposed-side inputs (N top, E right, S bottom, W left). Training also turns and flips windows; the four side values
+must turn with them. Cond today: 0 free, 1 rock (the terrain classes of PLAN_v6 step 3 come later).</p>
+<p class="legend"><span><i class="sw" style="background:rgb(24, 26, 30)"></i>empty</span><span><i class="sw" style="background:rgb(215, 215, 220)"></i>wall</span><span><i class="sw" style="background:rgb(200, 120, 50)"></i>door</span><span><i class="sw" style="background:rgb(58, 54, 48)"></i>floor</span><span><i class="sw" style="background:rgb(150, 140, 110)"></i>fence</span><span><i class="sw" style="background:rgb(120, 180, 220)"></i>wall_mounted</span><span><i class="sw" style="background:rgb(190, 120, 255)"></i>embrasure</span><span><i class="sw" style="background:rgb(240, 220, 60)"></i>cover</span><span><i class="sw" style="background:rgb(255, 140, 0)"></i>trap</span><span><i class="sw" style="background:rgb(240, 40, 40)"></i>turret</span><span><i class="sw" style="background:rgb(130, 85, 84)"></i>bedroom</span><span><i class="sw" style="background:rgb(128, 77, 94)"></i>barracks</span><span><i class="sw" style="background:rgb(123, 72, 104)"></i>dining</span><span><i class="sw" style="background:rgb(116, 70, 113)"></i>rec</span><span><i class="sw" style="background:rgb(107, 71, 121)"></i>kitchen</span><span><i class="sw" style="background:rgb(97, 75, 127)"></i>workshop</span><span><i class="sw" style="background:rgb(87, 82, 129)"></i>lab</span><span><i class="sw" style="background:rgb(79, 91, 129)"></i>storage</span><span><i class="sw" style="background:rgb(73, 100, 125)"></i>freezer</span><span><i class="sw" style="background:rgb(70, 110, 119)"></i>bathroom</span><span><i class="sw" style="background:rgb(70, 119, 110)"></i>utility</span><span><i class="sw" style="background:rgb(73, 125, 100)"></i>hospital</span><span><i class="sw" style="background:rgb(79, 129, 91)"></i>crypt</span><span><i class="sw" style="background:rgb(87, 129, 82)"></i>temple</span><span><i class="sw" style="background:rgb(97, 127, 75)"></i>nursery</span><span><i class="sw" style="background:rgb(107, 121, 71)"></i>barn</span><span><i class="sw" style="background:rgb(116, 113, 70)"></i>room_untyped</span><span><i class="sw" style="background:rgb(123, 104, 72)"></i>room_empty</span><span><i class="sw" style="background:rgb(128, 94, 77)"></i>hallway</span><span><i class="sw" style="background:rgb(92, 74, 58)"></i>rock / fleshmass (cond 1)</span><span><i class="sw" style="background:rgb(20, 170, 170)"></i>ship (out of loss)</span><span><i class="sw" style="background:rgb(255, 40, 90)"></i>killbox region (out of loss)</span><span><i class="sw" style="background:repeating-linear-gradient(45deg,#999 0 2px,#333 2px 5px)"></i>other cells out of loss (cut components)</span></p><p class="legend"><span><i class="sw" style="background:rgb(60, 220, 90)"></i>edge bar: exposed</span><span><i class="sw" style="background:rgb(90, 110, 150)"></i>edge bar: base</span><span><i class="sw" style="background:rgb(60, 60, 60)"></i>edge bar: unknown</span></p>
+<h2>A. Random windows (30 shown)</h2><div class='grid'>
+<div class='card'><b>A1</b> <code>5D7065FD</code> z-24 x16<br>N:unk E:unk S:unk W:exp<br>out of loss 9%, rock 1%<img src='img/A1.png'></div>
+<div class='card'><b>A2</b> <code>2A113700</code> z-32 x8<br>N:exp E:exp S:unk W:unk<br>out of loss 0%, rock 0%<img src='img/A2.png'></div>
+<div class='card'><b>A3</b> <code>7181460A</code> z16 x16<br>N:unk E:exp S:bas W:exp<br>out of loss 27%, rock 4%<img src='img/A3.png'></div>
+<div class='card'><b>A4</b> <code>B9505B86</code> z96 x32<br>N:unk E:bas S:bas W:bas<br>out of loss 8%, rock 13%<img src='img/A4.png'></div>
+<div class='card'><b>A5</b> <code>0D6242B6</code> z32 x64<br>N:exp E:exp S:bas W:exp<br>out of loss 0%, rock 20%<img src='img/A5.png'></div>
+<div class='card'><b>A6</b> <code>14BF6ECA</code> z48 x-8<br>N:bas E:exp S:exp W:unk<br>out of loss 2%, rock 5%<img src='img/A6.png'></div>
+<div class='card'><b>A7</b> <code>EA3E27B6</code> z0 x24<br>N:bas E:bas S:unk W:exp<br>out of loss 1%, rock 0%<img src='img/A7.png'></div>
+<div class='card'><b>A8</b> <code>97B54996</code> z-48 x80<br>N:bas E:unk S:unk W:unk<br>out of loss 1%, rock 0%<img src='img/A8.png'></div>
+<div class='card'><b>A9</b> <code>1A7C21B0</code> z-32 x32<br>N:unk E:unk S:unk W:unk<br>out of loss 0%, rock 0%; whole base<img src='img/A9.png'></div>
+<div class='card'><b>A10</b> <code>686F35A2</code> z-32 x72<br>N:bas E:unk S:unk W:exp<br>out of loss 1%, rock 6%<img src='img/A10.png'></div>
+<div class='card'><b>A11</b> <code>A576F20A</code> z0 x64<br>N:exp E:exp S:unk W:exp<br>out of loss 0%, rock 40%<img src='img/A11.png'></div>
+<div class='card'><b>A12</b> <code>1034E580</code> z16 x0<br>N:unk E:unk S:bas W:unk<br>out of loss 9%, rock 15%<img src='img/A12.png'></div>
+<div class='card'><b>A13</b> <code>8ED5F953</code> z-32 x88<br>N:bas E:unk S:unk W:exp<br>out of loss 0%, rock 7%<img src='img/A13.png'></div>
+<div class='card'><b>A14</b> <code>3D5E9B13</code> z72 x144<br>N:exp E:exp S:bas W:bas<br>out of loss 6%, rock 29%<img src='img/A14.png'></div>
+<div class='card'><b>A15</b> <code>0A6B6D15</code> z8 x0<br>N:bas E:bas S:exp W:unk<br>out of loss 1%, rock 4%<img src='img/A15.png'></div>
+<div class='card'><b>A16</b> <code>1852EEFA</code> z-32 x-48<br>N:unk E:exp S:unk W:unk<br>out of loss 0%, rock 0%<img src='img/A16.png'></div>
+<div class='card'><b>A17</b> <code>7B3EA874</code> z128 x120<br>N:unk E:exp S:exp W:exp<br>out of loss 0%, rock 29%; whole base<img src='img/A17.png'></div>
+<div class='card'><b>A18</b> <code>771B18D0</code> z32 x80<br>N:unk E:unk S:bas W:exp<br>out of loss 2%, rock 0%<img src='img/A18.png'></div>
+<div class='card'><b>A19</b> <code>13C87D3A</code> z16 x56<br>N:exp E:bas S:exp W:bas<br>out of loss 1%, rock 16%<img src='img/A19.png'></div>
+<div class='card'><b>A20</b> <code>45D2CAD3</code> z-24 x0<br>N:bas E:unk S:unk W:unk<br>out of loss 13%, rock 5%<img src='img/A20.png'></div>
+<div class='card'><b>A21</b> <code>1919D256</code> z32 x0<br>N:bas E:bas S:exp W:unk<br>out of loss 8%, rock 8%<img src='img/A21.png'></div>
+<div class='card'><b>A22</b> <code>9C775919</code> z0 x40<br>N:bas E:bas S:unk W:exp<br>out of loss 27%, rock 0%<img src='img/A22.png'></div>
+<div class='card'><b>A23</b> <code>79170DC1</code> z128 x40<br>N:unk E:bas S:exp W:exp<br>out of loss 2%, rock 33%<img src='img/A23.png'></div>
+<div class='card'><b>A24</b> <code>10B7F6E5</code> z24 x-40<br>N:unk E:bas S:unk W:unk<br>out of loss 6%, rock 0%<img src='img/A24.png'></div>
+<div class='card'><b>A25</b> <code>EBAA3216</code> z8 x40<br>N:bas E:unk S:unk W:exp<br>out of loss 20%, rock 23%<img src='img/A25.png'></div>
+<div class='card'><b>A26</b> <code>A05E9869</code> z8 x72<br>N:bas E:unk S:unk W:bas<br>out of loss 7%, rock 7%<img src='img/A26.png'></div>
+<div class='card'><b>A27</b> <code>22D240F8</code> z56 x16<br>N:exp E:exp S:bas W:exp<br>out of loss 4%, rock 0%<img src='img/A27.png'></div>
+<div class='card'><b>A28</b> <code>3FB7CFB9</code> z72 x32<br>N:unk E:exp S:bas W:exp<br>out of loss 7%, rock 2%<img src='img/A28.png'></div>
+<div class='card'><b>A29</b> <code>B2FD2CCC</code> z16 x0<br>N:unk E:unk S:exp W:unk<br>out of loss 7%, rock 0%; ship<img src='img/A29.png'></div>
+<div class='card'><b>A30</b> <code>B235E5C5</code> z-24 x72<br>N:bas E:unk S:unk W:exp<br>out of loss 0%, rock 17%<img src='img/A30.png'></div>
+</div>
+<h2>B. Whole-base windows (12 shown)</h2><div class='grid'>
+<div class='card'><b>B1</b> <code>F5496D55</code> z48 x48<br>N:bas E:exp S:bas W:exp<br>out of loss 0%, rock 18%; whole base<img src='img/B1.png'></div>
+<div class='card'><b>B2</b> <code>1A02356B</code> z-24 x48<br>N:unk E:unk S:unk W:exp<br>out of loss 0%, rock 0%; whole base<img src='img/B2.png'></div>
+<div class='card'><b>B3</b> <code>F3416507</code> z-24 x-32<br>N:exp E:exp S:unk W:unk<br>out of loss 0%, rock 0%; whole base<img src='img/B3.png'></div>
+<div class='card'><b>B4</b> <code>F6986A7A</code> z-41 x70<br>N:unk E:unk S:unk W:unk<br>out of loss 0%, rock 0%; whole base<img src='img/B4.png'></div>
+<div class='card'><b>B5</b> <code>A5B1E32C</code> z-32 x64<br>N:exp E:exp S:unk W:exp<br>out of loss 4%, rock 5%; whole base, ship<img src='img/B5.png'></div>
+<div class='card'><b>B6</b> <code>155B9B37</code> z0 x0<br>N:unk E:unk S:unk W:unk<br>out of loss 0%, rock 0%; whole base<img src='img/B6.png'></div>
+<div class='card'><b>B7</b> <code>5DC0741B</code> z8 x0<br>N:exp E:exp S:exp W:unk<br>out of loss 0%, rock 0%; whole base<img src='img/B7.png'></div>
+<div class='card'><b>B8</b> <code>13BCC485</code> z32 x40<br>N:unk E:unk S:exp W:exp<br>out of loss 2%, rock 1%; whole base<img src='img/B8.png'></div>
+<div class='card'><b>B9</b> <code>EB888A08</code> z32 x88<br>N:exp E:unk S:exp W:exp<br>out of loss 6%, rock 7%; whole base, ship<img src='img/B9.png'></div>
+<div class='card'><b>B10</b> <code>38D99B47</code> z0 x0<br>N:exp E:unk S:unk W:unk<br>out of loss 0%, rock 6%; whole base<img src='img/B10.png'></div>
+<div class='card'><b>B11</b> <code>79F4B7A6</code> z32 x24<br>N:exp E:unk S:exp W:exp<br>out of loss 0%, rock 6%; whole base<img src='img/B11.png'></div>
+<div class='card'><b>B12</b> <code>AE12017E</code> z8 x-8<br>N:unk E:exp S:unk W:unk<br>out of loss 6%, rock 0%; whole base, ship<img src='img/B12.png'></div>
+</div>
+<h2>C. Windows with a killbox region masked out (12 shown)</h2><div class='grid'>
+<div class='card'><b>C1</b> <code>23AA0F9B</code> z16 x16<br>N:bas E:bas S:exp W:bas<br>out of loss 40%, rock 1%; killbox<img src='img/C1.png'></div>
+<div class='card'><b>C2</b> <code>8B801626</code> z-8 x24<br>N:unk E:unk S:unk W:bas<br>out of loss 11%, rock 0%; killbox<img src='img/C2.png'></div>
+<div class='card'><b>C3</b> <code>1C1EE05A</code> z64 x64<br>N:unk E:unk S:bas W:bas<br>out of loss 12%, rock 8%; killbox<img src='img/C3.png'></div>
+<div class='card'><b>C4</b> <code>9869AA4C</code> z8 x48<br>N:bas E:exp S:exp W:bas<br>out of loss 1%, rock 27%; killbox<img src='img/C4.png'></div>
+<div class='card'><b>C5</b> <code>5120621B</code> z48 x120<br>N:unk E:unk S:bas W:bas<br>out of loss 4%, rock 23%; killbox<img src='img/C5.png'></div>
+<div class='card'><b>C6</b> <code>93BFC7A0</code> z0 x16<br>N:exp E:bas S:unk W:exp<br>out of loss 15%, rock 18%; killbox<img src='img/C6.png'></div>
+<div class='card'><b>C7</b> <code>DF433F63</code> z96 x-32<br>N:exp E:exp S:exp W:unk<br>out of loss 11%, rock 20%; killbox<img src='img/C7.png'></div>
+<div class='card'><b>C8</b> <code>BAC6C937</code> z48 x88<br>N:bas E:bas S:exp W:bas<br>out of loss 1%, rock 35%; killbox<img src='img/C8.png'></div>
+<div class='card'><b>C9</b> <code>2F7804A1</code> z48 x8<br>N:bas E:bas S:bas W:exp<br>out of loss 40%, rock 2%; killbox<img src='img/C9.png'></div>
+<div class='card'><b>C10</b> <code>179B0056</code> z0 x-32<br>N:unk E:bas S:unk W:unk<br>out of loss 8%, rock 0%; killbox<img src='img/C10.png'></div>
+<div class='card'><b>C11</b> <code>9B95203B</code> z-40 x8<br>N:bas E:unk S:unk W:unk<br>out of loss 12%, rock 0%; killbox<img src='img/C11.png'></div>
+<div class='card'><b>C12</b> <code>9869AA4C</code> z16 x80<br>N:bas E:exp S:exp W:bas<br>out of loss 12%, rock 25%; killbox<img src='img/C12.png'></div>
+</div>
+<h2>D. Windows from snapshots with a gravship at a base or among ruins (12 shown)</h2><div class='grid'>
+<div class='card'><b>D1</b> <code>50EADF1D</code> z-48 x128<br>N:exp E:unk S:unk W:unk<br>out of loss 0%, rock 0%<img src='img/D1.png'></div>
+<div class='card'><b>D2</b> <code>9F07F9C9</code> z120 x0<br>N:exp E:bas S:bas W:unk<br>out of loss 9%, rock 7%<img src='img/D2.png'></div>
+<div class='card'><b>D3</b> <code>2A95A7FE</code> z0 x64<br>N:exp E:bas S:unk W:exp<br>out of loss 2%, rock 1%<img src='img/D3.png'></div>
+<div class='card'><b>D4</b> <code>E95741FC</code> z-8 x-8<br>N:unk E:exp S:unk W:unk<br>out of loss 3%, rock 0%; whole base, ship<img src='img/D4.png'></div>
+<div class='card'><b>D5</b> <code>1C37A897</code> z24 x8<br>N:bas E:unk S:exp W:exp<br>out of loss 20%, rock 0%; ship<img src='img/D5.png'></div>
+<div class='card'><b>D6</b> <code>EE8BF74C</code> z-32 x32<br>N:bas E:exp S:unk W:exp<br>out of loss 0%, rock 0%<img src='img/D6.png'></div>
+<div class='card'><b>D7</b> <code>1B26481D</code> z0 x16<br>N:bas E:bas S:unk W:exp<br>out of loss 8%, rock 0%; ship<img src='img/D7.png'></div>
+<div class='card'><b>D8</b> <code>59F82C12</code> z64 x88<br>N:unk E:unk S:unk W:bas<br>out of loss 4%, rock 2%<img src='img/D8.png'></div>
+<div class='card'><b>D9</b> <code>D3BA2AE8</code> z48 x64<br>N:exp E:exp S:exp W:bas<br>out of loss 5%, rock 0%<img src='img/D9.png'></div>
+<div class='card'><b>D10</b> <code>E36AE48C</code> z56 x-16<br>N:exp E:exp S:exp W:unk<br>out of loss 0%, rock 8%; whole base<img src='img/D10.png'></div>
+<div class='card'><b>D11</b> <code>B1CC4557</code> z-32 x24<br>N:exp E:exp S:unk W:exp<br>out of loss 7%, rock 28%; ship<img src='img/D11.png'></div>
+<div class='card'><b>D12</b> <code>84909357</code> z-16 x16<br>N:unk E:bas S:unk W:bas<br>out of loss 2%, rock 25%<img src='img/D12.png'></div>
+</div>
+<h2>E. Windows with three or four exposed sides (12 shown)</h2><div class='grid'>
+<div class='card'><b>E1</b> <code>DF433F63</code> z120 x-16<br>N:exp E:exp S:exp W:unk<br>out of loss 15%, rock 25%; killbox<img src='img/E1.png'></div>
+<div class='card'><b>E2</b> <code>D93AABB2</code> z40 x8<br>N:exp E:exp S:bas W:exp<br>out of loss 1%, rock 12%<img src='img/E2.png'></div>
+<div class='card'><b>E3</b> <code>ABFBD6DC</code> z80 x64<br>N:exp E:exp S:bas W:exp<br>out of loss 34%, rock 1%<img src='img/E3.png'></div>
+<div class='card'><b>E4</b> <code>8E98734E</code> z8 x40<br>N:exp E:exp S:exp W:bas<br>out of loss 2%, rock 6%<img src='img/E4.png'></div>
+<div class='card'><b>E5</b> <code>761C7348</code> z8 x0<br>N:exp E:exp S:exp W:unk<br>out of loss 5%, rock 0%<img src='img/E5.png'></div>
+<div class='card'><b>E6</b> <code>54595AD2</code> z8 x56<br>N:bas E:exp S:exp W:exp<br>out of loss 6%, rock 9%<img src='img/E6.png'></div>
+<div class='card'><b>E7</b> <code>7420AFFD</code> z56 x-8<br>N:exp E:exp S:exp W:unk<br>out of loss 0%, rock 2%; whole base<img src='img/E7.png'></div>
+<div class='card'><b>E8</b> <code>2649BCD2</code> z64 x72<br>N:exp E:exp S:bas W:exp<br>out of loss 2%, rock 6%<img src='img/E8.png'></div>
+<div class='card'><b>E9</b> <code>8EDFCA33</code> z48 x72<br>N:exp E:bas S:exp W:exp<br>out of loss 1%, rock 4%<img src='img/E9.png'></div>
+<div class='card'><b>E10</b> <code>FB57AE29</code> z128 x48<br>N:exp E:unk S:exp W:exp<br>out of loss 0%, rock 35%<img src='img/E10.png'></div>
+<div class='card'><b>E11</b> <code>ED032FB2</code> z24 x16<br>N:exp E:exp S:exp W:exp<br>out of loss 0%, rock 46%<img src='img/E11.png'></div>
+<div class='card'><b>E12</b> <code>A3E51979</code> z32 x72<br>N:exp E:exp S:bas W:exp<br>out of loss 28%, rock 1%; killbox<img src='img/E12.png'></div>
+</div>
+<h2>F. Windows from snapshots with fleshmass (now ground, like rock) (12 shown)</h2><div class='grid'>
+<div class='card'><b>F1</b> <code>B71409B3</code> z80 x-32<br>N:bas E:bas S:exp W:unk<br>out of loss 0%, rock 33%<img src='img/F1.png'></div>
+<div class='card'><b>F2</b> <code>7C35D0F6</code> z40 x48<br>N:unk E:bas S:bas W:bas<br>out of loss 0%, rock 29%<img src='img/F2.png'></div>
+<div class='card'><b>F3</b> <code>D4B55808</code> z136 x88<br>N:unk E:unk S:bas W:bas<br>out of loss 1%, rock 15%<img src='img/F3.png'></div>
+<div class='card'><b>F4</b> <code>1B26481D</code> z-16 x40<br>N:exp E:exp S:unk W:exp<br>out of loss 0%, rock 2%<img src='img/F4.png'></div>
+<div class='card'><b>F5</b> <code>1B26481D</code> z88 x120<br>N:unk E:exp S:exp W:exp<br>out of loss 0%, rock 6%<img src='img/F5.png'></div>
+<div class='card'><b>F6</b> <code>BFB6EE47</code> z8 x56<br>N:unk E:unk S:unk W:exp<br>out of loss 2%, rock 2%; whole base<img src='img/F6.png'></div>
+<div class='card'><b>F7</b> <code>A40D473A</code> z128 x8<br>N:unk E:bas S:bas W:exp<br>out of loss 7%, rock 0%<img src='img/F7.png'></div>
+<div class='card'><b>F8</b> <code>3C32E8A5</code> z0 x32<br>N:exp E:exp S:unk W:exp<br>out of loss 0%, rock 34%<img src='img/F8.png'></div>
+<div class='card'><b>F9</b> <code>92D0FE2E</code> z0 x0<br>N:exp E:exp S:unk W:unk<br>out of loss 2%, rock 10%; whole base<img src='img/F9.png'></div>
+<div class='card'><b>F10</b> <code>3C32E8A5</code> z56 x80<br>N:unk E:exp S:exp W:bas<br>out of loss 4%, rock 22%; ship<img src='img/F10.png'></div>
+<div class='card'><b>F11</b> <code>B78CC297</code> z56 x120<br>N:exp E:unk S:bas W:bas<br>out of loss 14%, rock 2%<img src='img/F11.png'></div>
+<div class='card'><b>F12</b> <code>1223AC0F</code> z-40 x-24<br>N:exp E:unk S:unk W:unk<br>out of loss 0%, rock 0%<img src='img/F12.png'></div>
+</div>
+</body></html>

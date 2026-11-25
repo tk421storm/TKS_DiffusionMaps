@@ -88,12 +88,16 @@ class RoomTyper:
         self.priority = [self.targets.index(ids[p]) for p in rr["priority"]]
         self.floorlike = np.array([ids["empty"], ids["floor"]])
 
-    def assign(self, e, cat, blocking, valid):
-        """Writes room types into `cat` (in place). blocking: cells that bound rooms. Returns {category id: rooms}."""
+    def assign(self, e, cat, blocking, valid, labels=None):
+        """Writes room types into `cat` (in place). blocking: cells that bound rooms. Returns {category id: rooms}.
+        labels: optional dict that receives "lab" (region label per cell) and "room_type" (category per label, 0 = not
+        a room)."""
         rr = self.rr
         open_ = ~blocking & valid
         lab, k = ndimage.label(open_)
         counts = {}
+        if labels is not None:
+            labels.update(lab=lab, room_type=np.zeros(k + 1, np.int32))
         if k == 0:
             return counts
         edge = np.zeros(k + 1, bool)
@@ -165,6 +169,8 @@ class RoomTyper:
                     c = self.cat(rr["hallway"])
             room_type[i] = c
             counts[c] = counts.get(c, 0) + 1
+        if labels is not None:
+            labels["room_type"] = room_type
         typed = room_type[lab]
         sel = (typed > 0) & np.isin(cat, self.floorlike)
         cat[sel] = typed[sel]

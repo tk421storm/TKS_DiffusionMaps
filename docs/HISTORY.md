@@ -655,3 +655,375 @@ it is denser than v1 was. The leaky rooms show here too (typed cells in a wall g
 - In game: `RoomFurnisher` puts the least furniture each room type needs for the game to give it its role (bed, two beds,
   fueled stove, table, shelf...); the generate dev action logs `room roles:` (not yet tested in game). Density defaults
   to bucket 4.
+
+## 2026-11-03 to 11-04: v3 training, evaluation, export (`runs/v3_mdm`, `Models/v3_mdm`, files in `docs/history/v3_mdm`)
+
+Training (`configs/train_v3.json`): v2b's settings on set v3_48, 50 epochs (3.2x v2's windows, 1.6x its steps), 4.2 hours
+on the RX 7900 XTX (about 300 s per epoch). Best val loss 0.3983 at epoch 50, still falling slowly (0.3984 at 45). Not
+comparable with v2b's 0.4238: the val set changed. `train/diffusion.py`: `eval_loss` runs in chunks of 1,024 windows, as
+the new val set ran out of GPU memory in one pass (same result).
+
+Evaluation: 64 samples per setting with `train/sample.py --adjust`, against v2b at epoch 100 and real windows. As for
+v2b, unadjusted samples spread doors and traps; 0.5 is still the best strength (rooms with a door 0.81 at 0.75, 0.63
+at 1.0).
+
+| a = 0.5, flat | v3 | v2b | real |
+|---|---|---|---|
+| rooms per window | 3.5 | 2.9 | 2.9 |
+| median room area | 22 | 20 | 24 |
+| rooms with a door | 0.92 | 0.89 | 0.90 |
+| doors in a valid spot | 0.84 | 0.84 | 0.89 |
+| loose floor share | 0.10 | 0.12 | 0.03 |
+| room-type cells outside a room | 0.21 | 0.28 | 0.03 |
+| hallway share of cells | 0.0009 | - | 0.0009 |
+
+On rock (a = 0.5): rooms with a door 0.76 (v2b 0.78, real 0.75), doors in a valid spot 0.62 (v2b 0.77, real 0.72).
+
+Export (`export_onnx.py --adjust 0.5`): argmax agreement 100% (max logit difference 3.7e-4), deterministic samples 100%
+identical; CPU 25 ms per forward, 0.3 s per layout (all threads). `LayoutCheck`: 2304/2304 cells identical. The mod and
+`LayoutCheck` now load `Models/v3_mdm`; hallway is a room type there with no furniture.
+
+`LayoutCheck . repair 12`, after repair, v3 against v2b:
+
+| | v3 wall-like | v3 rooms | v2b wall-like | v2b rooms | unreachable before repair, v3 / v2b |
+|---|---|---|---|---|---|
+| no seeds | 121 | 4.3 | 135 | 4.8 | 0.3 / 0.8 |
+| 2 corner | 248 | 10.5 | 235 | 8.9 | 1.8 / 0.8 |
+| 2 mixed | 214 | 9.8 | 230 | 9.6 | 1.3 / 1.1 |
+| density 0 / 2 / 4 | 38 / 106 / 252 | 1.4 / 4.2 / 11.3 | 37 / 100 / 244 | 1.4 / 2.3 / 8.6 | |
+
+Every room has a door after repair for both. v3 makes more, smaller rooms at high density and more diagonal joints
+before repair (1.1-3.9 per layout against 0.7-2.3). `LayoutCheck . rock 10`: dig depth 3 gives 7.2 rooms, 0.7 using
+rock, 11.9 rock cells dug (v2b 8.4, 0.7, 13.5).
+
+**Conclusions**
+- v3 goes into the game for testing: hallways at the real share, fewer leaky room types, slightly less loose floor.
+- Weak points: doors on rock (0.62 valid), loose floor still about 3x real.
+- In game still to check: hallways, the furniture pass (`room roles:`), density bucket 4 now giving about 11 rooms.
+
+## 2026-11-04: room program after generation (`Source/RoomPlanner.cs`, directions in `docs/PLAN_v3.md`)
+
+In game, 20 v3 layouts at density 4: the furniture pass gave every furnished room its role, but 84 of 115 were
+bedrooms; a kitchen came up in 4 layouts, storage or a freezer in 5, dining in 7, utility never. The data has no prison
+label (RealRuins doesn't record prisoner beds).
+
+`RoomPlanner` gives each layout a base program after repair, changing only room types, not walls or doors:
+- one dining room (the largest), kitchen (about 16 cells, next to dining), storage (larger, next to the kitchen), prison
+  (about 12 cells, away from dining) and utility (the smallest room); the model's own type for a room counts in its favour;
+- then a bedroom per colonist; with fewer rooms than colonists the largest become barracks (a bed per 7 cells, at most 8);
+- the rest keeps the model's type, except spare bedrooms and barracks, which become a rec room and then workshops;
+  hallways are left alone;
+- `LayoutGenerator` resamples up to 4 times until the whole program fits, else keeps the most complete layout.
+
+`RoomFurnisher`: the plan names the rooms and sets barracks beds; prison = 2 beds flagged for prisoners (role
+PrisonBarracks); utility gets a battery. Dev action "Cycle colonists for the room plan (off, 3, 6, 10)", default 6; the
+generate log gets a `program:` line.
+
+`LayoutCheck . program 20` (v3, density 4, no seeds):
+
+| colonists | whole program | attempts | typed rooms | relabelled | short |
+|---|---|---|---|---|---|
+| 3 | 20/20 | 1.5 | 10.0 | 6.6 | - |
+| 6 | 19/20 | 1.6 | 10.4 | 6.7 | beds once |
+| 10 | 18/20 | 1.7 | 10.7 | 7.8 | beds twice |
+
+About two thirds of the typed rooms get a new type: the model's geometry is kept and its labels are mostly overruled.
+Not yet tested in game.
+
+In game (first runs with the plan): the prison gets its role (PrisonBarracks) and the battery is placed. Still seen:
+rooms with small gaps, two doors side by side on one wall, loose walls.
+
+Repair, three new steps (`Source/LayoutRepair.cs`):
+- `CloseLeaks`: one-cell gaps in wall lines (and room cells on the crop edge) are closed together; where an area is then
+  a closed room of at least 3 cells, mostly room-type cells, they stay closed (first gap a door if the room has none,
+  the rest wall). Other gaps open again.
+- `LooseWallsToCover`: wall pieces bordering no room become cover (barricades for pre-industrial factions, sandbags
+  otherwise) instead of being removed: whole fragments of up to 12 cells not touching rock or fences, and stubs of up to
+  2 cells sticking out from a room's wall. Doors among them become gaps. Long walls around open areas stay.
+- `MergeDoors`: doors within 2 cells of each other joining the same two areas: the first stays, the others become wall.
+
+`LayoutCheck . repair 12` (12 layouts each): no seeds 15 leaks closed, 59 loose wall cells made cover, 12 doors walled;
+density 4 1, 78 and 20. Rooms, doors and reachability unchanged (0 unreachable); rock check ok; room plan unchanged.
+
+Dev menus: "Place diffusion layout" and "Compare with vanilla" now ask for colonists (3, 6, 10, or no room plan) instead
+of wall seeds; the cycle action for colonists is gone. Seeds remain in `GenerateOptions` and `LayoutCheck`.
+
+Defence in the model: categories cover (sandbags, barricades, barriers), trap (traps, IEDs, spikes, razor wire), turret
+(turrets, mortars) and embrasure are learned and already placed (sandbags or barricades, spike traps, mini-turrets,
+embrasures as wall). They are rare: real windows 0.09% cover, 0.04% trap, 0.01% turret, 0.01% embrasure cells, about
+2 cells per 36x36 layout; v3 at a = 0.5 makes cover at the real rate but traps at 0.4x and turrets at 0.3x. Turret and
+trap kinds are not kept (a mortar comes out as a mini-turret).
+
+Second in-game round: side-by-side doors gone; still gaps (one next to a door, a 3-wide opening into a hallway) and
+loose walls that didn't become cover (lines of 3+ cells, or with a door, hanging off a building). Repair, revised:
+- `CloseLeaks`: a leak is now a straight run of 1-3 open cells with a wall, door or rock at both ends, room-type cells on
+  one side and other open cells (or the crop edge) on the other. Kept closed when the room side is then a closed room.
+- `LooseWallsToCover`: lines of up to 12 cells hanging off a room's wall or rock (doors in them included) become cover,
+  as do free fragments of up to 12 cells. Junctions and longer lines stay.
+- `MisplacedDoors` (new, before `ConnectRooms`): doors outside a wall line become wall (or ground); `ConnectRooms` then
+  adds doors where a room needs one.
+- `MergeDoors`: all outside areas and off-grid count as one area, so pairs between two outside areas merge too.
+
+Floor (`Source/FloorPlanner.cs`, after repair, `GenerateOptions.pathFloors`, on by default): the model's floor outside
+rooms is dropped unless walls or rock surround the cell on 3 of 4 sides within 12 cells (inside leaky buildings,
+courtyards); then 1-wide paths are paved joining every door that opens outside (Dijkstra from the network to the
+nearest door, cheaper over the model's floor). The generate log gets a `floors:` line. Order of generation: sample,
+repair, floors, room plan (types), placement, furniture (already after cleanup).
+
+`LayoutCheck . repair 12`, density 4: paved cells 690 before repair, 506 after (678 with the model's floor); 11.6 rooms,
+all with a door, 0 unreachable; per layout 10 loose wall cells made cover, 1.4 misplaced doors, 2 door pairs merged.
+Rock check ok; room plan 58/60 complete; C# sampler still identical to the reference.
+
+Dev menus: a "raw model output" choice (`GenerateOptions.raw`) builds the sampled crop as is: no repair, floor step, room
+plan or furniture. Sampling is unchanged (rock and obstacle conditions, logit adjustment, bridges ruled out), and the
+crop is still the one cutting the fewest walls.
+
+Size: our side is now the model's whole window, 48x48 for v3 (`GenerateOptions.size` 0 = window; a smaller size still
+crops). The 36 crop only matched vanilla's settlement size (34-38); vanilla's side of the comparison stays 36, and the
+two are logged one after the other. `LayoutCheck . repair 12` at 48: no seeds 4.6 rooms, density 3 6.6, density 4 12.8
+(vanilla about 7), all with a door, 0 unreachable; edge walls from cutting 0 (nothing is cut now). Rock check ok;
+room plan 60/60 complete (3, 6, 10 colonists).
+Cropping removed altogether: layouts are the model's whole window (`GenerateOptions.size`, `BestCrop`, `CloseCutRooms`
+and the placer's shifting are gone; `LayoutRepair.Repair` takes the window). Same check results as above.
+
+Base size in the data (2,653 random blueprints, bounding box of all segmented buildings): median side 60 cells
+(p25 38, p75 95, p90 134); 38% fit in 48x48, 54% in 64, 76% in 96, 88% in 128. Training windows (48, stride 8) are
+slices of these bases, with buildings cut by the window edge masked out of the loss; so the model learned what a 48x48
+piece of a base looks like, not what a whole base looks like.
+
+## 2026-11-04: v4 prepared, 64 window with a "whole base" flag (`configs/v4.json`, `configs/train_v4.json`, set `data/sets/v4_64`)
+
+Options 1 and 2 of "Whole bases" in `docs/PLAN_v3.md` together. Two stages (a coarse whole-base plan, then detail)
+is probably the right answer for bases bigger than the window; it is noted as the step after this.
+
+Set (`tools/windows.py`, step 6; same extract and filters as v3_48, window 48 -> 64):
+- The base of a snapshot is every structure component of at least 12 cells that holds a segmented building (loose walls
+  and fences don't count). It is whole if its bounding box fits in 64 with 2 empty cells around it, none of its pieces is
+  of a disallowed class, and on truncated snapshots it ends at least 8 rows below the cut.
+- Slices that already hold it with that margin get `whole = 1`; otherwise one more window is placed around it at a
+  random offset (seeded by the snapshot id). Smaller pieces the window cuts are masked as usual.
+- 22,723 snapshots with windows; 7,379 have a whole base (5,915 found among the slices, 1,464 added). Rejected:
+  13,329 too big, 3,858 too near the cut, 3,511 disallowed class, 2,738 no base.
+- 137,655 windows (v3_48: 127,855), 11,939 whole (8.7%); train 124,114 (10,749 whole), val 13,541 (1,190 whole).
+
+Model and training: a `whole` input (0 slice, 1 whole base, 2 unknown) embedded into the step embedding, like density.
+`train_v4.json` = `train_v3.json` plus `whole_input`, `whole_repeat` 2 (whole windows twice per epoch, about 16% of
+samples), `whole_drop` 0.1. Eval samples and the real reference use whole windows with the flag on, as the game does.
+New metric `edge_structure`: share of wall-like cells within 2 cells of the window edge (a whole base keeps off it).
+Export: `whole` ONNX input and `whole_input` in model_meta.json; `LayoutModel` passes 1. v3 models are unaffected
+(C# sampler still identical to v3's reference). 16.5M parameters as before; attention at 16x16 instead of 12x12.
+
+`train.py --resume` continues from `ckpt_last.pt` (now also holding optimizer, LR schedule and random state, written
+atomically); `--stop-after N` ends cleanly after epoch N. Checked on a small CPU run: 1 epoch + resume gives the same
+weights as 2 epochs straight.
+
+First v4 start (2026-11-06/07): no epoch finished in 12 hours, so no checkpoint. Training steps were fine (325 ms per
+batch, about 12 min per epoch); the validation pass after the epoch was the stall. In chunks of 1,024 windows at 64x64
+it ran about 50x slower per window than in chunks of 64 (ROCm under WSL), so a full pass would have taken hours.
+`eval_loss` now runs in chunks of the training batch: full v4 pass 2.8 min. train.py prints a progress line every 500
+steps, and the epoch record has `sec_train` next to `sec`.
+
+## 2026-11-07 to 11-08: v4 training, evaluation, export (`runs/v4_mdm`, `Models/v4_mdm`, files in `docs/history/v4_mdm`)
+
+50 epochs, 11-13 min each (about 10 hours). Validation loss 0.460 after epoch 1, 0.353 at 46-50 (best 46);
+accuracy with half the window masked 0.983, whole window masked 0.849.
+
+Training-time samples (no logit adjustment) drifted as v3's did, only further: door cells 2.3% of the window at epoch 5,
+21% at 50 (real 0.24%); 75 "rooms" of median area 2 per window. The weighted loss (door weight 15.6) makes rare
+categories over-predicted, and logit adjustment takes that back out. With it, on the epoch-50 EMA weights (64 windows,
+whole-base flag on; real = whole-base windows):
+
+| | real | adjust 0.5 | 0.75 | 1.0 |
+|---|---|---|---|---|
+| rooms per window | 6.0 | 5.2 | 3.1 | 2.0 |
+| median room area | 24 | 21 | 21 | 20 |
+| doors in a wall line | 0.86 | 0.84 | 0.84 | 0.86 |
+| door cells | 0.24% | 0.40% | 0.14% | 0.06% |
+| wall-like cells within 2 of the edge | 1.9% | 0.5% | 0.5% | 0.5% |
+| typed rooms with a door | 0.91 | 0.95 | 0.82 | 0.68 |
+
+On rock (adjust 0.5): 7.2 rooms (real 6.6), area 20 (20), doors valid 0.69 (0.72). Bases are compact and closed and
+keep off the window edge, as the whole-base flag asks. Exported from `ckpt_last.pt` with adjust 0.5, as v3.
+
+Export bug: the window came from the training config, which has none, so v4 first exported as 48 (meta and checks at
+48; the convolutional model ran anyway). `export_onnx.py` now reads it from the set's manifest, and checkpoints store
+it. Correct export: logits within 1.2e-3 of ONNX Runtime, deterministic sampling 100% identical, CPU 0.7 s per layout
+(all threads), 2.4 s on one thread. The C# sampler matches the reference: 4,096/4,096 cells.
+
+LayoutCheck at 64 (no seeds, density 4): 25.3 rooms after repair, all with a door, 0 unreachable; room program 20/20
+complete (10 colonists). Rock check: no rock overwritten, but 2 rooms in 30 rock layouts stay unreachable (v3: 0); the
+check now reports the two kinds separately.
+
+Tools:
+- `train/plot_run.py`: `runs/<name>/progress.html`, rewritten after every epoch: loss, accuracy, learning rate, and
+  generated vs real sample metrics (flat and rock), with the latest sample sheet.
+- `sample_adjust` (training config): evaluation samples with the exported model's logit adjustment, so the charts follow
+  what the game gets.
+- `"forever": true`: no end and no cosine decay (warmup, then constant LR). `ckpt_last.pt` is the model;
+  `tools/install_model.sh <run> [adjust]` exports it, copies it to `Models/<run>` and writes the C# reference (CPU,
+  can run while training continues).
+- `tools/run_wsl_gpu.sh` echoes the log to its console.
+
+## 2026-11-08: cool-down branches and the distance-to-real chart (explained in `docs/TRAINING_NOTES.md`)
+
+- `train.py --cooldown N`: branches a run's `ckpt_last.pt` into `runs/<name>_cool_eNNN/` and decays the learning rate
+  from `lr` to 0 over N epochs. The source run stays as it was and can continue with `--resume`. The branch copies
+  the source's log and metrics, so its progress page shows the full history.
+- Distance to real (progress page, after the sample metrics): the geometric mean of the generated/real factors over
+  the sample metrics, as "% off". There is a noise band (bootstrap over the generated samples) and a floor (the
+  distance of random real sets of sample_n windows). `train.py` stores both in each metrics file as `generated_boot`
+  and `real_subsets`, 20 of each.
+- v4_mdm distances (line only, files from before this change): raw training samples 49% at epoch 5, 144% at epoch 50.
+  Exported model, epoch 50: adjust 0.5 23.5% flat and 20.2% rock; adjust 0.75 27%; adjust 1.0 51%.
+- Tested on a 1,280-window copy of v4_64 on CPU: forever, stop at 3, cool-down 2 (stopped after 1, resumed), then
+  the source resumed. The learning rate went 3e-4, 1.5e-4, 0. The test files were deleted.
+
+## 2026-11-08: furniture and defense survey, v5 plan (`docs/PLAN_v5.md`)
+
+- `tools/furniture_survey.py`: furniture per typed room and defense distance to the base, over the 30,861 filtered
+  blueprints (outputs in `data/furniture/`). `tools/rooms.py` `assign` can return its room labels.
+- `tools/furniture_classes.py` + `configs/furniture_v1.json`: draft furniture classes, 54 classes covering 90.6% of
+  loaded furniture pieces; review table `data/furniture/classes_review.md`.
+- Found: the bathroom rule in every set config since v2 types hydroponics rooms as bathrooms (15% of bathrooms).
+- Defense: about half of cover and traps sit more than 2 cells from the base; whole-base windows keep 2 cells of margin.
+- Data question: v4 doesn't overfit (train loss 0.389, val 0.353 at epoch 50) with the v1-sized model on 20 times v1's
+  windows, so more blueprints of the same kind are unlikely to improve walls; model size, training length and sampling
+  are the levers. Details in the plan.
+- Training notes corrected: v4's class weights use power 0.25, doors 0.5 (not 0.5 for all).
+
+## 2026-11-08: furniture model f1_mdm trained, installed for an in-game test (`runs/f1_mdm`, `Models/f1_mdm`)
+
+- Set f1_32 (402k train / 42k val rooms, `tools/furniture_set.py`), 20 epochs, 63k steps, 3.7 h on the GPU.
+  Val loss 1.935 (epoch 1), 1.502 (6), 1.451 (10), 1.413 (16), 1.4037 (20); accuracy on masked cells at ratio 0.5
+  0.843 from epoch 14 on. Train loss stays above val (dropout, harder masks): no overfitting. The last 4 epochs gained
+  0.009, so more epochs would help only a little; the gap to real rooms is in sampling (below), not in the loss.
+- Sweep over the logit adjustment, epoch 20, 1,024 val rooms, 16 steps (`train/furniture_sweep.py`, `runs/f1_mdm/sweep`):
+
+  | | real | adjust 0 | 0.5 | 0.75 | 1.0 |
+  |---|---|---|---|---|---|
+  | pieces per room | 7.09 | 12.88 | 6.74 | 4.47 | 2.95 |
+  | rooms without furniture | 13% | 13% | 20% | 24% | 29% |
+  | room cells with furniture | 27% | 51% | 28% | 19% | 12% |
+  | covered cells without a piece | 0 | 3.9% | 5.0% | 4.4% | 5.4% |
+  | doors blocked | 4.6% | 14.7% | 4.8% | 3.1% | 1.9% |
+  | furniture next to a wall | 59% | 52% | 57% | 60% | 62% |
+  | class fit | 0.106 | 0.169 | 0.192 | 0.190 | 0.183 |
+  | distance to real | | 61% | 45% | 63% | 79% |
+
+  The adjustment mostly sets how much is empty: 0.5 gets the amount right. Remaining gaps at 0.5: the classes are
+  more typical of the room type than in real rooms (the sampler picks the likely class), lights and climate pieces
+  come out at half their real share (share of lights 6% vs 11%), and 5% of covered cells belong to no anchor.
+- Export (`tools/install_model.sh f1_mdm 0.5`): 64 MB, CPU 0.25 s per room (all threads), 0.65 s on 1 thread.
+  `export_onnx.py` now writes the furniture meta (task, classes, room types, tokens with kind/class/rotation, cond
+  meaning). `ort_reference.py` writes decimal ids for models with more than 36 categories. The C# sampler matches the
+  Python reference on 1024/1024 cells.
+- `tools/furniture_defs.py` writes `Models/f1_mdm/class_defs.json`: per class the defs seen in rooms with their share
+  (up to 40 per class, 99% of the class's pieces; 1,207 defs). Def names and shares only.
+- In the mod (`Source/FurnitureModel.cs`, `RoomFurnisher.FurnitureFromModel`): each enclosed room up to 30 cells per
+  side gets a 32x32 window centred on its bounding box, cond (room, wall/rock, door, other) and its type (the program's
+  "prison" goes in as barracks). The pieces are read off the grid (an anchor plus the covered cells of its class joined
+  to it). For each piece, in a weighted random order of its class's loaded defs (no research above the faction's tech
+  level), the largest def whose footprint at the anchor and rotation lies within the piece's cells is placed, if the
+  cells are free, the terrain takes it, its interaction cell is free, nothing impassable goes next to a door, and the
+  room's open floor stays connected. Prison beds are flagged for prisoners, hospital beds medical. Then the rules run
+  only where the room still lacks its role (or the program wants more beds than the model placed).
+  Dev menu: "Toggle furniture model"; the compare/place log shows rooms sampled, time, and the first 6 rooms as ASCII.
+- `LayoutCheck <root> furniture [name] [n]`: the same window, sampling and piece reading outside the game on planned
+  v4 layouts. 3 layouts: 54 rooms, 286 pieces, 217 ms per room; bedrooms 2.9 pieces, dining 23, rec 9, kitchens 4.4.
+
+## 2026-11-23 to 11-24: terrain reproduction at scale, water, the v4 model on real terrain (plan in `docs/PLAN_v6.md`)
+
+- In-game fixes found while testing furniture: wall attachments (wall lamps etc.) are placed only facing a wall (a
+  lamp with no wall broke the power net every frame); Hospitality guest beds are skipped (setting them for prisoners
+  swaps the building mid-placement). Terrain check: the map removal no longer throws (`MapDrawer` of a never drawn
+  map), each run writes `runs/terrain_check_<seed>_<coverage>_<time>.txt` with a match score, and it also reads the
+  blueprints RealRuins downloads in game.
+- Batches: "Terrain check: next batch" takes up to 300 blueprints of the RealRuins builds that reproduce, not checked
+  yet, biome matching. Unattended: `-terrainbatch=<save>` loads the save, runs a batch and quits;
+  `tools/terrain_batches.ps1` restarts the game (it leaks memory over a batch). Four batches overnight on village 50%,
+  about 13 s per blueprint.
+- Results (`tools/terrain_score.py`): village 50% 1,312 compared, 743 judgeable, 372 match; over all worlds
+  2.2.2.41710 214/412 and 2.2.2.34661 185/367, the 1.6 launch build 1/32. Scores split in two (most above 0.8 or below
+  0.4).
+- Water: only bridges go on water, so solid cells on water here contradict the map. As a test of its own it is weak
+  (agrees with the mountain verdict 140 of 206 times; mountain matches fail it on shallow water), so it only vetoes:
+  377 verified blueprints (`data/terrain_verified.txt`).
+- Per window (64x64, stride 32, null = terrain turned 180 degrees): mountain matches 3% by chance, so windows from
+  blueprints that failed overall can still be used (265 more, 1,280 from verified blueprints); water matches 15% by
+  chance.
+- v4 on verified terrain (`train/terrain_quick_check.py`, 30 windows, game inputs): players put 33% of their walls on
+  the original mountain (22% deeper than the 3-cell dig band), the model 13% (none deep), with 40% fewer walls in
+  dense mountain windows. Freeing all rock makes the model ignore it: training rock is only rock players left, so it
+  never learned where to dig. This is the case for the terrain input (PLAN_v6 step 3).
+- Index: `data/gamemap.csv` holds 578k uploads of the two builds; the next worlds by size are blood, town, white, guts.
+
+## 2026-11-24: exposed sides and killboxes, for the defense model (`docs/PLAN_v6.md`, carried over)
+
+- Exposed sides (`tools/exposure_survey.py`, 100,915 slice windows): a side where the base thins out beyond the window
+  carries the player-designed outside (17.0 embrasures per 1,000 wall cells against 9.7; 34% of walls facing out
+  against 19%) but not more defense (paired within windows 8.3 against 12.0 cells per side). 24-38% of defense sits
+  inside the base's hull, the rest rings it all round. Exposed sides go to the layout model; the defense model gets
+  its spread from C# (a budget per exposed section).
+- Embrasures: about 40 defs, 370,000 pieces, already a layout category; the game lays them as plain walls.
+- Killboxes (`tools/killbox_detect.py`; the user decided to mark killbox regions "concentrated" and keep the rest of
+  each base). Four rounds, each checked on picture cards (snapshots, pictures and labels in `docs/history/killbox/<date>_*/`):
+  1. Whole base, most defense in one spot near a door: flagged small bases whose few traps sit together.
+  2. Plus "few ways in" and "walled in": rejected clear killboxes, since most bases aren't fully walled.
+  3. Regions instead of bases, a packed turret + trap test and density against an even spread: found every killbox
+     the user saw, but on 48 random cards only 20 were killboxes; the rest were trap fields or turret clusters in
+     front of an entrance (ordinary concentrated defense).
+  4. Those 48 labels split on where the defense sits: killboxes have their turrets and traps inside the base's hull
+     (median 100% against 3%) in a walled corridor or room (walls 19% of the region against 8%). Tests added: at
+     least 40% inside, at least 10% wall. On the labelled cards: 17 of 20 kept, 4 of 28 let through. Over all data
+     2,565 killbox regions in 2,018 of 11,921 bases with defense (17%). Checked next on a fresh random sample.
+- Round 4 on a fresh sample (seed 11): the user found it almost flawless (2-3 marginal matches). One card was a
+  gravship parked away from ruins on a temporary map, which led to the gravship check.
+- Gravships (`tools/gravship_detect.py`, Odyssey): 8,442 of 38,507 snapshots hold one, 5,594 of them nothing else
+  (players upload the ship itself). The hull has to be filled to find the ship: players floor over the substructure
+  and a snapshot keeps only the top terrain. Of the rest, 1,801 sit at a permanent base and 1,047 among ruins only
+  (temporary maps). Report in `docs/history/gravship/2026-11-24_v1/`.
+- Gravships v2: the user found 13 cards showing only part of a ship. Players floor over the substructure and wall parts
+  with ordinary walls, so ships are now grown over the structure joined to them (whole when free-standing; the seed's
+  convex outline plus rooms touching only the ship when joined to a base). 504 snapshots moved from base or ruins to
+  ship only. Report and before/after of the flagged cards in `docs/history/gravship/2026-11-24_v2_grown/`.
+- Gravship filter complete (user: 1-2 false positives on v2). Fleshmass (Anomaly) found on one card covering most of a
+  map; it is now ground like rock (`natural_edifices`, configs/v5.json).
+- v5 preview set: `tools/windows.py` now drops ship-only snapshots, masks ships and killbox regions out of the loss,
+  and labels each window's four exposed sides. 130,693 windows; `tools/window_report.py` draws a set as training sees
+  it (report in `docs/history/sets/2026-11-24_v5_preview/`).
+- Exposure labels v2 after the user's check: rock sides were "exposed" (nothing built beyond) and a whole base inside
+  a small capture was "unknown" (strips beyond the captured rectangle). Now: a blocked value, a 32-cell look, ground
+  beyond the capture counts as open unless the base reaches that edge, whole-base windows exposed all round.
+- Cut pieces kept in the loss where they cross a side labelled base (the user's choice), and rock stretched beyond the
+  captured rectangle (the user's card A24). Out of the loss 6.7% -> 1.2%; windows 130,693 -> 233,385.
+  Report `docs/history/sets/2026-11-24_v5_preview_keepcut/`.
+- Grid size off by two since the first commit: RealRuins blueprints hold cells 0 .. width - 2, `rr_snapshot.py` read
+  width + 1. Every grid had two empty columns east and two empty rows north (rock cut off in a straight line short of
+  the edge, found by the user on six cards; buildings at the real edge never counted as clipped). Extract version 3,
+  everything downstream rerun. Before/after in `docs/history/sets/2026-11-24_v5_preview_edgefix/`.
+- Extract v4: mountains cut by the capture edge were dropped as "roof lined by walls" (the user's card A6, exposed by
+  the size fix); the capture edge now counts as unwalled. Rock 8.1% -> 9.7% of cells in the v5 preview.
+- Exposure per quarter of each side (the user's proposal): `exposed_q`; 52% of sides mix labels along their length.
+  Report `docs/history/sets/2026-11-24_v5_preview_quarters/`.
+- Blocked now applies in windows with little base too (the user's cards A4 and A12 were unknown all round against
+  rock). Windows unknown on every quarter 15% -> 4.5%.
+- Edge quarters adopted (user): `exposed_q` is the model's edge input as a grid along the window edges (`edge_input`,
+  train/data.py `edge_index`), and cut pieces are kept by quarter. Layout cells stored as uint8 on the device. CPU
+  smoke test and ONNX check passed; no training yet.
+- Quality, first version (the user's choice: wealth only, fair across tech levels): wealth percentile within the
+  base's tech level, four buckets, meant as an in-game input like density. Report
+  `docs/history/quality/2026-11-24_v1_wealth/`.
+- Quality v2 (the user asked for wealth and density together): base density (structure share of the base outline)
+  runs against wealth (-0.40) and ranks wall fragments and broken perimeter walls highest. Kept as a record in
+  `docs/history/quality/2026-11-24_v2_wealth_density/`.
+- Quality v3 (user): installed wealth only (buildings and floors; items and minified things left out). Size-driven
+  (0.92 with building count); base density unchanged against it (-0.43). Report
+  `docs/history/quality/2026-11-24_v3_installed_wealth/`.
+- Quality v4: per window (user). Installed wealth in the window by tech level, and a room measure (share of walls and
+  doors touching a room); base density dropped. The two correlate 0.17. Report
+  `docs/history/quality/2026-11-24_v4_window_wealth_rooms/`.
+- Door bug: `door >= wall` in categories.py made every Autodoor (and PH double/triple doors) a wall in every set so
+  far, since a few of their cells lack isDoor; fixed with DOOR_SHARE 0.98. v5 also closes one-cell wall gaps and
+  reads coolers, vents, heaters and windows as walls (user). Quality v5: enclosed rooms, roofed or not.
+- Room measure v6 (user): walled area in the window instead of the share of walls touching a room; the share gave
+  1.0 to a window holding one small box (R4-9). Checked on the R4 and HL cards first.

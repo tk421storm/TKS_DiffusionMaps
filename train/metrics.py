@@ -10,6 +10,8 @@ Per set of windows:
   room_area_median     median cells per enclosed region
   rooms_with_door      enclosed regions touching at least one door
   floor_enclosed       share of floor cells inside enclosed regions
+  edge_structure       share of wall-like cells in the outer EDGE cells of the window (a whole base keeps off the
+                       edge; a slice of a base runs into it)
 With room-type categories (v2: every name not in BASE is a room type):
   room_typed_cells     share of the open cells of enclosed regions that hold a room type
   room_type_pure       enclosed regions whose room-type cells are at least 90% one type (of regions with any)
@@ -22,6 +24,7 @@ import numpy as np
 from scipy import ndimage
 
 FOUR = np.array([[0, 1, 0], [1, 1, 1], [0, 1, 0]], bool)
+EDGE = 2
 BASE = {"empty", "wall", "door", "floor", "bridge", "fence", "wall_mounted", "embrasure", "cover", "trap", "turret"}
 
 
@@ -43,6 +46,7 @@ def compute(cells, names, cond=None):
     areas = []
     rooms_door = 0
     floor_in = floor_all = 0
+    edge_wl = all_wl = 0
     typed_in = open_in = typed_all = typed_out = pure = with_type = typed_door = 0
     for i, c in enumerate(cells):
         wl = np.isin(c, [wall, door, fence, mounted, embrasure])
@@ -51,6 +55,9 @@ def compute(cells, names, cond=None):
         p = np.pad(wl, 1)
         nbr = p[:-2, 1:-1].astype(int) + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]
         blocks = np.isin(c, [wall, fence, mounted, embrasure])
+        built = np.isin(c, [wall, door, fence, mounted, embrasure])
+        all_wl += int(built.sum())
+        edge_wl += int(built.sum() - built[EDGE:-EDGE, EDGE:-EDGE].sum())
         stray += int((blocks & (nbr == 0)).sum())
         blocking += int(blocks.sum())
         ns, ew = p[:-2, 1:-1] & p[2:, 1:-1], p[1:-1, :-2] & p[1:-1, 2:]
@@ -97,6 +104,7 @@ def compute(cells, names, cond=None):
     out["room_area_median"] = float(np.median(areas)) if areas else 0.0
     out["rooms_with_door"] = rooms_door / max(1, rooms)
     out["floor_enclosed"] = floor_in / max(1, floor_all)
+    out["edge_structure"] = edge_wl / max(1, all_wl)
     if len(room_ids):
         out["room_typed_cells"] = typed_in / max(1, open_in)
         out["room_type_pure"] = pure / max(1, with_type)

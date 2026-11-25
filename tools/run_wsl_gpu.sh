@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run a GPU job in WSL from Git Bash and clear the Windows 10 + ROCDXG exit hang afterwards.
 #
-# The job's stdout goes to <log> (a Windows path). Once the job prints a line starting with "done"
+# The job's stdout goes to <log> (a Windows path) and is echoed to this console. Once the job prints a line starting with "done"
 # (or a Traceback), the process gets <grace> seconds to exit; if it is still stuck in the GPU
 # teardown (vmbus_teardown_gpadl), WSL is shut down. All outputs are written before "done".
 #
@@ -21,6 +21,10 @@ wsl --shutdown; sleep 3
 MSYS_NO_PATHCONV=1 wsl -d Ubuntu-22.04 --cd "$proj_wsl" -- bash -c \
   "export HSA_ENABLE_DXG_DETECTION=1; $* >> '$proj_wsl/$log' 2>&1; echo \"[runner] job exited \$?\" >> '$proj_wsl/$log'" &
 wpid=$!
+# Echo the log to this console as it grows (the job writes only to the log, which the runner watches for "done").
+tail -n +1 -f "$log" &
+tpid=$!
+trap 'kill $tpid 2>/dev/null' EXIT
 finished=""
 while kill -0 "$wpid" 2>/dev/null; do
   if [ -z "$finished" ] && grep -qE "^done|^Traceback" "$log" 2>/dev/null; then

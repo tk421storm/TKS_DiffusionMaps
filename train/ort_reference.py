@@ -2,7 +2,9 @@
 
 Runs export_onnx.ort_sample (numpy + ONNX Runtime, argmax, no noise) on one grid and writes it one character per cell
 (category id in base 36: 0-9, then a-z), one line per row, row 0 (south) first - the same format as the C# side writes.
-Models with a condition / density input are sampled on export_onnx.reference_scene with REFERENCE_DENSITY.
+Models with more than 36 categories (furniture) write decimal ids separated by spaces instead.
+Models with a condition / density input are sampled on export_onnx.reference_scene with REFERENCE_DENSITY; models with
+the whole-base input with it set to 1.
 
 Usage (CPU is enough): python -u train/ort_reference.py Models/v1_mdm [out.txt]
 """
@@ -28,10 +30,14 @@ def main():
     cond = reference_scene(n)[None] if meta.get("cond_classes") else None
     density = np.array([REFERENCE_DENSITY]) if meta.get("density_buckets") else None
     empty_id = next(int(k) for k, v in meta["categories"].items() if v == "empty")
+    whole = np.array([1]) if meta.get("whole_input") else None
     grid = ort_sample(sess, 1, (n, n), meta["num_classes"], meta["sampler"]["steps"],
-                      np.array(meta["logit_bias"], np.float32), cond, density, empty_id)[0]
+                      np.array(meta["logit_bias"], np.float32), cond, density, empty_id, whole)[0]
     with open(out, "w", newline="\n") as f:
-        f.write("".join("".join(DIGITS[int(v)] for v in row) + "\n" for row in grid))
+        if meta["num_classes"] <= len(DIGITS):
+            f.write("".join("".join(DIGITS[int(v)] for v in row) + "\n" for row in grid))
+        else:   # furniture model (256 tokens): decimal ids separated by spaces
+            f.write("".join(" ".join(str(int(v)) for v in row) + "\n" for row in grid))
     print(f"wrote {out} (ONNX Runtime {ort.__version__})")
 
 

@@ -58,8 +58,11 @@ class Grids:
     def __init__(self, root, truncated=False):
         self.root = root
         self.truncated = truncated
-        self.width = int(root.get("width")) + 1
-        self.height = int(root.get("height")) + 1
+        # RealRuins writes cells x = 0 .. width - 2 and z = 0 .. height - 2 (checked over 38,500 blueprints,
+        # 2026-11-24: 97-100% per version). Until extract version 3 this read width + 1, which left two empty
+        # columns (east) and rows (north) on every grid.
+        self.width = int(root.get("width")) - 1
+        self.height = int(root.get("height")) - 1
         shape = (self.height, self.width)
         self.wall = np.zeros(shape, bool)      # actsAsWall (constructed walls, smoothed rock, other full-fill)
         self.door = np.zeros(shape, bool)

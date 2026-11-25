@@ -39,6 +39,8 @@ NATURAL_SUFFIXES = ("_Rough", "_RoughHewn", "_Smooth")
 NATURAL_FILES = ("Terrain_Natural.xml", "Terrain_Water.xml", "Terrain_Road.xml")
 _DEFNAME = re.compile(r"<defName>([^<]+)</defName>")
 
+DOOR_SHARE = 0.98     # share of a def's cells with isDoor (of those with actsAsWall) to count it as a door
+
 
 def game_natural_terrain(game_data=DEFAULT_GAME_DATA):
     names = set()
@@ -102,7 +104,11 @@ class Categories:
         self.edifice_lut = np.zeros(len(enames), np.uint8)
         for i, n in enumerate(enames[1:], 1):
             wall, door = eflags[i]
-            facts = {"edifice.wall": wall > 0, "edifice.door": door >= wall and door > 0, "edifice=" + n: True}
+            # a door if nearly every cell of it carries isDoor: autodoors and modded double doors lack it on a few
+            # cells (2026-11-24: Autodoor 527,928 of 527,946, so `door >= wall` made every autodoor a wall);
+            # openable windows (66-96%) stay walls
+            facts = {"edifice.wall": wall > 0, "edifice.door": door > 0 and door >= DOOR_SHARE * wall,
+                     "edifice=" + n: True}
             o = e_ovr(n, facts)
             self.edifice_lut[i] = o if o is not None else self._match(rules, facts, "edifice")
         # Thing table: 0 = no category.

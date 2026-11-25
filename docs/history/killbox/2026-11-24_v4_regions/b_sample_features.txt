@@ -1,0 +1,66 @@
+feature                killbox (20)   not (28)   per card (K = confirmed)
+traps                         16.50      13.00
+turrets                        0.00       0.00
+cover                          0.50       0.00
+trap_share                     1.00       1.00
+walls_in_region                0.19       0.08
+embr_in_region                 0.00       0.00
+hard_in_corridor               0.78       0.53
+median_width                   2.00       2.25
+inside_hull                    1.00       0.03
+largest_trap_group             1.50       6.00
+trap_groups                    9.00       2.00
+open_share                     0.79       0.91
+dense                         13.00      12.00
+ratio                         12.84       6.72
+entrance                       2.60       4.75
+defense                       98.50     174.50
+
+B23  . dense  49 ratio   6.4 traps  42 turrets  41 cover  23 trapgrp  42 corridor 0.06 width 8 walls 0.04 open 0.96 inside 0.00 ent 9.2
+B11  K dense  39 ratio  21.1 traps  65 turrets   0 cover   5 trapgrp  30 corridor 0.94 width 1 walls 0.24 open 0.76 inside 0.42 ent 1.0
+B29  K dense  25 ratio  14.6 traps  24 turrets   1 cover   0 trapgrp  21 corridor 0.52 width 2 walls 0.20 open 0.80 inside 1.00 ent 5.0
+B25  . dense  27 ratio   7.1 traps  42 turrets   0 cover   0 trapgrp  20 corridor 0.43 width 4 walls 0.04 open 0.96 inside 0.19 ent 3.0
+B31  . dense  16 ratio   3.7 traps  30 turrets   0 cover   0 trapgrp  20 corridor 0.43 width 3 walls 0.09 open 0.91 inside 0.00 ent 6.0
+B27  . dense  15 ratio   4.4 traps  18 turrets   2 cover   0 trapgrp  18 corridor 0.90 width 1 walls 0.21 open 0.79 inside 0.30 ent 4.0
+B26  . dense  13 ratio   8.1 traps  17 turrets   0 cover   0 trapgrp  17 corridor 1.00 width 2 walls 0.10 open 0.90 inside 0.06 ent 4.2
+B48  . dense  29 ratio  11.4 traps  40 turrets   0 cover  22 trapgrp  16 corridor 0.55 width 2 walls 0.09 open 0.88 inside 0.00 ent 3.2
+B15  . dense  15 ratio   6.0 traps  15 turrets   0 cover  13 trapgrp  15 corridor 0.27 width 4 walls 0.09 open 0.91 inside 0.00 ent 7.3
+B24  . dense  12 ratio   4.0 traps  12 turrets   0 cover   0 trapgrp  12 corridor 0.92 width 2 walls 0.17 open 0.83 inside 0.00 ent 1.0
+B33  . dense  16 ratio  11.4 traps  19 turrets   0 cover   0 trapgrp  12 corridor 1.00 width 1 walls 0.27 open 0.73 inside 1.00 ent 7.8
+B10  K dense  35 ratio  20.0 traps  35 turrets   0 cover   0 trapgrp  11 corridor 0.57 width 2 walls 0.18 open 0.82 inside 1.00 ent 5.0
+B17  . dense  20 ratio   9.0 traps  28 turrets   0 cover   0 trapgrp  11 corridor 0.14 width 4 walls 0.02 open 0.98 inside 0.00 ent 5.0
+B16  . dense  12 ratio   3.0 traps  15 turrets   0 cover   0 trapgrp  10 corridor 0.00 width 5 walls 0.09 open 0.91 inside 0.00 ent 6.0
+B9   . dense  12 ratio   3.3 traps  15 turrets   0 cover   0 trapgrp   9 corridor 0.87 width 2 walls 0.08 open 0.92 inside 0.07 ent 4.0
+B2   K dense  10 ratio   3.6 traps  10 turrets   3 cover  21 trapgrp   8 corridor 0.15 width 7 walls 0.09 open 0.91 inside 0.15 ent 8.0
+B28  K dense  22 ratio  12.8 traps  20 turrets   4 cover  11 trapgrp   7 corridor 0.46 width 3 walls 0.14 open 0.86 inside 1.00 ent 5.0
+B43  . dense   9 ratio  26.6 traps   9 turrets   0 cover   0 trapgrp   7 corridor 1.00 width 1 walls 0.01 open 0.76 inside 0.00 ent 8.2
+B5   . dense   9 ratio   8.3 traps   6 turrets   3 cover   0 trapgrp   6 corridor 1.00 width 1 walls 0.06 open 0.94 inside 0.78 ent 2.8
+B47  . dense  11 ratio   5.7 traps  11 turrets   0 cover   0 trapgrp   6 corridor 0.91 width 2 walls 0.03 open 0.97 inside 0.18 ent 3.0
+B21  K dense  13 ratio   8.9 traps  15 turrets   0 cover  10 trapgrp   5 corridor 0.73 width 2 walls 0.14 open 0.58 inside 0.33 ent 2.2
+B34  K dense  30 ratio  12.8 traps  35 turrets   0 cover   1 trapgrp   5 corridor 0.80 width 2 walls 0.15 open 0.85 inside 1.00 ent 1.0
+B38  . dense   9 ratio  15.4 traps   9 turrets   0 cover   0 trapgrp   4 corridor 0.00 width 9 walls 0.03 open 0.97 inside 0.00 ent 6.3
+B42  K dense  24 ratio  29.2 traps  19 turrets   5 cover   0 trapgrp   4 corridor 0.75 width 2 walls 0.27 open 0.73 inside 1.00 ent 5.1
+B6   K dense  11 ratio   3.9 traps  11 turrets   0 cover   3 trapgrp   3 corridor 1.00 width 1 walls 0.18 open 0.82 inside 1.00 ent 0.0
+B22  K dense  13 ratio  19.6 traps  17 turrets   0 cover   0 trapgrp   2 corridor 1.00 width 1 walls 0.25 open 0.56 inside 1.00 ent 1.4
+B1   . dense  12 ratio   8.9 traps  14 turrets   3 cover  19 trapgrp   1 corridor 0.12 width 5 walls 0.04 open 0.96 inside 0.00 ent 7.8
+B3   . dense  10 ratio  12.7 traps  10 turrets   0 cover   0 trapgrp   1 corridor 0.40 width 3 walls 0.02 open 0.96 inside 0.10 ent 4.5
+B4   K dense   9 ratio  15.9 traps   9 turrets   0 cover   0 trapgrp   1 corridor 1.00 width 1 walls 0.23 open 0.77 inside 1.00 ent 2.0
+B8   . dense  12 ratio   3.1 traps  12 turrets   0 cover   0 trapgrp   1 corridor 0.17 width 6 walls 0.05 open 0.95 inside 0.00 ent 5.8
+B12  . dense  13 ratio   7.2 traps  17 turrets   0 cover   0 trapgrp   1 corridor 1.00 width 1 walls 0.21 open 0.68 inside 0.94 ent 1.4
+B13  K dense  10 ratio   7.6 traps  10 turrets   0 cover   0 trapgrp   1 corridor 1.00 width 1 walls 0.15 open 0.85 inside 0.80 ent 1.0
+B14  K dense  20 ratio  36.1 traps  30 turrets   0 cover  24 trapgrp   1 corridor 1.00 width 1 walls 0.28 open 0.72 inside 1.00 ent 4.0
+B19  K dense  12 ratio  12.8 traps  12 turrets   0 cover   0 trapgrp   1 corridor 1.00 width 1 walls 0.18 open 0.82 inside 0.92 ent 1.0
+B20  K dense  16 ratio  44.0 traps  20 turrets   0 cover   0 trapgrp   1 corridor 1.00 width 1 walls 0.28 open 0.72 inside 1.00 ent 2.0
+B32  K dense  13 ratio   7.8 traps  13 turrets   0 cover   0 trapgrp   1 corridor 0.62 width 2 walls 0.21 open 0.79 inside 0.85 ent 1.0
+B37  . dense   8 ratio  13.0 traps   8 turrets   0 cover  12 trapgrp   1 corridor 0.50 width 2 walls 0.06 open 0.94 inside 0.00 ent 2.8
+B39  . dense  14 ratio   4.1 traps  18 turrets   0 cover   0 trapgrp   1 corridor 0.50 width 2 walls 0.12 open 0.63 inside 0.33 ent 4.2
+B44  K dense  23 ratio  36.4 traps  28 turrets   0 cover  46 trapgrp   1 corridor 1.00 width 1 walls 0.32 open 0.68 inside 0.96 ent 3.0
+B45  K dense  12 ratio   4.4 traps  16 turrets   1 cover   0 trapgrp   1 corridor 0.71 width 2 walls 0.33 open 0.66 inside 1.00 ent 6.4
+B7   . dense  20 ratio   8.4 traps   0 turrets  21 cover   8 trapgrp   0 corridor 1.00 width 1 walls 0.13 open 0.87 inside 0.14 ent 4.2
+B18  . dense  12 ratio   4.0 traps   0 turrets  12 cover   0 trapgrp   0 corridor 0.00 width 10 walls 0.03 open 0.97 inside 0.00 ent 9.0
+B30  K dense   8 ratio   8.5 traps   0 turrets  11 cover  45 trapgrp   0 corridor 0.55 width 2 walls 0.10 open 0.90 inside 1.00 ent 5.8
+B35  K dense  13 ratio  11.2 traps   0 turrets  15 cover   6 trapgrp   0 corridor 0.33 width 4 walls 0.05 open 0.95 inside 0.00 ent 9.2
+B36  . dense   8 ratio   4.0 traps   0 turrets   8 cover   0 trapgrp   0 corridor 1.00 width 1 walls 0.08 open 0.80 inside 0.50 ent 2.0
+B40  . dense  10 ratio   8.6 traps   0 turrets  10 cover   0 trapgrp   0 corridor 1.00 width 2 walls 0.16 open 0.84 inside 0.70 ent 7.0
+B41  . dense  10 ratio   4.7 traps   0 turrets  10 cover   2 trapgrp   0 corridor 1.00 width 1 walls 0.19 open 0.81 inside 1.00 ent 7.1
+B46  . dense   8 ratio   4.5 traps   0 turrets  10 cover   0 trapgrp   0 corridor 0.10 width 9 walls 0.01 open 0.99 inside 0.00 ent 9.2

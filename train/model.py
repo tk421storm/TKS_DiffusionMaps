@@ -4,6 +4,11 @@ Input: tokens (B, H, W) int64, values 0..C-1 or C (= masked), and the masked fra
 Optional (v2b): cond (B, H, W) int64 condition grid (0 free, 1 rock, 2 unbuildable), embedded and added to the
 token embedding; density (B,) int64 bucket 0..K-1 or K = unknown, embedded and added to the step embedding.
 Models built without them (v1, v2a) ignore both inputs.
+Optional (v4): whole (B,) int64, 0 = a slice of a base, 1 = the whole base, 2 = unknown; embedded and added to the step
+embedding like density.
+Optional (v5): edge (B, H, W) int64, the window's edge labels as a grid (data.edge_index): 0 none / not given,
+1 + label of the nearest edge quarter (0 base, 1 exposed, 2 unknown, 3 blocked) within a band along the edges; embedded
+and added to the token embedding like cond.
 Output: logits (B, C, H, W) for the original category of every cell.
 Kept to ONNX-friendly ops (Gather, Conv, GroupNorm, MatMul, Softmax, Resize) for in-game inference.
 H and W must be divisible by 2**(levels-1).
@@ -59,7 +64,7 @@ class Attention(nn.Module):
 
 class UNet(nn.Module):
     def __init__(self, num_classes, base=64, mults=(1, 2, 4), nres=2, attn_levels=(2,), heads=4, dropout=0.1,
-                 cond_classes=0, density_buckets=0):
+                 cond_classes=0, density_buckets=0, whole_input=False, edge_input=False):
         super().__init__()
         self.num_classes = num_classes
         tdim = 4 * base
@@ -69,6 +74,8 @@ class UNet(nn.Module):
         self.cond_embed = nn.Embedding(cond_classes, base) if cond_classes else None
         self.density_buckets = density_buckets
         self.density_embed = nn.Embedding(density_buckets + 1, tdim) if density_buckets else None   # +1: unknown
+        self.whole_embed = nn.Embedding(3, tdim) if whole_input else None      # slice, whole, unknown
+        self.edge_embed = nn.Embedding(5, base, padding_idx=0) if edge_input else None   # none, 4 labels
         self.stem = nn.Conv2d(base, base, 3, padding=1)
         chs = [base * m for m in mults]
 
@@ -101,15 +108,21 @@ class UNet(nn.Module):
         self.out = nn.Sequential(nn.GroupNorm(8, prev), nn.SiLU(), nn.Conv2d(prev, num_classes, 1))
         self.base = base
 
-    def forward(self, tokens, ratio, cond=None, density=None):
+    def forward(self, tokens, ratio, cond=None, density=None, whole=None, edge=None):
         t = self.t_mlp(ratio_embedding(ratio, self.base))
         if self.density_embed is not None:
             if density is None:
                 density = torch.full(tokens.shape[:1], self.density_buckets, dtype=torch.long, device=tokens.device)
             t = t + self.density_embed(density)
+        if self.whole_embed is not None:
+            if whole is None:
+                whole = torch.full(tokens.shape[:1], 2, dtype=torch.long, device=tokens.device)
+            t = t + self.whole_embed(whole)
         e = self.embed(tokens)
         if self.cond_embed is not None:
             e = e + self.cond_embed(cond if cond is not None else torch.zeros_like(tokens))
+        if self.edge_embed is not None and edge is not None:
+            e = e + self.edge_embed(edge)
         h = self.stem(e.permute(0, 3, 1, 2))
         skips = [h]
         for m in self.down:
@@ -132,4 +145,5 @@ class UNet(nn.Module):
 def build(cfg, num_classes):
     return UNet(num_classes, base=cfg["base"], mults=tuple(cfg["mults"]), nres=cfg["nres"],
                 attn_levels=tuple(cfg["attn_levels"]), heads=cfg["heads"], dropout=cfg["dropout"],
-                cond_classes=cfg.get("cond_classes", 0), density_buckets=cfg.get("density_buckets", 0))
+                cond_classes=cfg.get("cond_classes", 0), density_buckets=cfg.get("density_buckets", 0),
+                whole_input=bool(cfg.get("whole_input", False)), edge_input=bool(cfg.get("edge_input", 0)))

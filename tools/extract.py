@@ -33,7 +33,9 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import rr_snapshot  # noqa: E402
 import segment  # noqa: E402
 
-EXTRACT_VERSION = 2   # 2: thing def ids are uint32 (over 65,535 thing names with the 2026-11 downloads)
+EXTRACT_VERSION = 4   # 2: thing def ids are uint32 (over 65,535 thing names with the 2026-11 downloads)
+                      # 3: grid is width - 1 by height - 1 (was + 1: two empty columns east, rows north)
+                      # 4: mountain blobs cut by the capture edge are not dropped as wall-lined (segment.py)
 CLASSES = ["none", "free_standing", "mountain_adjacent", "unroofed_enclosure", "clipped_at_edge"]
 MOUNTAIN_GROW = 2
 SKIP_DEFS = ("Pawn", "corpse")

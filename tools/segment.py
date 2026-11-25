@@ -41,7 +41,9 @@ def mountain_labels(g, outside):
     labels, _ = ndimage.label(leak)
     sizes = np.bincount(labels.ravel())
     near_wall = ndimage.binary_dilation(g.barrier, K8)
-    edge = leak & ~ndimage.binary_erosion(leak, K8, border_value=1)
+    # the capture edge counts as unwalled edge: a mountain cut off by the snapshot continues beyond it (with
+    # border_value=1 a base dug into a mountain at the edge read as a roof lined by walls; fixed in extract v4)
+    edge = leak & ~ndimage.binary_erosion(leak, K8, border_value=0)
     for b in range(1, len(sizes)):
         if sizes[b] < MIN_MOUNTAIN:
             sizes[b] = 0

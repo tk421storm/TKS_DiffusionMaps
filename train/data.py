@@ -5,6 +5,14 @@ Keeping the whole set on the GPU matters under WSL: per-step host->device copies
 
 v2 sets also hold `cond` (0 free, 1 rock); older sets get all zeros. Density: each window's share of structure
 cells, bucketed by edges taken from the train set (`density_edges`).
+v4 sets also hold `whole` (1 = the window holds a whole base, 0 = a slice); older sets get all zeros.
+v5 sets also hold `exposed_q` (N, 4, 4): per window side (N, E, S, W) and quarter (N and S west to east, E and W
+south to north) 0 base, 1 exposed, 2 unknown, 3 blocked (tools/windows.py). With set_edge(band) the batches carry an
+edge grid (B, H, W): cells within `band` of an edge hold their nearest quarter's label + 1, the rest 0. As a grid it
+turns and flips with the window, so augmentation needs nothing extra.
+Furniture sets (manifest "task": "furniture", tools/furniture_set.py) hold `rtype` (room type), used as the density
+input as it is (no bucketing); their train cells stay int16 on the device (400k rooms) and become int64 per batch.
+They augment with the 4 turns only, and a turn also turns the anchor tokens (manifest "token_rot").
 """
 import json
 import os
@@ -23,23 +31,64 @@ class WindowSet:
         self.names = {c["id"]: c["name"] for c in cats}
         self.chars = {c["id"]: c.get("char", "?") for c in cats}
         self.structure_ids = [c["id"] for c in cats if c.get("structure")]
+        self.task = self.manifest.get("task", "layout")
         self.cells_np = d["cells"]
         self.loss_mask_np = d["loss_mask"]
-        self.cells = torch.from_numpy(d["cells"].astype(np.int64)).to(device)
+        compact = self.task == "furniture" and split == "train"
+        # stored small on the device (layout sets: uint8, 8x less than int64; v5 has 225k windows), widened per batch
+        small = np.int16 if compact else (np.uint8 if self.num_classes + 1 <= 255 else np.int64)
+        self.cells = torch.from_numpy(d["cells"].astype(small)).to(device)
+        self.token_rot = None
+        if self.manifest.get("augment") == "rot4":
+            self.token_rot = torch.tensor(self.manifest["token_rot"], dtype=torch.long, device=device)
         self.loss_mask = torch.from_numpy(d["loss_mask"]).to(device)
         self.cond_np = d["cond"] if "cond" in d.files else np.zeros_like(d["cells"])
         self.cond = torch.from_numpy(self.cond_np).to(device)
+        self.whole_np = d["whole"].astype(np.int64) if "whole" in d.files else np.zeros(len(d["cells"]), np.int64)
+        self.whole = torch.from_numpy(self.whole_np).to(device)
+        self.order = torch.arange(len(d["cells"]), device=device)   # indices one epoch goes through (set_repeat)
+        self.exposed_q_np = d["exposed_q"].reshape(len(d["cells"]), 16) if "exposed_q" in d.files else None
+        self.exposed_q = (torch.from_numpy(self.exposed_q_np.astype(np.int64)).to(device)
+                          if self.exposed_q_np is not None else None)
+        self.edge_idx = None
         self.structure_share = np.isin(self.cells_np, self.structure_ids).mean(axis=(1, 2))
         self.density = None
+        self.rtype_np = d["rtype"].astype(np.int64) if "rtype" in d.files else None
+        if self.rtype_np is not None:
+            self.density = torch.from_numpy(self.rtype_np).to(device)
         self.device = device
 
     def __len__(self):
-        return len(self.cells)
+        return len(self.order)
+
+    def set_edge(self, band):
+        """Batches (and edge_grid) carry the edge grid from exposed_q, `band` cells deep."""
+        if self.exposed_q is None:
+            raise SystemExit("edge_input needs a set with exposed_q (v5 sets, tools/windows.py)")
+        self.edge_idx = torch.from_numpy(edge_index(self.cells.shape[-1], band)).to(self.device)
+
+    def edge_grid(self, idx):
+        """(len(idx), H, W) int64: quarter label + 1 within the band, 0 elsewhere."""
+        q = torch.cat([self.exposed_q[idx] + 1, torch.zeros(len(idx), 1, dtype=torch.long, device=self.device)], 1)
+        H = self.edge_idx.shape[0]
+        return q[:, self.edge_idx.reshape(-1)].reshape(len(idx), H, H)
+
+    def set_repeat(self, whole_repeat):
+        """Each whole-base window appears whole_repeat times per epoch (they are rarer than slices)."""
+        idx = np.arange(len(self.whole_np))
+        extra = np.repeat(np.nonzero(self.whole_np)[0], max(0, int(whole_repeat) - 1))
+        self.order = torch.from_numpy(np.concatenate([idx, extra])).to(self.device)
 
     def class_weights(self, power, cap, power_by_name=None):
         """Per-category loss weights ~ frequency^-power over cells that count for the loss, capped, mean 1 per cell.
         power_by_name: optional {category name: power} overriding `power` for single categories."""
         counts = np.bincount(self.cells_np[self.loss_mask_np].ravel(), minlength=self.num_classes).astype(np.float64)
+        if self.token_rot is not None:      # the frequencies training sees: averaged over the 4 turns
+            rot = self.token_rot.cpu().numpy()
+            turned = np.zeros_like(counts)
+            for k in range(4):
+                np.add.at(turned, rot[k], counts)
+            counts = turned / 4
         freq = counts / counts.sum()
         pw = np.full(self.num_classes, float(power))
         for i, nm in self.names.items():
@@ -57,16 +106,41 @@ class WindowSet:
         self.density = torch.from_numpy(np.digitize(self.structure_share, edges).astype(np.int64)).to(self.device)
 
     def batches(self, batch, generator, augment=True):
-        """One epoch of shuffled batches of (cells, loss_mask, cond, density bucket or None); each batch gets one
-        random rotation/flip (8 symmetries)."""
-        perm = torch.randperm(len(self), device=self.device, generator=generator)
+        """One epoch of shuffled batches of (cells, loss_mask, cond, density bucket or None, whole flag, edge grid or
+        None); each batch gets one random rotation/flip (8 symmetries)."""
+        perm = self.order[torch.randperm(len(self), device=self.device, generator=generator)]
         for i in range(0, len(self) - batch + 1, batch):
             idx = perm[i:i + batch]
-            x, m, c = self.cells[idx], self.loss_mask[idx], self.cond[idx]
+            x, m, c = self.cells[idx].long(), self.loss_mask[idx], self.cond[idx]
+            e = self.edge_grid(idx) if self.edge_idx is not None else None
             if augment:
-                k = int(torch.randint(0, 8, (1,), generator=_cpu_gen(generator)).item())
+                n_sym = 4 if self.token_rot is not None else 8
+                k = int(torch.randint(0, n_sym, (1,), generator=_cpu_gen(generator)).item())
                 x, m, c = dihedral(x, k), dihedral(m, k), dihedral(c, k)
-            yield x, m, c, (self.density[idx] if self.density is not None else None)
+                if e is not None:
+                    e = dihedral(e, k)
+                if self.token_rot is not None:
+                    x = self.token_rot[k][x]
+            yield x, m, c, (self.density[idx] if self.density is not None else None), self.whole[idx], e
+
+
+def edge_index(W, band):
+    """(W, W) int64 map from a cell (row 0 = south) to its exposed_q slot side * 4 + quarter (sides N, E, S, W; N and
+    S quarters west to east, E and W south to north), or 16 for cells deeper than `band` from every edge. A cell near
+    two edges takes the nearer one (ties: N or S)."""
+    z, x = np.indices((W, W))
+    d = np.stack([W - 1 - z, W - 1 - x, z, x])           # distance to the N, E, S, W edge line
+    side = np.argmin(np.stack([d[0], d[1] + 0.5, d[2], d[3] + 0.5]), 0)
+    along = np.where((side == 0) | (side == 2), x, z)
+    idx = side * 4 + along * 4 // W
+    return np.where(d.min(0) < band, idx, 16).astype(np.int64)
+
+
+def logit_bias(weights, adjust):
+    """Logit adjustment -adjust * log(class weight). Categories that never occur in training (weight 0) get -30, so
+    they are never sampled (clamping their weight instead would push them up)."""
+    w = np.asarray(weights, np.float64)
+    return np.where(w > 0, -adjust * np.log(np.maximum(w, 1e-12)), -30.0).astype(np.float32)
 
 
 _cpu_gens = {}

@@ -10,7 +10,7 @@ namespace DiffusionMaps
     /// The game side of a generated layout: marks rock and other obstacles for the generator, then clears the chosen square
     /// and builds floors, walls, doors, fences and vents, and roofs the rooms. Materials follow the faction the same way vanilla
     /// BaseGen picks them. v2 models add room types (each paved, hospitals and labs with sterile tile) and defences
-    /// (embrasures as wall, sandbags, spike traps, mini-turrets). Rock under anything built or paved is mined first.
+    /// (embrasures as wall, sandbags or barricades, spike traps, mini-turrets). Rock under anything built or paved is mined first.
     /// Rooms then get basic furniture (RoomFurnisher).
     /// </summary>
     public static class LayoutPlacer
@@ -18,18 +18,23 @@ namespace DiffusionMaps
         public class Result
         {
             public GeneratedLayout layout;
-            /// <summary>Where the layout was built: the requested square, shifted by the crop.</summary>
+            /// <summary>Where the layout was built (the model's whole window).</summary>
             public CellRect rect;
             /// <summary>Cells in the requested square: natural rock, and other cells that can't be built on.</summary>
             public int rock, obstacles;
             public readonly Dictionary<string, int> placed = new Dictionary<string, int>();
             public readonly List<RoomFurnisher.FurnishedRoom> furnished = new List<RoomFurnisher.FurnishedRoom>();
+            /// <summary>Furniture model: rooms sampled, time spent sampling, and ASCII pictures of the first few rooms.</summary>
+            public int furnitureRooms;
+            public long furnitureMs;
+            public readonly List<string> furnitureSamples = new List<string>();
+            public FurnitureModel furnitureModel;
 
             public void Count(string what) => placed[what] = placed.TryGetValue(what, out int n) ? n + 1 : 1;
         }
 
         /// <summary>Rooms larger than this stay unroofed (yards and courtyards).</summary>
-        const int MaxRoofedRoom = 150;
+        const int MaxRoofedRoom = RoomPlanner.MaxRoom;
 
         /// <summary>Room types with their own floor; the others get the faction's basic floor.</summary>
         static readonly Dictionary<string, string> RoomFloors = new Dictionary<string, string>
@@ -38,14 +43,13 @@ namespace DiffusionMaps
             { "lab", "SterileTile" },
         };
 
-        /// <param name="rect">requested square; the model window is centred on it and the result may shift by up to
-        /// (window - size) / 2 cells to avoid cutting buildings</param>
-        /// <param name="allowed">extra test for the final square (e.g. keep clear of the vanilla side); null for none</param>
-        public static Result Generate(Map map, CellRect rect, Faction faction, LayoutModel model, GenerateOptions options, int seed,
-            Func<CellRect, bool> allowed = null)
+        /// <param name="rect">the square to build on: its minimum corner is the window's origin and the layout fills
+        /// model.Size cells from there</param>
+        public static Result Generate(Map map, CellRect rect, Faction faction, LayoutModel model, GenerateOptions options, int seed)
         {
-            int w = model.Size, lo = (w - options.size) / 2;
-            IntVec3 origin = new IntVec3(rect.minX - lo, 0, rect.minZ - lo);
+            int w = model.Size;
+            IntVec3 origin = new IntVec3(rect.minX, 0, rect.minZ);
+            rect = new CellRect(rect.minX, rect.minZ, w, w);
             var result = new Result();
 
             var blocked = new bool[w * w];
@@ -65,13 +69,11 @@ namespace DiffusionMaps
                             result.obstacles++;
                     }
                 }
-            CellRect inside = CellRect.WholeMap(map).ContractedBy(1);
-            CellRect Square(int ox, int oz) => new CellRect(origin.x + ox, origin.z + oz, options.size, options.size);
-            bool Fits(int ox, int oz) => Square(ox, oz).FullyContainedWithin(inside) && (allowed == null || allowed(Square(ox, oz)));
-
             var cats = new Categories(model.meta);
-            result.layout = LayoutGenerator.Generate(model, cats, options, new Random(seed), blocked, rock, Fits);
-            result.rect = Square(result.layout.ox, result.layout.oz);
+            if (options.furnitureModel && !options.raw)
+                result.furnitureModel = DiffusionMapsMod.Furniture;
+            result.layout = LayoutGenerator.Generate(model, cats, options, new Random(seed), blocked, rock);
+            result.rect = rect;
 
             ClearRect(map, result.rect);
             Place(map, result, faction, cats, seed);
@@ -121,7 +123,10 @@ namespace DiffusionMaps
             TerrainDef floor = BaseGenUtility.RandomBasicFloorDef(faction);
             ThingDef fence = DefDatabase<ThingDef>.GetNamedSilentFail("Fence");
             ThingDef vent = DefDatabase<ThingDef>.GetNamedSilentFail("Vent");
-            ThingDef sandbags = DefDatabase<ThingDef>.GetNamedSilentFail("Sandbags");
+            // cover (the model's, and loose walls that repair turned into cover): barricades before the industrial era
+            ThingDef sandbags = (faction == null || faction.def.techLevel < TechLevel.Industrial
+                    ? DefDatabase<ThingDef>.GetNamedSilentFail("Barricade") : null)
+                ?? DefDatabase<ThingDef>.GetNamedSilentFail("Sandbags");
             ThingDef trap = DefDatabase<ThingDef>.GetNamedSilentFail("TrapSpike");
             ThingDef turret = DefDatabase<ThingDef>.GetNamedSilentFail("Turret_MiniTurret");
             var roomFloors = new Dictionary<int, TerrainDef>();
@@ -164,15 +169,16 @@ namespace DiffusionMaps
                     else if (v == cats.turret)
                         Spawn(turret, wallStuff, c, map, faction, result);
                 }
-            var regions = RoofRegions(grid, n, cats);
+            var regions = LayoutGrid.Rooms(grid, n, cats);
             RoofRooms(map, result, regions);
-            RoomFurnisher.Furnish(map, result, faction, cats, wallStuff, regions, MaxRoofedRoom, seed);
+            if (!result.layout.isRaw)
+                RoomFurnisher.Furnish(map, result, faction, cats, wallStuff, regions, MaxRoofedRoom, seed, result.furnitureModel);
         }
 
-        internal static void Spawn(ThingDef def, ThingDef wallStuff, IntVec3 c, Map map, Faction faction, Result result, Rot4 rot = default)
+        internal static Thing Spawn(ThingDef def, ThingDef wallStuff, IntVec3 c, Map map, Faction faction, Result result, Rot4 rot = default)
         {
             if (def == null)
-                return;
+                return null;
             ThingDef stuff = null;
             if (def.MadeFromStuff)
                 stuff = wallStuff.stuffProps.CanMake(def) ? wallStuff : GenStuff.DefaultStuffFor(def);
@@ -180,6 +186,7 @@ namespace DiffusionMaps
             thing.SetFaction(faction);
             GenSpawn.Spawn(thing, c, map, rot);
             result.Count(def.defName);
+            return thing;
         }
 
         /// <summary>
@@ -202,10 +209,6 @@ namespace DiffusionMaps
             map.terrainGrid.SetTerrain(c, floor);
             result.Count(floor.defName);
         }
-
-        /// <summary>Rooms as roofing sees them. Fences don't count as walls here, so animal pens stay open to the sky.</summary>
-        static LayoutGrid.Regions RoofRegions(int[] grid, int n, Categories cats) =>
-            LayoutGrid.Label(grid, n, v => v != cats.wall && v != cats.door && v != cats.mounted && v != cats.embrasure && v != Categories.Rock);
 
         /// <summary>Constructed roof over enclosed rooms up to MaxRoofedRoom cells.</summary>
         static void RoofRooms(Map map, Result result, LayoutGrid.Regions regions)

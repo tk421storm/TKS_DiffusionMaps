@@ -72,27 +72,39 @@ namespace DiffusionMaps
             });
         }
 
-        /// <summary>Same as vanilla's SettlementSizeRange midpoint (34-38); both sides use it so they compare fairly.</summary>
-        const int CompareSize = 36;
-        /// <summary>Room for our square to shift (up to 6 cells) while staying clear of the vanilla side.</summary>
+        /// <summary>Vanilla's side: its SettlementSizeRange midpoint (34-38). Ours is the model's whole window (48 for v3).</summary>
+        const int VanillaSize = 36;
+        /// <summary>Space between the two sides.</summary>
         const int CompareGap = 12;
-        const int MinSeparation = 3;
 
         /// <summary>Whether layouts give rock to the model as a shell (GenerateOptions.rockShell). On by default; v1 models only.</summary>
         static bool rockShell = true;
         /// <summary>GenerateOptions.digDepth for models with a condition input.</summary>
         static int digDepth = 3;
         /// <summary>
-        /// GenerateOptions.density for models with a density input; null = unknown. Default 4: without seeds about 9 rooms
+        /// GenerateOptions.density for models with a density input; null = unknown. Default 4: about 11 rooms (v3)
         /// and 244 wall-like cells per 36x36 (vanilla about 7 and 155; 3 gives about 5 and 158, unknown about 4 and 122).
         /// </summary>
         static int? density = 4;
+        /// <summary>Colonist counts offered in the place and compare menus (GenerateOptions.colonists); "off" keeps the model's room types.</summary>
+        static readonly int[] ColonistChoices = { 3, 6, 10 };
 
         [DebugAction(Category, "Toggle rock shell (v1 models)", allowedGameStates = AllowedGameStates.Invalid)]
         static void ToggleRockShell()
         {
             rockShell = !rockShell;
             Messages.Message($"DiffusionMaps: rock shell {(rockShell ? "on (build against mountains)" : "off (rock is empty ground)")}",
+                MessageTypeDefOf.NeutralEvent, false);
+        }
+
+        /// <summary>GenerateOptions.furnitureModel: furnish rooms with the furniture model before the rules.</summary>
+        static bool furnitureModel = true;
+
+        [DebugAction(Category, "Toggle furniture model", allowedGameStates = AllowedGameStates.Invalid)]
+        static void ToggleFurnitureModel()
+        {
+            furnitureModel = !furnitureModel;
+            Messages.Message($"DiffusionMaps: furniture model {(furnitureModel ? "on (model first, rules fill the rest)" : "off (rules only)")}",
                 MessageTypeDefOf.NeutralEvent, false);
         }
 
@@ -113,9 +125,9 @@ namespace DiffusionMaps
         }
 
         /// <summary>
-        /// Pick a faction, a seed count and a seed shape, then click on the map: vanilla's settlement generator builds a
-        /// 36x36 base to the left of the click, and the model builds one to the right, same faction. No pawns. Both are
-        /// logged side by side with their measures. Click again for more pairs; right-click to stop.
+        /// Pick a faction and a colonist count (the room plan), then click on the map: vanilla's settlement generator builds a
+        /// 36x36 base to the left of the click, and the model builds one (its whole window, 48x48 for v3) to the right, same
+        /// faction. No pawns. Both are logged with their measures. Click again for more pairs; right-click to stop.
         /// </summary>
         [DebugAction(Category, "Compare with vanilla settlement...", allowedGameStates = AllowedGameStates.PlayingOnMap)]
         static List<DebugActionNode> CompareWithVanilla() => FactionNodes(compare: true);
@@ -124,7 +136,10 @@ namespace DiffusionMaps
         [DebugAction(Category, "Place diffusion layout...", allowedGameStates = AllowedGameStates.PlayingOnMap)]
         static List<DebugActionNode> PlaceLayout() => FactionNodes(compare: false);
 
-        /// <summary>Faction, then seed count, then (with seeds) seed shape; each leaf is a map tool.</summary>
+        /// <summary>
+        /// Faction, then colonists for the room plan; each leaf is a map tool. Wall seeds are no longer offered here
+        /// (GenerateOptions.seeds; LayoutCheck still tests them).
+        /// </summary>
         static List<DebugActionNode> FactionNodes(bool compare)
         {
             var nodes = new List<DebugActionNode>();
@@ -134,55 +149,51 @@ namespace DiffusionMaps
                     continue;
                 Faction local = faction;
                 var factionNode = new DebugActionNode($"{faction.Name} ({faction.def.label}, {faction.def.techLevel})");
-                factionNode.AddChild(Tool("0 seeds (best crop)", local, compare, new GenerateOptions()));
-                for (int k = 1; k <= 4; k++)
-                {
-                    var countNode = new DebugActionNode($"{k} seed{(k > 1 ? "s" : "")}");
-                    foreach (SeedShape shape in Enum.GetValues(typeof(SeedShape)))
-                        countNode.AddChild(Tool(ShapeLabel(shape), local, compare, new GenerateOptions { seeds = k, shape = shape }));
-                    factionNode.AddChild(countNode);
-                }
+                foreach (int count in ColonistChoices)
+                    factionNode.AddChild(Tool($"{count} colonists", local, compare, new GenerateOptions { colonists = count }));
+                factionNode.AddChild(Tool("no room plan (the model's room types)", local, compare, new GenerateOptions()));
+                factionNode.AddChild(Tool("raw model output (no repair, floor step, room plan or furniture)", local, compare,
+                    new GenerateOptions { raw = true }));
                 nodes.Add(factionNode);
             }
             return nodes;
         }
 
-        static string ShapeLabel(SeedShape shape)
-        {
-            switch (shape)
-            {
-                case SeedShape.Corner: return "corner (L-shape)";
-                case SeedShape.Diagonal: return "diagonal pair (cut corners)";
-                case SeedShape.Staircase: return "staircase (curved walls)";
-                default: return "mixed (corner + diagonal)";
-            }
-        }
-
         static DebugActionNode Tool(string label, Faction faction, bool compare, GenerateOptions options) =>
             new DebugActionNode(label, DebugActionType.ToolMap) { action = () => OnClick(UI.MouseCell(), faction, compare, options) };
 
+        /// <summary>Real time when the last layout was finished: a click within a second after (a double click) is ignored.</summary>
+        static float lastBuilt = -10f;
+
         static void OnClick(IntVec3 click, Faction faction, bool compare, GenerateOptions options)
         {
+            if (UnityEngine.Time.realtimeSinceStartup - lastBuilt < 1f)
+                return;
             Run("Compare", () =>
             {
                 Map map = Find.CurrentMap;
-                int half = CompareSize / 2;
+                // Buildings spawned by the last click and destroyed by this one before the map's next update would leave
+                // their power connections queued for things that no longer exist (crash in PowerConnectionMaker): settle
+                // the power grid first, and again after building.
+                map.powerNetManager.UpdatePowerNetsAndConnections_First();
+                LayoutModel model = DiffusionMapsMod.Model;
+                int size = model.Size;
                 var ours = compare
-                    ? new CellRect(click.x + CompareGap / 2, click.z - half, CompareSize, CompareSize)
-                    : new CellRect(click.x - half, click.z - half, CompareSize, CompareSize);
-                var vanilla = new CellRect(click.x - CompareGap / 2 - CompareSize, click.z - half, CompareSize, CompareSize);
+                    ? new CellRect(click.x + CompareGap / 2, click.z - size / 2, size, size)
+                    : new CellRect(click.x - size / 2, click.z - size / 2, size, size);
+                var vanilla = new CellRect(click.x - CompareGap / 2 - VanillaSize, click.z - VanillaSize / 2, VanillaSize, VanillaSize);
                 CellRect inside = CellRect.WholeMap(map).ContractedBy(1);
                 if (!ours.FullyContainedWithin(inside) || (compare && !vanilla.FullyContainedWithin(inside)))
                 {
-                    Messages.Message("Not enough room here: needs " + (compare ? $"{2 * CompareSize + CompareGap}x{CompareSize}" : $"{CompareSize}x{CompareSize}") + " cells inside the map.", MessageTypeDefOf.RejectInput, false);
+                    Messages.Message("Not enough room here: needs " + (compare ? $"{VanillaSize + CompareGap + size}x{size}" : $"{size}x{size}") + " cells inside the map.", MessageTypeDefOf.RejectInput, false);
                     return;
                 }
 
-                LayoutModel model = DiffusionMapsMod.Model;
                 var cats = new Categories(model.meta);
                 options.rockShell = rockShell;
                 options.digDepth = digDepth;
                 options.density = density;
+                options.furnitureModel = furnitureModel;
                 var report = new StringBuilder();
                 report.AppendLine($"[DiffusionMaps] {faction.Name} ({faction.def.label}), {options}");
                 int[] vanillaGrid = null;
@@ -192,28 +203,39 @@ namespace DiffusionMaps
                     LayoutPlacer.ClearRect(map, vanilla);
                     GenerateVanilla(map, vanilla, faction);
                     vanillaGrid = LayoutPlacer.ReadBack(map, vanilla, cats);
-                    report.AppendLine($"vanilla  {vanilla} in {watch.ElapsedMilliseconds} ms: {LayoutStats.Of(vanillaGrid, CompareSize, cats)}");
+                    report.AppendLine($"vanilla  {vanilla} in {watch.ElapsedMilliseconds} ms: {LayoutStats.Of(vanillaGrid, VanillaSize, cats)}");
                     MoteMaker.ThrowText(Label(vanilla), map, "vanilla", 8f);
                 }
 
                 int seed = Rand.Int;
-                CellRect avoid = vanilla.ExpandedBy(MinSeparation);
-                LayoutPlacer.Result result = LayoutPlacer.Generate(map, ours, faction, model, options, seed,
-                    allowed: compare ? (Func<CellRect, bool>)(r => !r.Overlaps(avoid)) : null);
+                LayoutPlacer.Result result = LayoutPlacer.Generate(map, ours, faction, model, options, seed);
                 GeneratedLayout layout = result.layout;
                 string rockMode = model.HasCondition ? $"dig depth {options.digDepth}, {layout.dug} rock cells dug" : $"rock shell {(options.rockShell ? "on" : "off")}";
                 report.AppendLine($"ours     {result.rect} sampled in {layout.sampleMs} ms, seed {seed}, {layout.seedsPlaced} seeds placed, {rockMode}, {result.rock} rock and {result.obstacles} other obstacle cells");
                 report.AppendLine($"  model:  {layout.before}");
-                report.AppendLine($"  repair: {layout.repairs}");
+                report.AppendLine(options.raw ? "  repair: skipped (raw model output)" : $"  repair: {layout.repairs}");
+                if (options.pathFloors && !options.raw)
+                    report.AppendLine($"  floors: {layout.floorDropped} model floor cells outside rooms dropped, {layout.floorPaved} path cells paved");
                 report.AppendLine($"  built:  {layout.after}");
                 report.AppendLine("  placed: " + string.Join(", ", result.placed.Select(p => $"{p.Key} {p.Value}")));
+                if (layout.plan != null)
+                    report.AppendLine("  program: " + layout.plan);
+                if (result.furnitureModel != null)
+                    report.AppendLine($"  furniture model: {result.furnitureRooms} rooms sampled in {result.furnitureMs} ms");
+                else if (options.furnitureModel && !options.raw)
+                    report.AppendLine("  furniture model: not installed (rules only)");
                 report.AppendLine("  room roles: " + RoomFurnisher.RoleReport(map, result));
-                report.Append(compare
-                    ? LayoutGrid.RenderSideBySide(new[] { vanillaGrid, layout.grid }, CompareSize, cats)
-                    : LayoutGrid.Render(layout.grid, CompareSize, cats));
+                foreach (string room in result.furnitureSamples)
+                    report.AppendLine("  model room " + room);
+                // the two sides differ in size, so one after the other
+                if (compare)
+                    report.AppendLine("vanilla:").Append(LayoutGrid.Render(vanillaGrid, VanillaSize, cats)).AppendLine("ours:");
+                report.Append(LayoutGrid.Render(layout.grid, layout.size, cats));
                 MoteMaker.ThrowText(Label(result.rect), map, "diffusion", 8f);
+                map.powerNetManager.UpdatePowerNetsAndConnections_First();
                 Log.Message(report.ToString());
             });
+            lastBuilt = UnityEngine.Time.realtimeSinceStartup;
         }
 
         static UnityEngine.Vector3 Label(CellRect rect) => new IntVec3(rect.CenterCell.x, 0, rect.maxZ + 2).ToVector3Shifted();

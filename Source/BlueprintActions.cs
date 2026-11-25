@@ -26,6 +26,12 @@ namespace DiffusionMaps
 
         static string Root => DiffusionMapsMod.Instance.Content.RootDir;
         static string RawDir => Path.Combine(Root, "data", "raw");
+        /// <summary>RealRuins' own download folder (its per-world folders, "seed-mapSize-coverage"): the terrain check reads
+        /// it too, so blueprints downloaded in game for this world are compared. The training data reads data/raw only.</summary>
+        static string GameDir => Path.Combine(GenFilePaths.SaveDataFolderPath, "RealRuins");
+
+        /// <summary>Buildings that may stand on water (waterproof conduits, watermills, fishing, docks) or on bridges.</summary>
+        static readonly Regex WaterOk = new Regex("Waterproof|Watermill|Fish|Dock|Pier|Bridge|WellInlet", RegexOptions.IgnoreCase);
 
         static string Csv(string s) => s == null ? "" : s.IndexOfAny(new[] { ',', '"', '\n', '\r' }) < 0 ? s : "\"" + s.Replace("\"", "\"\"") + "\"";
         static string F(float v) => v.ToString("0.###", CultureInfo.InvariantCulture);
@@ -323,45 +329,119 @@ namespace DiffusionMaps
             return terrain.affordances != null && terrain.affordances.Contains(TerrainAffordanceDefOf.Heavy) ? '.' : ',';
         }
 
+        /// <summary>
+        /// A map that was never on screen has no draw sections or global layers yet, and MapDrawer.Dispose doesn't check
+        /// for that: it throws halfway through Map.Dispose, the map stays in the game half disposed and its drawing fails
+        /// every frame after. Empty sections (no meshes) let it dispose cleanly.
+        /// </summary>
+        static void PrepareDrawerForRemoval(Map map)
+        {
+            const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance;
+            MapDrawer drawer = map.mapDrawer;
+            var globalField = typeof(MapDrawer).GetField("global", flags);
+            if (globalField != null && globalField.GetValue(drawer) == null)
+                globalField.SetValue(drawer, new List<MapDrawLayer>());
+            var sectionsField = typeof(MapDrawer).GetField("sections", flags);
+            if (sectionsField == null || sectionsField.GetValue(drawer) != null)
+                return;
+            int sx = (map.Size.x + 16) / 17, sz = (map.Size.z + 16) / 17;
+            var sections = new Section[sx, sz];
+            for (int x = 0; x < sx; x++)
+                for (int z = 0; z < sz; z++)
+                    sections[x, z] = new Section(new IntVec3(x, 0, z), map);
+            sectionsField.SetValue(drawer, sections);
+        }
+
         static bool Mountain(char g) => g == 'M' || g == 'm' || g == 'r' || g == 'C' || g == 'c';
         static bool NaturalRoof(char g) => g == 'M' || g == 'm' || g == 'C' || g == 'c';
 
+        /// <summary>RealRuins builds whose uploads reproduce their terrain (with Geological Landforms and Biome Transitions):
+        /// 2.2.2.41710 and 2.2.2.34661 match about half the time on two worlds, the 1.6 launch build 16198 and the others
+        /// almost never (docs/PLAN_v3.md, Terrain).</summary>
+        static readonly HashSet<string> MatchingBuilds = new HashSet<string> { "2.2.2.41710", "2.2.2.34661" };
+
+        /// <summary>Blueprints per batch: about 30 s each (map generation), and the game leaks memory over a run, so a
+        /// batch is sized to finish in 2-3 hours; restart the game between batches.</summary>
+        const int BatchSize = 300;
+
         [DebugAction(Category, "Terrain check: blueprints on this world", allowedGameStates = AllowedGameStates.Playing)]
-        static void TerrainCheck()
+        static void TerrainCheck() => TerrainCheck(false, null);
+
+        [DebugAction(Category, "Terrain check: next batch (matching builds, not yet checked)", allowedGameStates = AllowedGameStates.Playing)]
+        static void TerrainCheckBatch() => TerrainCheck(true, null);
+
+        /// <summary>
+        /// All blueprints of this world, or (batch) up to BatchSize of them in random order: only RealRuins builds that
+        /// reproduce terrain, only blueprints without a grid in data/terrain yet, and only tiles whose biome matches (the
+        /// others would be skipped anyway). Each run's summary goes to runs/terrain_check_[seed]_[coverage]_[time].txt.
+        /// onFinished (the unattended batch, TerrainBatchAutorun) gets the number of blueprints checked, 0 when none were left.
+        /// </summary>
+        internal static void TerrainCheck(bool batch, Action<int> onFinished)
         {
             WorldInfo info = Find.World.info;
             List<BlueprintHeader> matches = null;
+            int found = 0, notChecked = 0;
             LongEventHandler.QueueLongEvent(() => Run("Terrain check", () =>
             {
-                matches = BlueprintReader.Files(RawDir).Select(BlueprintReader.ReadHeader)
+                matches = BlueprintReader.Files(RawDir).Concat(BlueprintReader.Files(GameDir)).Select(BlueprintReader.ReadHeader)
                     .Where(h => h != null && h.seed == info.seedString && Math.Abs(h.coverage - info.planetCoverage) < 0.001f)
                     .GroupBy(h => h.name).Select(g => g.First())
                     .GroupBy(h => h.tile).Select(g => g.First())
                     .ToList();
+                found = matches.Count;
+                if (!batch)
+                    return;
+                string terrainDir = Path.Combine(Root, "data", "terrain");
+                SurfaceLayer surface = Find.WorldGrid.Surface;
+                matches = matches.Where(h => MatchingBuilds.Contains(h.version)
+                        && !File.Exists(Path.Combine(terrainDir, h.name + ".txt"))
+                        && h.tile >= 0 && h.tile < surface.TilesCount
+                        && Find.WorldGrid[new PlanetTile(h.tile, surface)].PrimaryBiome.defName == h.biome)
+                    .ToList();
+                notChecked = matches.Count;
+                var rng = new System.Random();
+                matches = matches.OrderBy(_ => rng.Next()).Take(BatchSize).ToList();
             }), "DiffusionMaps: finding blueprints on this world", false, null);
             var summary = new StringBuilder();
             LongEventHandler.QueueLongEvent(() =>
             {
                 if (matches == null || matches.Count == 0)
                 {
-                    Log.Message($"[DiffusionMaps] terrain check: no blueprints in data/raw for seed \"{info.seedString}\", coverage {info.planetCoverage}");
+                    Log.Message($"[DiffusionMaps] terrain check: no blueprints {(batch ? "left to check " : "")}for seed \"{info.seedString}\", " +
+                        $"coverage {info.planetCoverage} ({found} found in data/raw and RealRuins' folder)");
+                    onFinished?.Invoke(0);
                     return;
                 }
-                summary.AppendLine($"[DiffusionMaps] terrain check, seed \"{info.seedString}\", coverage {info.planetCoverage}, {matches.Count} blueprints. " +
+                summary.AppendLine($"[DiffusionMaps] terrain check, seed \"{info.seedString}\", coverage {info.planetCoverage}, " +
+                    (batch ? $"batch of {matches.Count}: {found} blueprints found, {notChecked} from matching builds ({string.Join(", ", MatchingBuilds)}), " +
+                             $"not yet checked and with a matching biome. " : $"{matches.Count} blueprints. ") +
                     "recall = blueprint roof-only cells (unmined mountain) that are mountain here; precision = natural roof here " +
-                    "that the blueprint has a roof on; chance = mountain share of the rectangle here.");
-                summary.AppendLine("blueprint                              biome (blueprint / here)          size       roof-only  recall  precision  chance  walls on deep water");
+                    "that the blueprint has a roof on; chance = mountain share of the rectangle here; open = blueprint cells with " +
+                    "nothing on them that are mountain here; score = recall - open (a match is at least 0.6; judgeable with at " +
+                    "least 30 roof-only cells and 2% mountain); water = 1 - share of water here under the blueprint's buildings and " +
+                    "floors / that share on land (bridges excluded; a veto only: below 0.5 contradicts a match, tools/terrain_score.py).");
+                summary.AppendLine("blueprint                              biome (blueprint / here)          size       roof-only  recall  precision  chance  walls on deep water   open  score        water");
+                string file = Path.Combine(Root, "runs", $"terrain_check_{info.seedString}_{F(info.planetCoverage)}_{DateTime.Now:yyyyMMdd_HHmm}.txt");
+                Directory.CreateDirectory(Path.Combine(Root, "runs"));
+                int done = 0, queued = 0;
                 foreach (BlueprintHeader h in matches)
                 {
                     BlueprintHeader header = h;
-                    LongEventHandler.QueueLongEvent(() => Run("Terrain check " + header.name, () => summary.AppendLine(CheckOne(header))),
-                        $"DiffusionMaps: regenerating map for {header.name}", false, null);
+                    int index = ++queued;
+                    LongEventHandler.QueueLongEvent(() =>
+                    {
+                        Run("Terrain check " + header.name, () => summary.AppendLine(CheckOne(header)));
+                        // written as it goes: a run stopped early (or a crash) keeps its lines
+                        if (++done % 10 == 0)
+                            File.WriteAllText(file, summary.ToString());
+                    }, $"DiffusionMaps: regenerating map {index} of {matches.Count} for {header.name}", false, null);
                 }
                 LongEventHandler.QueueLongEvent(() =>
                 {
-                    Directory.CreateDirectory(Path.Combine(Root, "runs"));
-                    File.WriteAllText(Path.Combine(Root, "runs", "terrain_check.txt"), summary.ToString());
+                    summary.AppendLine("done");
+                    File.WriteAllText(file, summary.ToString());
                     Log.Message(summary.ToString());
+                    onFinished?.Invoke(matches.Count);
                 }, "DiffusionMaps: terrain check summary", false, null);
             }, "DiffusionMaps: terrain check", false, null);
         }
@@ -386,6 +466,8 @@ namespace DiffusionMaps
             var roof = new bool[w * ht];
             var things = new bool[w * ht];
             var wall = new bool[w * ht];
+            // water test (tools/terrain_score.py): nothing but bridges goes on water, so solid cells on water here contradict
+            var solid = new bool[w * ht];
             int maxZ = -1;
             bool complete = BlueprintReader.Read(h.path, null, c =>
             {
@@ -395,6 +477,9 @@ namespace DiffusionMaps
                 roof[i] = c.roof;
                 things[i] = c.things.Count > 0 || c.terrain != null;
                 wall[i] = c.things.Any(t => t.wall || t.door);
+                bool wet = c.terrain != null && (c.terrain.Contains("Bridge") || c.terrain.Contains("Water") || c.terrain == "Marsh");
+                solid[i] = !wet && (c.terrain != null || c.things.Any(t => !WaterOk.IsMatch(t.def ?? "")
+                    && DefDatabase<ThingDef>.GetNamedSilentFail(t.def ?? "")?.category == ThingCategory.Building));
                 maxZ = Math.Max(maxZ, c.z);
             });
             int rows = complete ? ht : maxZ;
@@ -415,7 +500,8 @@ namespace DiffusionMaps
                     for (int x = 0; x < w; x++)
                         gen[z * w + x] = TerrainCode(map, new IntVec3(h.x + x, 0, h.z + z));
 
-                int roofOnly = 0, hit = 0, natRoof = 0, natRoofCovered = 0, mountain = 0, cells = 0, wallsOnWater = 0;
+                int roofOnly = 0, hit = 0, natRoof = 0, natRoofCovered = 0, mountain = 0, cells = 0, wallsOnWater = 0, open = 0, openOnMountain = 0,
+                    water = 0, solidOnWater = 0, solidOnLand = 0;
                 for (int z = 0; z < rows; z++)
                     for (int x = 0; x < w; x++)
                     {
@@ -428,12 +514,20 @@ namespace DiffusionMaps
                             roofOnly++;
                             if (Mountain(g)) hit++;
                         }
+                        else if (!roof[i] && !things[i])
+                        {
+                            open++;
+                            if (Mountain(g)) openOnMountain++;
+                        }
                         if (NaturalRoof(g))
                         {
                             natRoof++;
                             if (roof[i]) natRoofCovered++;
                         }
                         if (wall[i] && g == 'W') wallsOnWater++;
+                        bool onWater = g == 'W' || g == 'w';
+                        if (onWater) water++;
+                        if (solid[i]) { if (onWater) solidOnWater++; else solidOnLand++; }
                     }
 
                 Directory.CreateDirectory(Path.Combine(Root, "data", "terrain"));
@@ -458,13 +552,31 @@ namespace DiffusionMaps
                 File.WriteAllText(Path.Combine(Root, "data", "terrain_check", h.name + ".txt"), side.ToString());
 
                 string Pct(int a, int b) => b == 0 ? "   -" : $"{100f * a / b,4:F0}%";
+                float openShare = open == 0 ? 0f : (float)openOnMountain / open;
+                bool judgeable = roofOnly >= 30 && mountain >= 0.02f * cells;
+                string score = judgeable ? $"{(float)hit / roofOnly - openShare:+0.00;-0.00}{((float)hit / roofOnly - openShare >= 0.6f ? " match" : "")}" : "  -";
+                // water score = 1 - (solid share of water cells) / (solid share of land cells); judgeable when chance would put 10 there
+                float landRate = cells - water == 0 ? 0f : (float)solidOnLand / (cells - water);
+                bool waterJudgeable = water >= 0.02f * cells && landRate * water >= 10f;
+                string waterScore = waterJudgeable ? $"{1f - (float)solidOnWater / water / landRate:+0.00;-0.00}" : "  -";
                 return label + $"{roofOnly,9}  {Pct(hit, roofOnly)}   {Pct(natRoofCovered, natRoof)}     {Pct(mountain, cells)}  {wallsOnWater,5}" +
-                    $"   ({ms} ms{(complete ? "" : $", {rows} of {ht} rows")})";
+                    $"               {Pct(openOnMountain, open)}  {score,-11}  {waterScore,5}   ({ms} ms{(complete ? "" : $", {rows} of {ht} rows")})";
             }
             finally
             {
-                if (map != null)
-                    Current.Game.DeinitAndRemoveMap(map, false);
+                // errors here must not take the blueprint's line with them
+                try
+                {
+                    if (map != null)
+                    {
+                        PrepareDrawerForRemoval(map);
+                        Current.Game.DeinitAndRemoveMap(map, false);
+                    }
+                }
+                catch (Exception e)
+                {
+                    Log.Warning($"[DiffusionMaps] terrain check {h.name}: removing the map failed: {e.Message}");
+                }
                 if (!settlement.Destroyed)
                     settlement.Destroy();
             }

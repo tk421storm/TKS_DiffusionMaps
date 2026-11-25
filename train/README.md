@@ -44,6 +44,8 @@ At sampling time, `logit_bias = -adjust * log(class_weight)` corrects this:
 
 `export_onnx.py --adjust` stores the bias in `model_meta.json` for the in-game sampler.
 
+Why the weights exist, what logits are, and how to judge a long run from `progress.html`: `../docs/TRAINING_NOTES.md`.
+
 ## v1 results (2026-10-27, `configs/train_v1.json`)
 
 - Model: 16.5M parameters, 150 epochs, about 20 s per epoch on the RX 7900 XTX (about 1 hour total including evaluation).

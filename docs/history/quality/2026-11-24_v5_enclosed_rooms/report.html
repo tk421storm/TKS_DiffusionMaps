@@ -1,0 +1,146 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Window quality</title><style>
+body{background:#121417;color:#ddd;font:14px system-ui,sans-serif;margin:16px} h1{font-size:20px}
+h2{font-size:16px;margin-top:28px} .grid{display:flex;flex-wrap:wrap;gap:12px}
+.card{background:#1c1f24;padding:8px;border-radius:6px;font-size:12px;max-width:100%} .card img{display:block;max-width:100%}
+code{color:#9cf} table{border-collapse:collapse;margin:8px 0} td,th{border:1px solid #333;padding:2px 8px;text-align:right}
+</style></head><body><h1>Window quality: installed wealth and rooms, per window</h1>
+<p>224,398 windows of <code>v5_64</code>. <b>Wealth</b> = market value of the installed buildings
+and floors on the window's cells in the loss (items, minified things, ships and fleshmass count nothing), ranked
+within the snapshot's tech level. <b>Room</b> = share of the window's walls, doors, embrasures and wall-mounted cells
+that touch an enclosed space (walled in, roofed or not; one-cell wall gaps closed); ranked over the 224,277 windows with 20+ such cells (the other 121 are
+room bucket 1). Correlation of the two scores: 0.09.</p>
+<table><tr><th>tech</th><th>windows</th><th>median window wealth</th></tr>
+<tr><td>Neolithic</td><td>1,590</td><td>1,574</td></tr><tr><td>Medieval</td><td>7,862</td><td>3,166</td></tr><tr><td>Industrial</td><td>142,599</td><td>6,441</td></tr><tr><td>Spacer</td><td>65,764</td><td>13,920</td></tr><tr><td>Ultra</td><td>6,583</td><td>17,008</td></tr></table>
+<table><tr><th>wealth \ room</th><th>R1</th><th>R2</th><th>R3</th><th>R4</th></tr>
+<tr><th>W4</th><td>7,481</td><td>15,437</td><td>19,425</td><td>13,758</td></tr><tr><th>W3</th><td>12,491</td><td>15,599</td><td>15,069</td><td>12,937</td></tr><tr><th>W2</th><td>17,129</td><td>13,655</td><td>11,907</td><td>13,401</td></tr><tr><th>W1</th><td>18,968</td><td>11,378</td><td>9,669</td><td>15,973</td></tr></table>
+<p>Cards: the window as training sees it (north up, rock brown, out of the loss hatched, edge quarters as bars).
+Tell me a label (like W4-3) if a bucket looks wrong.</p>
+<h2>W4. Top wealth quarter (within tech level), random</h2><div class='grid'>
+<div class='card'><b>W4-1</b> <code>6D331B23</code> Industrial<br>wealth 71,842 (score 0.99, W4); room 1.00 (roofed only 1.00) over 393 structure cells (R4)<img src='img_windows/W4-1.png'></div>
+<div class='card'><b>W4-2</b> <code>34337DB5</code> Spacer<br>wealth 116,557 (score 0.97, W4); room 0.85 (roofed only 0.85) over 538 structure cells (R3)<img src='img_windows/W4-2.png'></div>
+<div class='card'><b>W4-3</b> <code>83A9DB4D</code> Industrial<br>wealth 16,085 (score 0.78, W4); room 0.38 (roofed only 0.38) over 294 structure cells (R1)<img src='img_windows/W4-3.png'></div>
+<div class='card'><b>W4-4</b> <code>D84BE7D7</code> Industrial<br>wealth 50,280 (score 0.97, W4); room 0.83 (roofed only 0.82) over 495 structure cells (R3)<img src='img_windows/W4-4.png'></div>
+<div class='card'><b>W4-5</b> <code>1130AB5F</code> Spacer<br>wealth 35,800 (score 0.78, W4); room 0.66 (roofed only 0.06) over 427 structure cells (R2)<img src='img_windows/W4-5.png'></div>
+<div class='card'><b>W4-6</b> <code>19006BE9</code> Industrial<br>wealth 16,122 (score 0.78, W4); room 0.97 (roofed only 0.97) over 239 structure cells (R4)<img src='img_windows/W4-6.png'></div>
+<div class='card'><b>W4-7</b> <code>9D59B3A1</code> Spacer<br>wealth 118,829 (score 0.97, W4); room 0.88 (roofed only 0.71) over 264 structure cells (R3)<img src='img_windows/W4-7.png'></div>
+<div class='card'><b>W4-8</b> <code>B21281AC</code> Industrial<br>wealth 21,576 (score 0.86, W4); room 0.97 (roofed only 0.97) over 644 structure cells (R4)<img src='img_windows/W4-8.png'></div>
+<div class='card'><b>W4-9</b> <code>212EE97F</code> Medieval whole<br>wealth 6,090 (score 0.77, W4); room 0.96 (roofed only 0.96) over 25 structure cells (R4)<img src='img_windows/W4-9.png'></div>
+<div class='card'><b>W4-10</b> <code>7A75F767</code> Spacer<br>wealth 70,522 (score 0.93, W4); room 0.82 (roofed only 0.82) over 657 structure cells (R3)<img src='img_windows/W4-10.png'></div>
+<div class='card'><b>W4-11</b> <code>C2C4F89B</code> Industrial<br>wealth 29,003 (score 0.91, W4); room 0.80 (roofed only 0.80) over 566 structure cells (R3)<img src='img_windows/W4-11.png'></div>
+<div class='card'><b>W4-12</b> <code>141F01CA</code> Spacer<br>wealth 35,208 (score 0.78, W4); room 0.62 (roofed only 0.62) over 631 structure cells (R2)<img src='img_windows/W4-12.png'></div>
+<div class='card'><b>W4-13</b> <code>A926A0DC</code> Spacer<br>wealth 50,593 (score 0.87, W4); room 0.79 (roofed only 0.79) over 650 structure cells (R3)<img src='img_windows/W4-13.png'></div>
+<div class='card'><b>W4-14</b> <code>4AF0445C</code> Spacer<br>wealth 33,331 (score 0.76, W4); room 0.91 (roofed only 0.80) over 288 structure cells (R3)<img src='img_windows/W4-14.png'></div>
+<div class='card'><b>W4-15</b> <code>0CB7751E</code> Medieval<br>wealth 16,545 (score 0.96, W4); room 0.71 (roofed only 0.62) over 830 structure cells (R2)<img src='img_windows/W4-15.png'></div>
+</div>
+<h2>W1. Lowest wealth quarter, random</h2><div class='grid'>
+<div class='card'><b>W1-1</b> <code>1CC0FCC9</code> Industrial<br>wealth 1,894 (score 0.14, W1); room 1.00 (roofed only 0.88) over 113 structure cells (R4)<img src='img_windows/W1-1.png'></div>
+<div class='card'><b>W1-2</b> <code>8CAD119B</code> Industrial<br>wealth 1,776 (score 0.13, W1); room 0.65 (roofed only 0.65) over 88 structure cells (R2)<img src='img_windows/W1-2.png'></div>
+<div class='card'><b>W1-3</b> <code>88324B96</code> Industrial<br>wealth 860 (score 0.04, W1); room 0.52 (roofed only 0.52) over 42 structure cells (R1)<img src='img_windows/W1-3.png'></div>
+<div class='card'><b>W1-4</b> <code>174F6AC9</code> Industrial<br>wealth 450 (score 0.01, W1); room 0.83 (roofed only 0.00) over 24 structure cells (R3)<img src='img_windows/W1-4.png'></div>
+<div class='card'><b>W1-5</b> <code>4F87E27E</code> Industrial<br>wealth 2,127 (score 0.16, W1); room 0.31 (roofed only 0.31) over 104 structure cells (R1)<img src='img_windows/W1-5.png'></div>
+<div class='card'><b>W1-6</b> <code>1E82B190</code> Industrial<br>wealth 1,304 (score 0.08, W1); room 0.76 (roofed only 0.76) over 38 structure cells (R2)<img src='img_windows/W1-6.png'></div>
+<div class='card'><b>W1-7</b> <code>B3E4B2F2</code> Spacer<br>wealth 3,354 (score 0.16, W1); room 0.85 (roofed only 0.85) over 230 structure cells (R3)<img src='img_windows/W1-7.png'></div>
+<div class='card'><b>W1-8</b> <code>89A9942A</code> Industrial<br>wealth 1,183 (score 0.06, W1); room 0.22 (roofed only 0.22) over 101 structure cells (R1)<img src='img_windows/W1-8.png'></div>
+<div class='card'><b>W1-9</b> <code>13AEB6D0</code> Spacer<br>wealth 2,541 (score 0.12, W1); room 0.80 (roofed only 0.80) over 64 structure cells (R3)<img src='img_windows/W1-9.png'></div>
+<div class='card'><b>W1-10</b> <code>A58B849A</code> Industrial<br>wealth 2,002 (score 0.15, W1); room 0.93 (roofed only 0.93) over 124 structure cells (R4)<img src='img_windows/W1-10.png'></div>
+<div class='card'><b>W1-11</b> <code>B96FE2E2</code> Spacer<br>wealth 1,306 (score 0.04, W1); room 0.85 (roofed only 0.85) over 34 structure cells (R3)<img src='img_windows/W1-11.png'></div>
+<div class='card'><b>W1-12</b> <code>287D95C9</code> Spacer<br>wealth 596 (score 0.01, W1); room 0.35 (roofed only 0.35) over 62 structure cells (R1)<img src='img_windows/W1-12.png'></div>
+<div class='card'><b>W1-13</b> <code>49CB8B8A</code> Spacer<br>wealth 3,864 (score 0.19, W1); room 0.19 (roofed only 0.19) over 95 structure cells (R1)<img src='img_windows/W1-13.png'></div>
+<div class='card'><b>W1-14</b> <code>D0135EA8</code> Industrial<br>wealth 2,635 (score 0.21, W1); room 0.62 (roofed only 0.17) over 116 structure cells (R2)<img src='img_windows/W1-14.png'></div>
+<div class='card'><b>W1-15</b> <code>CEC9B98E</code> Industrial<br>wealth 261 (score 0.00, W1); room 1.00 (roofed only 1.00) over 24 structure cells (R4)<img src='img_windows/W1-15.png'></div>
+</div>
+<h2>R4. Top room quarter, random</h2><div class='grid'>
+<div class='card'><b>R4-1</b> <code>C2EDA597</code> Industrial<br>wealth 4,806 (score 0.40, W2); room 1.00 (roofed only 1.00) over 51 structure cells (R4)<img src='img_windows/R4-1.png'></div>
+<div class='card'><b>R4-2</b> <code>15006A58</code> Industrial<br>wealth 1,319 (score 0.08, W1); room 1.00 (roofed only 0.41) over 39 structure cells (R4)<img src='img_windows/R4-2.png'></div>
+<div class='card'><b>R4-3</b> <code>C0CFEDA9</code> Spacer<br>wealth 5,848 (score 0.28, W2); room 1.00 (roofed only 1.00) over 52 structure cells (R4)<img src='img_windows/R4-3.png'></div>
+<div class='card'><b>R4-4</b> <code>C4C0E4F3</code> Industrial<br>wealth 9,594 (score 0.63, W3); room 0.99 (roofed only 0.99) over 166 structure cells (R4)<img src='img_windows/R4-4.png'></div>
+<div class='card'><b>R4-5</b> <code>84D21305</code> Spacer<br>wealth 97,557 (score 0.96, W4); room 0.93 (roofed only 0.88) over 681 structure cells (R4)<img src='img_windows/R4-5.png'></div>
+<div class='card'><b>R4-6</b> <code>11656F99</code> Industrial<br>wealth 3,395 (score 0.28, W2); room 1.00 (roofed only 1.00) over 125 structure cells (R4)<img src='img_windows/R4-6.png'></div>
+<div class='card'><b>R4-7</b> <code>4ACE8963</code> Ultra<br>wealth 148,692 (score 0.97, W4); room 0.95 (roofed only 0.95) over 513 structure cells (R4)<img src='img_windows/R4-7.png'></div>
+<div class='card'><b>R4-8</b> <code>1021E4A3</code> Industrial<br>wealth 2,449 (score 0.20, W1); room 0.98 (roofed only 0.96) over 50 structure cells (R4)<img src='img_windows/R4-8.png'></div>
+<div class='card'><b>R4-9</b> <code>BA61FA81</code> Spacer<br>wealth 1,254 (score 0.04, W1); room 1.00 (roofed only 0.00) over 28 structure cells (R4)<img src='img_windows/R4-9.png'></div>
+<div class='card'><b>R4-10</b> <code>2C4D53EA</code> Industrial<br>wealth 5,225 (score 0.43, W2); room 1.00 (roofed only 1.00) over 43 structure cells (R4)<img src='img_windows/R4-10.png'></div>
+<div class='card'><b>R4-11</b> <code>61ECB52B</code> Spacer<br>wealth 10,254 (score 0.42, W2); room 1.00 (roofed only 1.00) over 67 structure cells (R4)<img src='img_windows/R4-11.png'></div>
+<div class='card'><b>R4-12</b> <code>8C414705</code> Industrial<br>wealth 27,264 (score 0.90, W4); room 0.95 (roofed only 0.95) over 348 structure cells (R4)<img src='img_windows/R4-12.png'></div>
+<div class='card'><b>R4-13</b> <code>3182B1AF</code> Medieval<br>wealth 2,124 (score 0.35, W2); room 1.00 (roofed only 1.00) over 90 structure cells (R4)<img src='img_windows/R4-13.png'></div>
+<div class='card'><b>R4-14</b> <code>B43B926F</code> Spacer<br>wealth 6,563 (score 0.30, W2); room 0.98 (roofed only 0.98) over 57 structure cells (R4)<img src='img_windows/R4-14.png'></div>
+<div class='card'><b>R4-15</b> <code>28312837</code> Spacer<br>wealth 26,533 (score 0.69, W3); room 0.97 (roofed only 0.97) over 430 structure cells (R4)<img src='img_windows/R4-15.png'></div>
+</div>
+<h2>R1. Lowest room quarter (windows with 20+ structure cells), random</h2><div class='grid'>
+<div class='card'><b>R1-1</b> <code>BBBF2ECE</code> Industrial<br>wealth 6,869 (score 0.52, W3); room 0.39 (roofed only 0.20) over 161 structure cells (R1)<img src='img_windows/R1-1.png'></div>
+<div class='card'><b>R1-2</b> <code>65BEB2A6</code> Industrial<br>wealth 2,555 (score 0.20, W1); room 0.33 (roofed only 0.33) over 54 structure cells (R1)<img src='img_windows/R1-2.png'></div>
+<div class='card'><b>R1-3</b> <code>B7D6C774</code> Industrial<br>wealth 80,221 (score 0.99, W4); room 0.27 (roofed only 0.27) over 205 structure cells (R1)<img src='img_windows/R1-3.png'></div>
+<div class='card'><b>R1-4</b> <code>85F93E4B</code> Spacer<br>wealth 3,082 (score 0.15, W1); room 0.14 (roofed only 0.00) over 206 structure cells (R1)<img src='img_windows/R1-4.png'></div>
+<div class='card'><b>R1-5</b> <code>E01AA1C7</code> Industrial<br>wealth 2,559 (score 0.21, W1); room 0.53 (roofed only 0.53) over 127 structure cells (R1)<img src='img_windows/R1-5.png'></div>
+<div class='card'><b>R1-6</b> <code>3C6E9D15</code> Spacer<br>wealth 6,316 (score 0.29, W2); room 0.18 (roofed only 0.18) over 268 structure cells (R1)<img src='img_windows/R1-6.png'></div>
+<div class='card'><b>R1-7</b> <code>22CB9395</code> Industrial<br>wealth 14,506 (score 0.75, W4); room 0.45 (roofed only 0.45) over 284 structure cells (R1)<img src='img_windows/R1-7.png'></div>
+<div class='card'><b>R1-8</b> <code>BFB0FDA6</code> Industrial<br>wealth 13,295 (score 0.73, W3); room 0.50 (roofed only 0.50) over 331 structure cells (R1)<img src='img_windows/R1-8.png'></div>
+<div class='card'><b>R1-9</b> <code>BB366CD4</code> Spacer<br>wealth 51,915 (score 0.87, W4); room 0.46 (roofed only 0.40) over 370 structure cells (R1)<img src='img_windows/R1-9.png'></div>
+<div class='card'><b>R1-10</b> <code>D20C68EF</code> Industrial<br>wealth 4,824 (score 0.40, W2); room 0.45 (roofed only 0.25) over 190 structure cells (R1)<img src='img_windows/R1-10.png'></div>
+<div class='card'><b>R1-11</b> <code>3EDF0010</code> Medieval<br>wealth 2,461 (score 0.40, W2); room 0.54 (roofed only 0.54) over 109 structure cells (R1)<img src='img_windows/R1-11.png'></div>
+<div class='card'><b>R1-12</b> <code>79D113D6</code> Industrial<br>wealth 15,425 (score 0.77, W4); room 0.41 (roofed only 0.41) over 132 structure cells (R1)<img src='img_windows/R1-12.png'></div>
+<div class='card'><b>R1-13</b> <code>20581179</code> Spacer<br>wealth 5,823 (score 0.27, W2); room 0.13 (roofed only 0.00) over 238 structure cells (R1)<img src='img_windows/R1-13.png'></div>
+<div class='card'><b>R1-14</b> <code>B2FCD7CB</code> Industrial<br>wealth 4,312 (score 0.36, W2); room 0.47 (roofed only 0.47) over 268 structure cells (R1)<img src='img_windows/R1-14.png'></div>
+<div class='card'><b>R1-15</b> <code>EAE764FC</code> Spacer<br>wealth 3,771 (score 0.18, W1); room 0.53 (roofed only 0.53) over 150 structure cells (R1)<img src='img_windows/R1-15.png'></div>
+</div>
+<h2>HH. Top wealth and top room quarter</h2><div class='grid'>
+<div class='card'><b>HH-1</b> <code>1764FCE3</code> Industrial<br>wealth 20,454 (score 0.84, W4); room 0.99 (roofed only 0.99) over 350 structure cells (R4)<img src='img_windows/HH-1.png'></div>
+<div class='card'><b>HH-2</b> <code>C376D24C</code> Industrial<br>wealth 27,465 (score 0.90, W4); room 0.96 (roofed only 0.96) over 320 structure cells (R4)<img src='img_windows/HH-2.png'></div>
+<div class='card'><b>HH-3</b> <code>168AC335</code> Industrial<br>wealth 24,425 (score 0.88, W4); room 0.93 (roofed only 0.93) over 347 structure cells (R4)<img src='img_windows/HH-3.png'></div>
+<div class='card'><b>HH-4</b> <code>D58EA4A3</code> Neolithic<br>wealth 2,981 (score 0.75, W4); room 0.96 (roofed only 0.96) over 49 structure cells (R4)<img src='img_windows/HH-4.png'></div>
+<div class='card'><b>HH-5</b> <code>4BCFB897</code> Spacer<br>wealth 111,568 (score 0.97, W4); room 0.96 (roofed only 0.96) over 422 structure cells (R4)<img src='img_windows/HH-5.png'></div>
+<div class='card'><b>HH-6</b> <code>AC2579D4</code> Industrial<br>wealth 26,415 (score 0.90, W4); room 0.99 (roofed only 0.99) over 344 structure cells (R4)<img src='img_windows/HH-6.png'></div>
+<div class='card'><b>HH-7</b> <code>E7F1C8A8</code> Industrial<br>wealth 66,179 (score 0.98, W4); room 0.94 (roofed only 0.94) over 490 structure cells (R4)<img src='img_windows/HH-7.png'></div>
+<div class='card'><b>HH-8</b> <code>B87CF21B</code> Spacer whole<br>wealth 116,545 (score 0.97, W4); room 0.99 (roofed only 0.99) over 289 structure cells (R4)<img src='img_windows/HH-8.png'></div>
+<div class='card'><b>HH-9</b> <code>953425E4</code> Spacer<br>wealth 97,232 (score 0.96, W4); room 0.96 (roofed only 0.96) over 378 structure cells (R4)<img src='img_windows/HH-9.png'></div>
+<div class='card'><b>HH-10</b> <code>45B24C16</code> Spacer<br>wealth 45,688 (score 0.84, W4); room 0.94 (roofed only 0.94) over 735 structure cells (R4)<img src='img_windows/HH-10.png'></div>
+</div>
+<h2>HL. Top wealth, lowest room quarter</h2><div class='grid'>
+<div class='card'><b>HL-1</b> <code>5FFE1E14</code> Industrial<br>wealth 15,083 (score 0.77, W4); room 0.00 (roofed only 0.00) over 128 structure cells (R1)<img src='img_windows/HL-1.png'></div>
+<div class='card'><b>HL-2</b> <code>8F49A085</code> Industrial<br>wealth 22,645 (score 0.87, W4); room 0.47 (roofed only 0.41) over 291 structure cells (R1)<img src='img_windows/HL-2.png'></div>
+<div class='card'><b>HL-3</b> <code>B43957A3</code> Industrial<br>wealth 21,913 (score 0.86, W4); room 0.01 (roofed only 0.01) over 439 structure cells (R1)<img src='img_windows/HL-3.png'></div>
+<div class='card'><b>HL-4</b> <code>89BD792B</code> Industrial<br>wealth 35,036 (score 0.94, W4); room 0.27 (roofed only 0.27) over 449 structure cells (R1)<img src='img_windows/HL-4.png'></div>
+<div class='card'><b>HL-5</b> <code>6E5A2CE6</code> Spacer<br>wealth 34,795 (score 0.77, W4); room 0.25 (roofed only 0.25) over 89 structure cells (R1)<img src='img_windows/HL-5.png'></div>
+<div class='card'><b>HL-6</b> <code>5BEECE53</code> Spacer<br>wealth 50,123 (score 0.86, W4); room 0.54 (roofed only 0.54) over 511 structure cells (R1)<img src='img_windows/HL-6.png'></div>
+<div class='card'><b>HL-7</b> <code>4B8ACDF7</code> Spacer<br>wealth 673,954 (score 1.00, W4); room 0.50 (roofed only 0.50) over 752 structure cells (R1)<img src='img_windows/HL-7.png'></div>
+<div class='card'><b>HL-8</b> <code>F458B042</code> Spacer<br>wealth 33,107 (score 0.76, W4); room 0.50 (roofed only 0.43) over 350 structure cells (R1)<img src='img_windows/HL-8.png'></div>
+<div class='card'><b>HL-9</b> <code>37A23BAF</code> Industrial<br>wealth 35,975 (score 0.94, W4); room 0.47 (roofed only 0.42) over 729 structure cells (R1)<img src='img_windows/HL-9.png'></div>
+<div class='card'><b>HL-10</b> <code>D7D7C5AA</code> Industrial<br>wealth 28,401 (score 0.91, W4); room 0.52 (roofed only 0.52) over 179 structure cells (R1)<img src='img_windows/HL-10.png'></div>
+</div>
+<h2>LH. Lowest wealth, top room quarter</h2><div class='grid'>
+<div class='card'><b>LH-1</b> <code>E6965B87</code> Industrial<br>wealth 1,799 (score 0.13, W1); room 1.00 (roofed only 1.00) over 46 structure cells (R4)<img src='img_windows/LH-1.png'></div>
+<div class='card'><b>LH-2</b> <code>4852F862</code> Industrial<br>wealth 363 (score 0.00, W1); room 1.00 (roofed only 1.00) over 20 structure cells (R4)<img src='img_windows/LH-2.png'></div>
+<div class='card'><b>LH-3</b> <code>18B7E98C</code> Spacer<br>wealth 2,831 (score 0.13, W1); room 0.95 (roofed only 0.95) over 66 structure cells (R4)<img src='img_windows/LH-3.png'></div>
+<div class='card'><b>LH-4</b> <code>A74AAABF</code> Industrial<br>wealth 2,213 (score 0.17, W1); room 1.00 (roofed only 1.00) over 89 structure cells (R4)<img src='img_windows/LH-4.png'></div>
+<div class='card'><b>LH-5</b> <code>57E14EDB</code> Industrial<br>wealth 900 (score 0.04, W1); room 0.93 (roofed only 0.00) over 27 structure cells (R4)<img src='img_windows/LH-5.png'></div>
+<div class='card'><b>LH-6</b> <code>99C9C929</code> Industrial whole<br>wealth 2,334 (score 0.18, W1); room 0.92 (roofed only 0.92) over 133 structure cells (R4)<img src='img_windows/LH-6.png'></div>
+<div class='card'><b>LH-7</b> <code>8E54E349</code> Spacer<br>wealth 1,465 (score 0.05, W1); room 1.00 (roofed only 1.00) over 123 structure cells (R4)<img src='img_windows/LH-7.png'></div>
+<div class='card'><b>LH-8</b> <code>0D7541CF</code> Industrial<br>wealth 217 (score 0.00, W1); room 1.00 (roofed only 1.00) over 24 structure cells (R4)<img src='img_windows/LH-8.png'></div>
+<div class='card'><b>LH-9</b> <code>64443700</code> Industrial<br>wealth 2,121 (score 0.16, W1); room 1.00 (roofed only 1.00) over 38 structure cells (R4)<img src='img_windows/LH-9.png'></div>
+<div class='card'><b>LH-10</b> <code>D795D425</code> Industrial<br>wealth 2,547 (score 0.20, W1); room 0.93 (roofed only 0.93) over 40 structure cells (R4)<img src='img_windows/LH-10.png'></div>
+</div>
+<h2>LL. Lowest wealth and lowest room quarter</h2><div class='grid'>
+<div class='card'><b>LL-1</b> <code>D8B4618E</code> Ultra<br>wealth 5,387 (score 0.22, W1); room 0.46 (roofed only 0.46) over 93 structure cells (R1)<img src='img_windows/LL-1.png'></div>
+<div class='card'><b>LL-2</b> <code>884B1234</code> Industrial<br>wealth 1,770 (score 0.13, W1); room 0.49 (roofed only 0.49) over 102 structure cells (R1)<img src='img_windows/LL-2.png'></div>
+<div class='card'><b>LL-3</b> <code>248146D4</code> Spacer<br>wealth 4,123 (score 0.20, W1); room 0.21 (roofed only 0.21) over 190 structure cells (R1)<img src='img_windows/LL-3.png'></div>
+<div class='card'><b>LL-4</b> <code>3A692770</code> Industrial<br>wealth 2,624 (score 0.21, W1); room 0.41 (roofed only 0.41) over 108 structure cells (R1)<img src='img_windows/LL-4.png'></div>
+<div class='card'><b>LL-5</b> <code>F8D28204</code> Industrial<br>wealth 2,568 (score 0.21, W1); room 0.47 (roofed only 0.47) over 58 structure cells (R1)<img src='img_windows/LL-5.png'></div>
+<div class='card'><b>LL-6</b> <code>C992B132</code> Spacer<br>wealth 4,175 (score 0.20, W1); room 0.14 (roofed only 0.14) over 112 structure cells (R1)<img src='img_windows/LL-6.png'></div>
+<div class='card'><b>LL-7</b> <code>50578809</code> Industrial<br>wealth 1,989 (score 0.15, W1); room 0.29 (roofed only 0.29) over 82 structure cells (R1)<img src='img_windows/LL-7.png'></div>
+<div class='card'><b>LL-8</b> <code>A1E48F4C</code> Industrial<br>wealth 2,954 (score 0.24, W1); room 0.30 (roofed only 0.00) over 88 structure cells (R1)<img src='img_windows/LL-8.png'></div>
+<div class='card'><b>LL-9</b> <code>498F36E9</code> Spacer<br>wealth 3,198 (score 0.15, W1); room 0.52 (roofed only 0.32) over 209 structure cells (R1)<img src='img_windows/LL-9.png'></div>
+<div class='card'><b>LL-10</b> <code>EBB84D97</code> Spacer<br>wealth 750 (score 0.02, W1); room 0.47 (roofed only 0.47) over 72 structure cells (R1)<img src='img_windows/LL-10.png'></div>
+</div>
+<h2>F. Windows of the user&#x27;s cards Q1-11 (B37DBD16) and Q1-12 (12986D21)</h2><div class='grid'>
+<div class='card'><b>F-1</b> <code>B37DBD16</code> Spacer<br>wealth 9,529 (score 0.40, W2); room 0.28 (roofed only 0.24) over 537 structure cells (R1)<img src='img_windows/F-1.png'></div>
+<div class='card'><b>F-2</b> <code>12986D21</code> Spacer<br>wealth 23,346 (score 0.65, W3); room 0.90 (roofed only 0.90) over 267 structure cells (R3)<img src='img_windows/F-2.png'></div>
+<div class='card'><b>F-3</b> <code>B37DBD16</code> Spacer<br>wealth 3,439 (score 0.16, W1); room 0.57 (roofed only 0.57) over 202 structure cells (R2)<img src='img_windows/F-3.png'></div>
+<div class='card'><b>F-4</b> <code>12986D21</code> Spacer<br>wealth 13,847 (score 0.50, W2); room 0.99 (roofed only 0.92) over 239 structure cells (R4)<img src='img_windows/F-4.png'></div>
+<div class='card'><b>F-5</b> <code>B37DBD16</code> Spacer<br>wealth 6,767 (score 0.31, W2); room 0.44 (roofed only 0.44) over 403 structure cells (R1)<img src='img_windows/F-5.png'></div>
+<div class='card'><b>F-6</b> <code>B37DBD16</code> Spacer<br>wealth 6,225 (score 0.29, W2); room 0.55 (roofed only 0.47) over 334 structure cells (R1)<img src='img_windows/F-6.png'></div>
+<div class='card'><b>F-7</b> <code>B37DBD16</code> Spacer<br>wealth 12,211 (score 0.46, W2); room 0.52 (roofed only 0.42) over 595 structure cells (R1)<img src='img_windows/F-7.png'></div>
+<div class='card'><b>F-8</b> <code>B37DBD16</code> Spacer<br>wealth 2,947 (score 0.14, W1); room 0.08 (roofed only 0.02) over 268 structure cells (R1)<img src='img_windows/F-8.png'></div>
+<div class='card'><b>F-9</b> <code>B37DBD16</code> Spacer<br>wealth 10,064 (score 0.41, W2); room 0.45 (roofed only 0.34) over 587 structure cells (R1)<img src='img_windows/F-9.png'></div>
+<div class='card'><b>F-10</b> <code>B37DBD16</code> Spacer<br>wealth 10,273 (score 0.42, W2); room 0.42 (roofed only 0.30) over 666 structure cells (R1)<img src='img_windows/F-10.png'></div>
+</div>
+</body></html>

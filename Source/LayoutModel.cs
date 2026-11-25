@@ -25,10 +25,29 @@ namespace DiffusionMaps
         [DataMember(Name = "density_buckets")] public int densityBuckets;
         /// <summary>Structure-share bucket edges, K - 1 values.</summary>
         [DataMember(Name = "density_edges")] public float[] densityEdges;
+        /// <summary>v4: the model takes a "whole base" flag (0 slice of a base, 1 whole base, 2 unknown).</summary>
+        [DataMember(Name = "whole_input")] public bool wholeInput;
         [DataMember(Name = "logit_bias")] public float[] logitBias;
         [DataMember(Name = "adjust")] public float adjust;
         [DataMember(Name = "sampler")] public SamplerMeta sampler;
         [DataMember(Name = "epoch")] public int epoch;
+        /// <summary>v5: "furniture" for the furniture model (FurnitureModel); missing for layout models.</summary>
+        [DataMember(Name = "task")] public string task;
+        /// <summary>Furniture model: class names, room types (the density input), and per token its kind and class.</summary>
+        [DataMember(Name = "classes")] public string[] classes;
+        [DataMember(Name = "room_types")] public string[] roomTypes;
+        [DataMember(Name = "tokens")] public TokenMeta[] tokens;
+
+        [DataContract]
+        public class TokenMeta
+        {
+            [DataMember(Name = "id")] public int id;
+            /// <summary>"empty", "anchor" (a piece's position cell, with rot) or "covered" (its other cells).</summary>
+            [DataMember(Name = "kind")] public string kind;
+            [DataMember(Name = "class")] public string cls;
+            /// <summary>Anchors: RimWorld Rot4 (0 north, 1 east, 2 south, 3 west).</summary>
+            [DataMember(Name = "rot")] public int rot;
+        }
 
         [DataContract]
         public class SamplerMeta
@@ -57,7 +76,8 @@ namespace DiffusionMaps
     /// A port of the MaskGIT sampler in train/diffusion.py; deterministic mode matches export_onnx.ort_sample.
     /// No game dependencies, so it can be shared with a 1.7 build and test tools.
     /// Grids are flat arrays of window * window cells, row-major, row 0 = south.
-    /// v2b models also take a condition grid (0 free, 1 rock, 2 unbuildable) and a density bucket.
+    /// v2b models also take a condition grid (0 free, 1 rock, 2 unbuildable) and a density bucket; v4 models a "whole
+    /// base" flag, always 1 here (the game wants a whole base in the window, not a slice of a bigger one).
     /// </summary>
     public class LayoutModel : IDisposable
     {
@@ -84,12 +104,16 @@ namespace DiffusionMaps
         /// <summary>The density input for "unknown".</summary>
         public int DensityUnknown => meta.densityBuckets;
 
+        /// <summary>The model takes the whole-base flag.</summary>
+        public bool HasWhole => meta.wholeInput;
+
         public static string RuntimeVersion => OrtEnv.Instance().GetVersionString();
 
         /// <summary>One forward pass: logits laid out [class, row, column].</summary>
         /// <param name="cond">condition grid, required when HasCondition</param>
         /// <param name="density">density bucket, used when HasDensity</param>
-        public float[] Logits(long[] tokens, float maskedRatio, long[] cond = null, long density = 0)
+        /// <param name="whole">whole-base flag, used when HasWhole: 1 whole base, 0 slice, 2 unknown</param>
+        public float[] Logits(long[] tokens, float maskedRatio, long[] cond = null, long density = 0, long whole = 1)
         {
             int n = Size;
             var values = new List<OrtValue>();
@@ -109,6 +133,8 @@ namespace DiffusionMaps
                     inputs["cond"] = Add(OrtValue.CreateTensorValueFromMemory(cond ?? new long[n * n], new long[] { 1, n, n }));
                 if (HasDensity)
                     inputs["density"] = Add(OrtValue.CreateTensorValueFromMemory(new[] { density }, new long[] { 1 }));
+                if (HasWhole)
+                    inputs["whole"] = Add(OrtValue.CreateTensorValueFromMemory(new[] { whole }, new long[] { 1 }));
                 using (var runOptions = new RunOptions())
                 using (var results = session.Run(runOptions, inputs, outputNames))
                     return results[0].GetTensorDataAsSpan<float>().ToArray();

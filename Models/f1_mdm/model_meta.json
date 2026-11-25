@@ -1,0 +1,2371 @@
+{
+ "window": 32,
+ "num_classes": 256,
+ "mask_token": 256,
+ "categories": {
+  "0": "empty",
+  "1": "bed_hospital@N",
+  "2": "bed_hospital@E",
+  "3": "bed_hospital@S",
+  "4": "bed_hospital@W",
+  "5": "bed_hospital+",
+  "6": "crib@N",
+  "7": "crib@E",
+  "8": "crib@S",
+  "9": "crib@W",
+  "10": "animal_bed@N",
+  "11": "animal_bed@E",
+  "12": "animal_bed@S",
+  "13": "animal_bed@W",
+  "14": "animal_bed+",
+  "15": "deathrest@N",
+  "16": "deathrest@E",
+  "17": "deathrest@S",
+  "18": "deathrest@W",
+  "19": "deathrest+",
+  "20": "bed_double@N",
+  "21": "bed_double@E",
+  "22": "bed_double@S",
+  "23": "bed_double@W",
+  "24": "bed_double+",
+  "25": "bed_single@N",
+  "26": "bed_single@E",
+  "27": "bed_single@S",
+  "28": "bed_single@W",
+  "29": "bed_single+",
+  "30": "casket@N",
+  "31": "casket@E",
+  "32": "casket@S",
+  "33": "casket@W",
+  "34": "casket+",
+  "35": "urn@N",
+  "36": "urn@E",
+  "37": "urn@S",
+  "38": "urn@W",
+  "39": "urn+",
+  "40": "art@N",
+  "41": "art@E",
+  "42": "art@S",
+  "43": "art@W",
+  "44": "art+",
+  "45": "pew@N",
+  "46": "pew@E",
+  "47": "pew@S",
+  "48": "pew@W",
+  "49": "pew+",
+  "50": "toilet@N",
+  "51": "toilet@E",
+  "52": "toilet@S",
+  "53": "toilet@W",
+  "54": "stall@N",
+  "55": "stall@E",
+  "56": "stall@S",
+  "57": "stall@W",
+  "58": "shower@N",
+  "59": "shower@E",
+  "60": "shower@S",
+  "61": "shower@W",
+  "62": "bath@N",
+  "63": "bath@E",
+  "64": "bath@S",
+  "65": "bath@W",
+  "66": "bath+",
+  "67": "chair@N",
+  "68": "chair@E",
+  "69": "chair@S",
+  "70": "chair@W",
+  "71": "chair+",
+  "72": "sink@N",
+  "73": "sink@E",
+  "74": "sink@S",
+  "75": "sink@W",
+  "76": "sink+",
+  "77": "couch@N",
+  "78": "couch@E",
+  "79": "couch@S",
+  "80": "couch@W",
+  "81": "couch+",
+  "82": "end_table@N",
+  "83": "end_table@E",
+  "84": "end_table@S",
+  "85": "end_table@W",
+  "86": "end_table+",
+  "87": "dresser@N",
+  "88": "dresser@E",
+  "89": "dresser@S",
+  "90": "dresser@W",
+  "91": "dresser+",
+  "92": "bookcase@N",
+  "93": "bookcase@E",
+  "94": "bookcase@S",
+  "95": "bookcase@W",
+  "96": "bookcase+",
+  "97": "desk@N",
+  "98": "desk@E",
+  "99": "desk@S",
+  "100": "desk@W",
+  "101": "desk+",
+  "102": "table@N",
+  "103": "table@E",
+  "104": "table@S",
+  "105": "table@W",
+  "106": "table+",
+  "107": "light@N",
+  "108": "light@E",
+  "109": "light@S",
+  "110": "light@W",
+  "111": "light+",
+  "112": "plant_pot@N",
+  "113": "plant_pot@E",
+  "114": "plant_pot@S",
+  "115": "plant_pot@W",
+  "116": "plant_pot+",
+  "117": "hydroponics@N",
+  "118": "hydroponics@E",
+  "119": "hydroponics@S",
+  "120": "hydroponics@W",
+  "121": "hydroponics+",
+  "122": "storage@N",
+  "123": "storage@E",
+  "124": "storage@S",
+  "125": "storage@W",
+  "126": "storage+",
+  "127": "stove@N",
+  "128": "stove@E",
+  "129": "stove@S",
+  "130": "stove@W",
+  "131": "stove+",
+  "132": "butcher@N",
+  "133": "butcher@E",
+  "134": "butcher@S",
+  "135": "butcher@W",
+  "136": "butcher+",
+  "137": "barrel@N",
+  "138": "barrel@E",
+  "139": "barrel@S",
+  "140": "barrel@W",
+  "141": "barrel+",
+  "142": "fridge@N",
+  "143": "fridge@E",
+  "144": "fridge@S",
+  "145": "fridge@W",
+  "146": "fridge+",
+  "147": "hopper@N",
+  "148": "hopper@E",
+  "149": "hopper@S",
+  "150": "hopper@W",
+  "151": "hopper+",
+  "152": "research_bench@N",
+  "153": "research_bench@E",
+  "154": "research_bench@S",
+  "155": "research_bench@W",
+  "156": "research_bench+",
+  "157": "research_facility@N",
+  "158": "research_facility@E",
+  "159": "research_facility@S",
+  "160": "research_facility@W",
+  "161": "research_facility+",
+  "162": "medical_facility@N",
+  "163": "medical_facility@E",
+  "164": "medical_facility@S",
+  "165": "medical_facility@W",
+  "166": "medical_facility+",
+  "167": "machine@N",
+  "168": "machine@E",
+  "169": "machine@S",
+  "170": "machine@W",
+  "171": "machine+",
+  "172": "console@N",
+  "173": "console@E",
+  "174": "console@S",
+  "175": "console@W",
+  "176": "console+",
+  "177": "tool_cabinet@N",
+  "178": "tool_cabinet@E",
+  "179": "tool_cabinet@S",
+  "180": "tool_cabinet@W",
+  "181": "tool_cabinet+",
+  "182": "craft_spot@N",
+  "183": "craft_spot@E",
+  "184": "craft_spot@S",
+  "185": "craft_spot@W",
+  "186": "workbench_large@N",
+  "187": "workbench_large@E",
+  "188": "workbench_large@S",
+  "189": "workbench_large@W",
+  "190": "workbench_large+",
+  "191": "workbench@N",
+  "192": "workbench@E",
+  "193": "workbench@S",
+  "194": "workbench@W",
+  "195": "workbench+",
+  "196": "game_small@N",
+  "197": "game_small@E",
+  "198": "game_small@S",
+  "199": "game_small@W",
+  "200": "game_small+",
+  "201": "game_table@N",
+  "202": "game_table@E",
+  "203": "game_table@S",
+  "204": "game_table@W",
+  "205": "game_table+",
+  "206": "screen@N",
+  "207": "screen@E",
+  "208": "screen@S",
+  "209": "screen@W",
+  "210": "screen+",
+  "211": "instrument@N",
+  "212": "instrument@E",
+  "213": "instrument@S",
+  "214": "instrument@W",
+  "215": "instrument+",
+  "216": "ritual@N",
+  "217": "ritual@E",
+  "218": "ritual@S",
+  "219": "ritual@W",
+  "220": "ritual+",
+  "221": "climate@N",
+  "222": "climate@E",
+  "223": "climate@S",
+  "224": "climate@W",
+  "225": "climate+",
+  "226": "battery@N",
+  "227": "battery@E",
+  "228": "battery@S",
+  "229": "battery@W",
+  "230": "battery+",
+  "231": "generator@N",
+  "232": "generator@E",
+  "233": "generator@S",
+  "234": "generator@W",
+  "235": "generator+",
+  "236": "tank@N",
+  "237": "tank@E",
+  "238": "tank@S",
+  "239": "tank@W",
+  "240": "tank+",
+  "241": "animal_feed@N",
+  "242": "animal_feed@E",
+  "243": "animal_feed@S",
+  "244": "animal_feed@W",
+  "245": "animal_feed+",
+  "246": "table_large@N",
+  "247": "table_large@E",
+  "248": "table_large@S",
+  "249": "table_large@W",
+  "250": "table_large+",
+  "251": "research_bench_large@N",
+  "252": "research_bench_large@E",
+  "253": "research_bench_large@S",
+  "254": "research_bench_large@W",
+  "255": "research_bench_large+"
+ },
+ "chars": {
+  "0": ".",
+  "1": "A",
+  "2": "A",
+  "3": "A",
+  "4": "A",
+  "5": "+",
+  "6": "B",
+  "7": "B",
+  "8": "B",
+  "9": "B",
+  "10": "C",
+  "11": "C",
+  "12": "C",
+  "13": "C",
+  "14": "+",
+  "15": "D",
+  "16": "D",
+  "17": "D",
+  "18": "D",
+  "19": "+",
+  "20": "E",
+  "21": "E",
+  "22": "E",
+  "23": "E",
+  "24": "+",
+  "25": "F",
+  "26": "F",
+  "27": "F",
+  "28": "F",
+  "29": "+",
+  "30": "G",
+  "31": "G",
+  "32": "G",
+  "33": "G",
+  "34": "+",
+  "35": "H",
+  "36": "H",
+  "37": "H",
+  "38": "H",
+  "39": "+",
+  "40": "I",
+  "41": "I",
+  "42": "I",
+  "43": "I",
+  "44": "+",
+  "45": "J",
+  "46": "J",
+  "47": "J",
+  "48": "J",
+  "49": "+",
+  "50": "K",
+  "51": "K",
+  "52": "K",
+  "53": "K",
+  "54": "L",
+  "55": "L",
+  "56": "L",
+  "57": "L",
+  "58": "M",
+  "59": "M",
+  "60": "M",
+  "61": "M",
+  "62": "N",
+  "63": "N",
+  "64": "N",
+  "65": "N",
+  "66": "+",
+  "67": "O",
+  "68": "O",
+  "69": "O",
+  "70": "O",
+  "71": "+",
+  "72": "P",
+  "73": "P",
+  "74": "P",
+  "75": "P",
+  "76": "+",
+  "77": "Q",
+  "78": "Q",
+  "79": "Q",
+  "80": "Q",
+  "81": "+",
+  "82": "R",
+  "83": "R",
+  "84": "R",
+  "85": "R",
+  "86": "+",
+  "87": "S",
+  "88": "S",
+  "89": "S",
+  "90": "S",
+  "91": "+",
+  "92": "T",
+  "93": "T",
+  "94": "T",
+  "95": "T",
+  "96": "+",
+  "97": "U",
+  "98": "U",
+  "99": "U",
+  "100": "U",
+  "101": "+",
+  "102": "V",
+  "103": "V",
+  "104": "V",
+  "105": "V",
+  "106": "+",
+  "107": "W",
+  "108": "W",
+  "109": "W",
+  "110": "W",
+  "111": "+",
+  "112": "X",
+  "113": "X",
+  "114": "X",
+  "115": "X",
+  "116": "+",
+  "117": "Y",
+  "118": "Y",
+  "119": "Y",
+  "120": "Y",
+  "121": "+",
+  "122": "Z",
+  "123": "Z",
+  "124": "Z",
+  "125": "Z",
+  "126": "+",
+  "127": "a",
+  "128": "a",
+  "129": "a",
+  "130": "a",
+  "131": "+",
+  "132": "b",
+  "133": "b",
+  "134": "b",
+  "135": "b",
+  "136": "+",
+  "137": "c",
+  "138": "c",
+  "139": "c",
+  "140": "c",
+  "141": "+",
+  "142": "d",
+  "143": "d",
+  "144": "d",
+  "145": "d",
+  "146": "+",
+  "147": "e",
+  "148": "e",
+  "149": "e",
+  "150": "e",
+  "151": "+",
+  "152": "f",
+  "153": "f",
+  "154": "f",
+  "155": "f",
+  "156": "+",
+  "157": "g",
+  "158": "g",
+  "159": "g",
+  "160": "g",
+  "161": "+",
+  "162": "h",
+  "163": "h",
+  "164": "h",
+  "165": "h",
+  "166": "+",
+  "167": "i",
+  "168": "i",
+  "169": "i",
+  "170": "i",
+  "171": "+",
+  "172": "j",
+  "173": "j",
+  "174": "j",
+  "175": "j",
+  "176": "+",
+  "177": "k",
+  "178": "k",
+  "179": "k",
+  "180": "k",
+  "181": "+",
+  "182": "l",
+  "183": "l",
+  "184": "l",
+  "185": "l",
+  "186": "m",
+  "187": "m",
+  "188": "m",
+  "189": "m",
+  "190": "+",
+  "191": "n",
+  "192": "n",
+  "193": "n",
+  "194": "n",
+  "195": "+",
+  "196": "o",
+  "197": "o",
+  "198": "o",
+  "199": "o",
+  "200": "+",
+  "201": "p",
+  "202": "p",
+  "203": "p",
+  "204": "p",
+  "205": "+",
+  "206": "q",
+  "207": "q",
+  "208": "q",
+  "209": "q",
+  "210": "+",
+  "211": "r",
+  "212": "r",
+  "213": "r",
+  "214": "r",
+  "215": "+",
+  "216": "s",
+  "217": "s",
+  "218": "s",
+  "219": "s",
+  "220": "+",
+  "221": "t",
+  "222": "t",
+  "223": "t",
+  "224": "t",
+  "225": "+",
+  "226": "u",
+  "227": "u",
+  "228": "u",
+  "229": "u",
+  "230": "+",
+  "231": "v",
+  "232": "v",
+  "233": "v",
+  "234": "v",
+  "235": "+",
+  "236": "w",
+  "237": "w",
+  "238": "w",
+  "239": "w",
+  "240": "+",
+  "241": "x",
+  "242": "x",
+  "243": "x",
+  "244": "x",
+  "245": "+",
+  "246": "y",
+  "247": "y",
+  "248": "y",
+  "249": "y",
+  "250": "+",
+  "251": "z",
+  "252": "z",
+  "253": "z",
+  "254": "z",
+  "255": "+"
+ },
+ "cond_classes": 4,
+ "density_buckets": 19,
+ "density_edges": [],
+ "whole_input": false,
+ "inputs": {
+  "tokens": "int64 [batch, H, W] (row 0 = south)",
+  "ratio": "float32 [batch] masked fraction",
+  "cond": "int64 [batch, H, W] 0 a cell of the room, 1 wall or rock, 2 door, 3 anything else",
+  "density": "int64 [batch] room type 0..18 (room_types), 19 = unknown"
+ },
+ "output": "logits float32 [batch, C, H, W]",
+ "logit_bias": [
+  0.32359543442726135,
+  -0.590327799320221,
+  -0.590327799320221,
+  -0.590327799320221,
+  -0.590327799320221,
+  -0.4170718193054199,
+  -0.7672184705734253,
+  -0.7672184705734253,
+  -0.7672184705734253,
+  -0.7672184705734253,
+  -0.5092964768409729,
+  -0.5092964768409729,
+  -0.5092964768409729,
+  -0.5092964768409729,
+  -0.9605143666267395,
+  -0.8950299024581909,
+  -0.8950299024581909,
+  -0.8950299024581909,
+  -0.8950299024581909,
+  -0.7240781784057617,
+  -0.5247030854225159,
+  -0.5247030854225159,
+  -0.5247030854225159,
+  -0.5247030854225159,
+  -0.21418502926826477,
+  -0.3625156581401825,
+  -0.3625156581401825,
+  -0.3625156581401825,
+  -0.3625156581401825,
+  -0.18139232695102692,
+  -0.6282944083213806,
+  -0.6282944083213806,
+  -0.6282944083213806,
+  -0.6282944083213806,
+  -0.45445647835731506,
+  -0.7411296367645264,
+  -0.7411296367645264,
+  -0.7411296367645264,
+  -0.7411296367645264,
+  -1.0419702529907227,
+  -0.5155578851699829,
+  -0.5155578851699829,
+  -0.5155578851699829,
+  -0.5155578851699829,
+  -0.4034656584262848,
+  -0.7437087297439575,
+  -0.7437087297439575,
+  -0.7437087297439575,
+  -0.7437087297439575,
+  -0.4838895797729492,
+  -0.6432768702507019,
+  -0.6432768702507019,
+  -0.6432768702507019,
+  -0.6432768702507019,
+  -0.6817013621330261,
+  -0.6817013621330261,
+  -0.6817013621330261,
+  -0.6817013621330261,
+  -0.7025191187858582,
+  -0.7025191187858582,
+  -0.7025191187858582,
+  -0.7025191187858582,
+  -0.7666274905204773,
+  -0.7666274905204773,
+  -0.7666274905204773,
+  -0.7666274905204773,
+  -0.5769954323768616,
+  -0.30923566222190857,
+  -0.30923566222190857,
+  -0.30923566222190857,
+  -0.30923566222190857,
+  -0.5152512788772583,
+  -0.6447453498840332,
+  -0.6447453498840332,
+  -0.6447453498840332,
+  -0.6447453498840332,
+  -0.6268499493598938,
+  -0.730586588382721,
+  -0.730586588382721,
+  -0.730586588382721,
+  -0.730586588382721,
+  -0.5879155397415161,
+  -0.444943368434906,
+  -0.444943368434906,
+  -0.444943368434906,
+  -0.444943368434906,
+  -0.9615781903266907,
+  -0.4553247392177582,
+  -0.4553247392177582,
+  -0.4553247392177582,
+  -0.4553247392177582,
+  -0.2868598699569702,
+  -0.6869028806686401,
+  -0.6869028806686401,
+  -0.6869028806686401,
+  -0.6869028806686401,
+  -0.5472854971885681,
+  -0.7278085947036743,
+  -0.7278085947036743,
+  -0.7278085947036743,
+  -0.7278085947036743,
+  -0.5577952265739441,
+  -0.5714898705482483,
+  -0.5714898705482483,
+  -0.5714898705482483,
+  -0.5714898705482483,
+  -0.447828471660614,
+  -0.3189272880554199,
+  -0.3189272880554199,
+  -0.3189272880554199,
+  -0.3189272880554199,
+  -0.49854668974876404,
+  -0.5840739607810974,
+  -0.5840739607810974,
+  -0.5840739607810974,
+  -0.5840739607810974,
+  -0.5646111369132996,
+  -0.4797399342060089,
+  -0.4797399342060089,
+  -0.4797399342060089,
+  -0.4797399342060089,
+  -0.2360401749610901,
+  -0.2902422547340393,
+  -0.2902422547340393,
+  -0.2902422547340393,
+  -0.2902422547340393,
+  -0.1272124946117401,
+  -0.6379150748252869,
+  -0.6379150748252869,
+  -0.6379150748252869,
+  -0.6379150748252869,
+  -0.41398191452026367,
+  -0.7053498029708862,
+  -0.7053498029708862,
+  -0.7053498029708862,
+  -0.7053498029708862,
+  -0.4561452865600586,
+  -0.668421745300293,
+  -0.668421745300293,
+  -0.668421745300293,
+  -0.668421745300293,
+  -0.7406725883483887,
+  -0.6631410121917725,
+  -0.6631410121917725,
+  -0.6631410121917725,
+  -0.6631410121917725,
+  -0.5075282454490662,
+  -0.7334815859794617,
+  -0.7334815859794617,
+  -0.7334815859794617,
+  -0.7334815859794617,
+  -0.679409921169281,
+  -0.7376750707626343,
+  -0.7376750707626343,
+  -0.7376750707626343,
+  -0.7376750707626343,
+  -0.37692415714263916,
+  -0.6441221237182617,
+  -0.6441221237182617,
+  -0.6441221237182617,
+  -0.6441221237182617,
+  -0.4764653742313385,
+  -0.6202679872512817,
+  -0.6202679872512817,
+  -0.6202679872512817,
+  -0.6202679872512817,
+  -0.6055862307548523,
+  -0.4912481904029846,
+  -0.4912481904029846,
+  -0.4912481904029846,
+  -0.4912481904029846,
+  -0.20912092924118042,
+  -0.6821147799491882,
+  -0.6821147799491882,
+  -0.6821147799491882,
+  -0.6821147799491882,
+  -0.36360108852386475,
+  -0.6755372285842896,
+  -0.6755372285842896,
+  -0.6755372285842896,
+  -0.6755372285842896,
+  -0.5064799785614014,
+  -0.9130955934524536,
+  -0.9130955934524536,
+  -0.9130955934524536,
+  -0.9130955934524536,
+  -0.7000226974487305,
+  -0.7000226974487305,
+  -0.7000226974487305,
+  -0.7000226974487305,
+  -0.31500545144081116,
+  -0.49525660276412964,
+  -0.49525660276412964,
+  -0.49525660276412964,
+  -0.49525660276412964,
+  -0.2371213287115097,
+  -0.6050147414207458,
+  -0.6050147414207458,
+  -0.6050147414207458,
+  -0.6050147414207458,
+  -0.8823627829551697,
+  -0.7281073331832886,
+  -0.7281073331832886,
+  -0.7281073331832886,
+  -0.7281073331832886,
+  -0.3571193218231201,
+  -0.7181297540664673,
+  -0.7181297540664673,
+  -0.7181297540664673,
+  -0.7181297540664673,
+  -0.6049068570137024,
+  -0.7962519526481628,
+  -0.7962519526481628,
+  -0.7962519526481628,
+  -0.7962519526481628,
+  -0.5635559558868408,
+  -0.5958181023597717,
+  -0.5958181023597717,
+  -0.5958181023597717,
+  -0.5958181023597717,
+  -0.3988055884838104,
+  -0.4393736720085144,
+  -0.4393736720085144,
+  -0.4393736720085144,
+  -0.4393736720085144,
+  -0.5632797479629517,
+  -0.504645586013794,
+  -0.504645586013794,
+  -0.504645586013794,
+  -0.504645586013794,
+  -0.2947859764099121,
+  -0.7234306335449219,
+  -0.7234306335449219,
+  -0.7234306335449219,
+  -0.7234306335449219,
+  -0.3856891095638275,
+  -0.6033726930618286,
+  -0.6033726930618286,
+  -0.6033726930618286,
+  -0.6033726930618286,
+  -0.3150917887687683,
+  -1.015405535697937,
+  -1.015405535697937,
+  -1.015405535697937,
+  -1.015405535697937,
+  -0.8452386856079102,
+  -0.7054874300956726,
+  -0.7054874300956726,
+  -0.7054874300956726,
+  -0.7054874300956726,
+  -0.3316490650177002,
+  -0.7086427211761475,
+  -0.7086427211761475,
+  -0.7086427211761475,
+  -0.7086427211761475,
+  -0.2634184658527374
+ ],
+ "adjust": 0.5,
+ "sampler": {
+  "steps": 16,
+  "schedule": "keep cos(pi/2*(k+1)/steps) of the free cells masked",
+  "temperature": 1.0,
+  "conf_noise": 4.5
+ },
+ "checkpoint": "ckpt_install.pt",
+ "epoch": 20,
+ "val_loss": 1.4036884307861328,
+ "task": "furniture",
+ "classes": [
+  "bed_hospital",
+  "crib",
+  "animal_bed",
+  "deathrest",
+  "bed_double",
+  "bed_single",
+  "casket",
+  "urn",
+  "art",
+  "pew",
+  "toilet",
+  "stall",
+  "shower",
+  "bath",
+  "chair",
+  "sink",
+  "couch",
+  "end_table",
+  "dresser",
+  "bookcase",
+  "desk",
+  "table",
+  "light",
+  "plant_pot",
+  "hydroponics",
+  "storage",
+  "stove",
+  "butcher",
+  "barrel",
+  "fridge",
+  "hopper",
+  "research_bench",
+  "research_facility",
+  "medical_facility",
+  "machine",
+  "console",
+  "tool_cabinet",
+  "craft_spot",
+  "workbench_large",
+  "workbench",
+  "game_small",
+  "game_table",
+  "screen",
+  "instrument",
+  "ritual",
+  "climate",
+  "battery",
+  "generator",
+  "tank",
+  "animal_feed",
+  "table_large",
+  "research_bench_large"
+ ],
+ "room_types": [
+  "bedroom",
+  "barracks",
+  "dining",
+  "rec",
+  "kitchen",
+  "workshop",
+  "lab",
+  "storage",
+  "freezer",
+  "bathroom",
+  "utility",
+  "hospital",
+  "crypt",
+  "temple",
+  "nursery",
+  "barn",
+  "room_untyped",
+  "room_empty",
+  "hallway"
+ ],
+ "cond_names": [
+  "room",
+  "wall",
+  "door",
+  "other"
+ ],
+ "tokens": [
+  {
+   "id": 0,
+   "kind": "empty"
+  },
+  {
+   "id": 1,
+   "kind": "anchor",
+   "class": "bed_hospital",
+   "rot": 0
+  },
+  {
+   "id": 2,
+   "kind": "anchor",
+   "class": "bed_hospital",
+   "rot": 1
+  },
+  {
+   "id": 3,
+   "kind": "anchor",
+   "class": "bed_hospital",
+   "rot": 2
+  },
+  {
+   "id": 4,
+   "kind": "anchor",
+   "class": "bed_hospital",
+   "rot": 3
+  },
+  {
+   "id": 5,
+   "kind": "covered",
+   "class": "bed_hospital"
+  },
+  {
+   "id": 6,
+   "kind": "anchor",
+   "class": "crib",
+   "rot": 0
+  },
+  {
+   "id": 7,
+   "kind": "anchor",
+   "class": "crib",
+   "rot": 1
+  },
+  {
+   "id": 8,
+   "kind": "anchor",
+   "class": "crib",
+   "rot": 2
+  },
+  {
+   "id": 9,
+   "kind": "anchor",
+   "class": "crib",
+   "rot": 3
+  },
+  {
+   "id": 10,
+   "kind": "anchor",
+   "class": "animal_bed",
+   "rot": 0
+  },
+  {
+   "id": 11,
+   "kind": "anchor",
+   "class": "animal_bed",
+   "rot": 1
+  },
+  {
+   "id": 12,
+   "kind": "anchor",
+   "class": "animal_bed",
+   "rot": 2
+  },
+  {
+   "id": 13,
+   "kind": "anchor",
+   "class": "animal_bed",
+   "rot": 3
+  },
+  {
+   "id": 14,
+   "kind": "covered",
+   "class": "animal_bed"
+  },
+  {
+   "id": 15,
+   "kind": "anchor",
+   "class": "deathrest",
+   "rot": 0
+  },
+  {
+   "id": 16,
+   "kind": "anchor",
+   "class": "deathrest",
+   "rot": 1
+  },
+  {
+   "id": 17,
+   "kind": "anchor",
+   "class": "deathrest",
+   "rot": 2
+  },
+  {
+   "id": 18,
+   "kind": "anchor",
+   "class": "deathrest",
+   "rot": 3
+  },
+  {
+   "id": 19,
+   "kind": "covered",
+   "class": "deathrest"
+  },
+  {
+   "id": 20,
+   "kind": "anchor",
+   "class": "bed_double",
+   "rot": 0
+  },
+  {
+   "id": 21,
+   "kind": "anchor",
+   "class": "bed_double",
+   "rot": 1
+  },
+  {
+   "id": 22,
+   "kind": "anchor",
+   "class": "bed_double",
+   "rot": 2
+  },
+  {
+   "id": 23,
+   "kind": "anchor",
+   "class": "bed_double",
+   "rot": 3
+  },
+  {
+   "id": 24,
+   "kind": "covered",
+   "class": "bed_double"
+  },
+  {
+   "id": 25,
+   "kind": "anchor",
+   "class": "bed_single",
+   "rot": 0
+  },
+  {
+   "id": 26,
+   "kind": "anchor",
+   "class": "bed_single",
+   "rot": 1
+  },
+  {
+   "id": 27,
+   "kind": "anchor",
+   "class": "bed_single",
+   "rot": 2
+  },
+  {
+   "id": 28,
+   "kind": "anchor",
+   "class": "bed_single",
+   "rot": 3
+  },
+  {
+   "id": 29,
+   "kind": "covered",
+   "class": "bed_single"
+  },
+  {
+   "id": 30,
+   "kind": "anchor",
+   "class": "casket",
+   "rot": 0
+  },
+  {
+   "id": 31,
+   "kind": "anchor",
+   "class": "casket",
+   "rot": 1
+  },
+  {
+   "id": 32,
+   "kind": "anchor",
+   "class": "casket",
+   "rot": 2
+  },
+  {
+   "id": 33,
+   "kind": "anchor",
+   "class": "casket",
+   "rot": 3
+  },
+  {
+   "id": 34,
+   "kind": "covered",
+   "class": "casket"
+  },
+  {
+   "id": 35,
+   "kind": "anchor",
+   "class": "urn",
+   "rot": 0
+  },
+  {
+   "id": 36,
+   "kind": "anchor",
+   "class": "urn",
+   "rot": 1
+  },
+  {
+   "id": 37,
+   "kind": "anchor",
+   "class": "urn",
+   "rot": 2
+  },
+  {
+   "id": 38,
+   "kind": "anchor",
+   "class": "urn",
+   "rot": 3
+  },
+  {
+   "id": 39,
+   "kind": "covered",
+   "class": "urn"
+  },
+  {
+   "id": 40,
+   "kind": "anchor",
+   "class": "art",
+   "rot": 0
+  },
+  {
+   "id": 41,
+   "kind": "anchor",
+   "class": "art",
+   "rot": 1
+  },
+  {
+   "id": 42,
+   "kind": "anchor",
+   "class": "art",
+   "rot": 2
+  },
+  {
+   "id": 43,
+   "kind": "anchor",
+   "class": "art",
+   "rot": 3
+  },
+  {
+   "id": 44,
+   "kind": "covered",
+   "class": "art"
+  },
+  {
+   "id": 45,
+   "kind": "anchor",
+   "class": "pew",
+   "rot": 0
+  },
+  {
+   "id": 46,
+   "kind": "anchor",
+   "class": "pew",
+   "rot": 1
+  },
+  {
+   "id": 47,
+   "kind": "anchor",
+   "class": "pew",
+   "rot": 2
+  },
+  {
+   "id": 48,
+   "kind": "anchor",
+   "class": "pew",
+   "rot": 3
+  },
+  {
+   "id": 49,
+   "kind": "covered",
+   "class": "pew"
+  },
+  {
+   "id": 50,
+   "kind": "anchor",
+   "class": "toilet",
+   "rot": 0
+  },
+  {
+   "id": 51,
+   "kind": "anchor",
+   "class": "toilet",
+   "rot": 1
+  },
+  {
+   "id": 52,
+   "kind": "anchor",
+   "class": "toilet",
+   "rot": 2
+  },
+  {
+   "id": 53,
+   "kind": "anchor",
+   "class": "toilet",
+   "rot": 3
+  },
+  {
+   "id": 54,
+   "kind": "anchor",
+   "class": "stall",
+   "rot": 0
+  },
+  {
+   "id": 55,
+   "kind": "anchor",
+   "class": "stall",
+   "rot": 1
+  },
+  {
+   "id": 56,
+   "kind": "anchor",
+   "class": "stall",
+   "rot": 2
+  },
+  {
+   "id": 57,
+   "kind": "anchor",
+   "class": "stall",
+   "rot": 3
+  },
+  {
+   "id": 58,
+   "kind": "anchor",
+   "class": "shower",
+   "rot": 0
+  },
+  {
+   "id": 59,
+   "kind": "anchor",
+   "class": "shower",
+   "rot": 1
+  },
+  {
+   "id": 60,
+   "kind": "anchor",
+   "class": "shower",
+   "rot": 2
+  },
+  {
+   "id": 61,
+   "kind": "anchor",
+   "class": "shower",
+   "rot": 3
+  },
+  {
+   "id": 62,
+   "kind": "anchor",
+   "class": "bath",
+   "rot": 0
+  },
+  {
+   "id": 63,
+   "kind": "anchor",
+   "class": "bath",
+   "rot": 1
+  },
+  {
+   "id": 64,
+   "kind": "anchor",
+   "class": "bath",
+   "rot": 2
+  },
+  {
+   "id": 65,
+   "kind": "anchor",
+   "class": "bath",
+   "rot": 3
+  },
+  {
+   "id": 66,
+   "kind": "covered",
+   "class": "bath"
+  },
+  {
+   "id": 67,
+   "kind": "anchor",
+   "class": "chair",
+   "rot": 0
+  },
+  {
+   "id": 68,
+   "kind": "anchor",
+   "class": "chair",
+   "rot": 1
+  },
+  {
+   "id": 69,
+   "kind": "anchor",
+   "class": "chair",
+   "rot": 2
+  },
+  {
+   "id": 70,
+   "kind": "anchor",
+   "class": "chair",
+   "rot": 3
+  },
+  {
+   "id": 71,
+   "kind": "covered",
+   "class": "chair"
+  },
+  {
+   "id": 72,
+   "kind": "anchor",
+   "class": "sink",
+   "rot": 0
+  },
+  {
+   "id": 73,
+   "kind": "anchor",
+   "class": "sink",
+   "rot": 1
+  },
+  {
+   "id": 74,
+   "kind": "anchor",
+   "class": "sink",
+   "rot": 2
+  },
+  {
+   "id": 75,
+   "kind": "anchor",
+   "class": "sink",
+   "rot": 3
+  },
+  {
+   "id": 76,
+   "kind": "covered",
+   "class": "sink"
+  },
+  {
+   "id": 77,
+   "kind": "anchor",
+   "class": "couch",
+   "rot": 0
+  },
+  {
+   "id": 78,
+   "kind": "anchor",
+   "class": "couch",
+   "rot": 1
+  },
+  {
+   "id": 79,
+   "kind": "anchor",
+   "class": "couch",
+   "rot": 2
+  },
+  {
+   "id": 80,
+   "kind": "anchor",
+   "class": "couch",
+   "rot": 3
+  },
+  {
+   "id": 81,
+   "kind": "covered",
+   "class": "couch"
+  },
+  {
+   "id": 82,
+   "kind": "anchor",
+   "class": "end_table",
+   "rot": 0
+  },
+  {
+   "id": 83,
+   "kind": "anchor",
+   "class": "end_table",
+   "rot": 1
+  },
+  {
+   "id": 84,
+   "kind": "anchor",
+   "class": "end_table",
+   "rot": 2
+  },
+  {
+   "id": 85,
+   "kind": "anchor",
+   "class": "end_table",
+   "rot": 3
+  },
+  {
+   "id": 86,
+   "kind": "covered",
+   "class": "end_table"
+  },
+  {
+   "id": 87,
+   "kind": "anchor",
+   "class": "dresser",
+   "rot": 0
+  },
+  {
+   "id": 88,
+   "kind": "anchor",
+   "class": "dresser",
+   "rot": 1
+  },
+  {
+   "id": 89,
+   "kind": "anchor",
+   "class": "dresser",
+   "rot": 2
+  },
+  {
+   "id": 90,
+   "kind": "anchor",
+   "class": "dresser",
+   "rot": 3
+  },
+  {
+   "id": 91,
+   "kind": "covered",
+   "class": "dresser"
+  },
+  {
+   "id": 92,
+   "kind": "anchor",
+   "class": "bookcase",
+   "rot": 0
+  },
+  {
+   "id": 93,
+   "kind": "anchor",
+   "class": "bookcase",
+   "rot": 1
+  },
+  {
+   "id": 94,
+   "kind": "anchor",
+   "class": "bookcase",
+   "rot": 2
+  },
+  {
+   "id": 95,
+   "kind": "anchor",
+   "class": "bookcase",
+   "rot": 3
+  },
+  {
+   "id": 96,
+   "kind": "covered",
+   "class": "bookcase"
+  },
+  {
+   "id": 97,
+   "kind": "anchor",
+   "class": "desk",
+   "rot": 0
+  },
+  {
+   "id": 98,
+   "kind": "anchor",
+   "class": "desk",
+   "rot": 1
+  },
+  {
+   "id": 99,
+   "kind": "anchor",
+   "class": "desk",
+   "rot": 2
+  },
+  {
+   "id": 100,
+   "kind": "anchor",
+   "class": "desk",
+   "rot": 3
+  },
+  {
+   "id": 101,
+   "kind": "covered",
+   "class": "desk"
+  },
+  {
+   "id": 102,
+   "kind": "anchor",
+   "class": "table",
+   "rot": 0
+  },
+  {
+   "id": 103,
+   "kind": "anchor",
+   "class": "table",
+   "rot": 1
+  },
+  {
+   "id": 104,
+   "kind": "anchor",
+   "class": "table",
+   "rot": 2
+  },
+  {
+   "id": 105,
+   "kind": "anchor",
+   "class": "table",
+   "rot": 3
+  },
+  {
+   "id": 106,
+   "kind": "covered",
+   "class": "table"
+  },
+  {
+   "id": 107,
+   "kind": "anchor",
+   "class": "light",
+   "rot": 0
+  },
+  {
+   "id": 108,
+   "kind": "anchor",
+   "class": "light",
+   "rot": 1
+  },
+  {
+   "id": 109,
+   "kind": "anchor",
+   "class": "light",
+   "rot": 2
+  },
+  {
+   "id": 110,
+   "kind": "anchor",
+   "class": "light",
+   "rot": 3
+  },
+  {
+   "id": 111,
+   "kind": "covered",
+   "class": "light"
+  },
+  {
+   "id": 112,
+   "kind": "anchor",
+   "class": "plant_pot",
+   "rot": 0
+  },
+  {
+   "id": 113,
+   "kind": "anchor",
+   "class": "plant_pot",
+   "rot": 1
+  },
+  {
+   "id": 114,
+   "kind": "anchor",
+   "class": "plant_pot",
+   "rot": 2
+  },
+  {
+   "id": 115,
+   "kind": "anchor",
+   "class": "plant_pot",
+   "rot": 3
+  },
+  {
+   "id": 116,
+   "kind": "covered",
+   "class": "plant_pot"
+  },
+  {
+   "id": 117,
+   "kind": "anchor",
+   "class": "hydroponics",
+   "rot": 0
+  },
+  {
+   "id": 118,
+   "kind": "anchor",
+   "class": "hydroponics",
+   "rot": 1
+  },
+  {
+   "id": 119,
+   "kind": "anchor",
+   "class": "hydroponics",
+   "rot": 2
+  },
+  {
+   "id": 120,
+   "kind": "anchor",
+   "class": "hydroponics",
+   "rot": 3
+  },
+  {
+   "id": 121,
+   "kind": "covered",
+   "class": "hydroponics"
+  },
+  {
+   "id": 122,
+   "kind": "anchor",
+   "class": "storage",
+   "rot": 0
+  },
+  {
+   "id": 123,
+   "kind": "anchor",
+   "class": "storage",
+   "rot": 1
+  },
+  {
+   "id": 124,
+   "kind": "anchor",
+   "class": "storage",
+   "rot": 2
+  },
+  {
+   "id": 125,
+   "kind": "anchor",
+   "class": "storage",
+   "rot": 3
+  },
+  {
+   "id": 126,
+   "kind": "covered",
+   "class": "storage"
+  },
+  {
+   "id": 127,
+   "kind": "anchor",
+   "class": "stove",
+   "rot": 0
+  },
+  {
+   "id": 128,
+   "kind": "anchor",
+   "class": "stove",
+   "rot": 1
+  },
+  {
+   "id": 129,
+   "kind": "anchor",
+   "class": "stove",
+   "rot": 2
+  },
+  {
+   "id": 130,
+   "kind": "anchor",
+   "class": "stove",
+   "rot": 3
+  },
+  {
+   "id": 131,
+   "kind": "covered",
+   "class": "stove"
+  },
+  {
+   "id": 132,
+   "kind": "anchor",
+   "class": "butcher",
+   "rot": 0
+  },
+  {
+   "id": 133,
+   "kind": "anchor",
+   "class": "butcher",
+   "rot": 1
+  },
+  {
+   "id": 134,
+   "kind": "anchor",
+   "class": "butcher",
+   "rot": 2
+  },
+  {
+   "id": 135,
+   "kind": "anchor",
+   "class": "butcher",
+   "rot": 3
+  },
+  {
+   "id": 136,
+   "kind": "covered",
+   "class": "butcher"
+  },
+  {
+   "id": 137,
+   "kind": "anchor",
+   "class": "barrel",
+   "rot": 0
+  },
+  {
+   "id": 138,
+   "kind": "anchor",
+   "class": "barrel",
+   "rot": 1
+  },
+  {
+   "id": 139,
+   "kind": "anchor",
+   "class": "barrel",
+   "rot": 2
+  },
+  {
+   "id": 140,
+   "kind": "anchor",
+   "class": "barrel",
+   "rot": 3
+  },
+  {
+   "id": 141,
+   "kind": "covered",
+   "class": "barrel"
+  },
+  {
+   "id": 142,
+   "kind": "anchor",
+   "class": "fridge",
+   "rot": 0
+  },
+  {
+   "id": 143,
+   "kind": "anchor",
+   "class": "fridge",
+   "rot": 1
+  },
+  {
+   "id": 144,
+   "kind": "anchor",
+   "class": "fridge",
+   "rot": 2
+  },
+  {
+   "id": 145,
+   "kind": "anchor",
+   "class": "fridge",
+   "rot": 3
+  },
+  {
+   "id": 146,
+   "kind": "covered",
+   "class": "fridge"
+  },
+  {
+   "id": 147,
+   "kind": "anchor",
+   "class": "hopper",
+   "rot": 0
+  },
+  {
+   "id": 148,
+   "kind": "anchor",
+   "class": "hopper",
+   "rot": 1
+  },
+  {
+   "id": 149,
+   "kind": "anchor",
+   "class": "hopper",
+   "rot": 2
+  },
+  {
+   "id": 150,
+   "kind": "anchor",
+   "class": "hopper",
+   "rot": 3
+  },
+  {
+   "id": 151,
+   "kind": "covered",
+   "class": "hopper"
+  },
+  {
+   "id": 152,
+   "kind": "anchor",
+   "class": "research_bench",
+   "rot": 0
+  },
+  {
+   "id": 153,
+   "kind": "anchor",
+   "class": "research_bench",
+   "rot": 1
+  },
+  {
+   "id": 154,
+   "kind": "anchor",
+   "class": "research_bench",
+   "rot": 2
+  },
+  {
+   "id": 155,
+   "kind": "anchor",
+   "class": "research_bench",
+   "rot": 3
+  },
+  {
+   "id": 156,
+   "kind": "covered",
+   "class": "research_bench"
+  },
+  {
+   "id": 157,
+   "kind": "anchor",
+   "class": "research_facility",
+   "rot": 0
+  },
+  {
+   "id": 158,
+   "kind": "anchor",
+   "class": "research_facility",
+   "rot": 1
+  },
+  {
+   "id": 159,
+   "kind": "anchor",
+   "class": "research_facility",
+   "rot": 2
+  },
+  {
+   "id": 160,
+   "kind": "anchor",
+   "class": "research_facility",
+   "rot": 3
+  },
+  {
+   "id": 161,
+   "kind": "covered",
+   "class": "research_facility"
+  },
+  {
+   "id": 162,
+   "kind": "anchor",
+   "class": "medical_facility",
+   "rot": 0
+  },
+  {
+   "id": 163,
+   "kind": "anchor",
+   "class": "medical_facility",
+   "rot": 1
+  },
+  {
+   "id": 164,
+   "kind": "anchor",
+   "class": "medical_facility",
+   "rot": 2
+  },
+  {
+   "id": 165,
+   "kind": "anchor",
+   "class": "medical_facility",
+   "rot": 3
+  },
+  {
+   "id": 166,
+   "kind": "covered",
+   "class": "medical_facility"
+  },
+  {
+   "id": 167,
+   "kind": "anchor",
+   "class": "machine",
+   "rot": 0
+  },
+  {
+   "id": 168,
+   "kind": "anchor",
+   "class": "machine",
+   "rot": 1
+  },
+  {
+   "id": 169,
+   "kind": "anchor",
+   "class": "machine",
+   "rot": 2
+  },
+  {
+   "id": 170,
+   "kind": "anchor",
+   "class": "machine",
+   "rot": 3
+  },
+  {
+   "id": 171,
+   "kind": "covered",
+   "class": "machine"
+  },
+  {
+   "id": 172,
+   "kind": "anchor",
+   "class": "console",
+   "rot": 0
+  },
+  {
+   "id": 173,
+   "kind": "anchor",
+   "class": "console",
+   "rot": 1
+  },
+  {
+   "id": 174,
+   "kind": "anchor",
+   "class": "console",
+   "rot": 2
+  },
+  {
+   "id": 175,
+   "kind": "anchor",
+   "class": "console",
+   "rot": 3
+  },
+  {
+   "id": 176,
+   "kind": "covered",
+   "class": "console"
+  },
+  {
+   "id": 177,
+   "kind": "anchor",
+   "class": "tool_cabinet",
+   "rot": 0
+  },
+  {
+   "id": 178,
+   "kind": "anchor",
+   "class": "tool_cabinet",
+   "rot": 1
+  },
+  {
+   "id": 179,
+   "kind": "anchor",
+   "class": "tool_cabinet",
+   "rot": 2
+  },
+  {
+   "id": 180,
+   "kind": "anchor",
+   "class": "tool_cabinet",
+   "rot": 3
+  },
+  {
+   "id": 181,
+   "kind": "covered",
+   "class": "tool_cabinet"
+  },
+  {
+   "id": 182,
+   "kind": "anchor",
+   "class": "craft_spot",
+   "rot": 0
+  },
+  {
+   "id": 183,
+   "kind": "anchor",
+   "class": "craft_spot",
+   "rot": 1
+  },
+  {
+   "id": 184,
+   "kind": "anchor",
+   "class": "craft_spot",
+   "rot": 2
+  },
+  {
+   "id": 185,
+   "kind": "anchor",
+   "class": "craft_spot",
+   "rot": 3
+  },
+  {
+   "id": 186,
+   "kind": "anchor",
+   "class": "workbench_large",
+   "rot": 0
+  },
+  {
+   "id": 187,
+   "kind": "anchor",
+   "class": "workbench_large",
+   "rot": 1
+  },
+  {
+   "id": 188,
+   "kind": "anchor",
+   "class": "workbench_large",
+   "rot": 2
+  },
+  {
+   "id": 189,
+   "kind": "anchor",
+   "class": "workbench_large",
+   "rot": 3
+  },
+  {
+   "id": 190,
+   "kind": "covered",
+   "class": "workbench_large"
+  },
+  {
+   "id": 191,
+   "kind": "anchor",
+   "class": "workbench",
+   "rot": 0
+  },
+  {
+   "id": 192,
+   "kind": "anchor",
+   "class": "workbench",
+   "rot": 1
+  },
+  {
+   "id": 193,
+   "kind": "anchor",
+   "class": "workbench",
+   "rot": 2
+  },
+  {
+   "id": 194,
+   "kind": "anchor",
+   "class": "workbench",
+   "rot": 3
+  },
+  {
+   "id": 195,
+   "kind": "covered",
+   "class": "workbench"
+  },
+  {
+   "id": 196,
+   "kind": "anchor",
+   "class": "game_small",
+   "rot": 0
+  },
+  {
+   "id": 197,
+   "kind": "anchor",
+   "class": "game_small",
+   "rot": 1
+  },
+  {
+   "id": 198,
+   "kind": "anchor",
+   "class": "game_small",
+   "rot": 2
+  },
+  {
+   "id": 199,
+   "kind": "anchor",
+   "class": "game_small",
+   "rot": 3
+  },
+  {
+   "id": 200,
+   "kind": "covered",
+   "class": "game_small"
+  },
+  {
+   "id": 201,
+   "kind": "anchor",
+   "class": "game_table",
+   "rot": 0
+  },
+  {
+   "id": 202,
+   "kind": "anchor",
+   "class": "game_table",
+   "rot": 1
+  },
+  {
+   "id": 203,
+   "kind": "anchor",
+   "class": "game_table",
+   "rot": 2
+  },
+  {
+   "id": 204,
+   "kind": "anchor",
+   "class": "game_table",
+   "rot": 3
+  },
+  {
+   "id": 205,
+   "kind": "covered",
+   "class": "game_table"
+  },
+  {
+   "id": 206,
+   "kind": "anchor",
+   "class": "screen",
+   "rot": 0
+  },
+  {
+   "id": 207,
+   "kind": "anchor",
+   "class": "screen",
+   "rot": 1
+  },
+  {
+   "id": 208,
+   "kind": "anchor",
+   "class": "screen",
+   "rot": 2
+  },
+  {
+   "id": 209,
+   "kind": "anchor",
+   "class": "screen",
+   "rot": 3
+  },
+  {
+   "id": 210,
+   "kind": "covered",
+   "class": "screen"
+  },
+  {
+   "id": 211,
+   "kind": "anchor",
+   "class": "instrument",
+   "rot": 0
+  },
+  {
+   "id": 212,
+   "kind": "anchor",
+   "class": "instrument",
+   "rot": 1
+  },
+  {
+   "id": 213,
+   "kind": "anchor",
+   "class": "instrument",
+   "rot": 2
+  },
+  {
+   "id": 214,
+   "kind": "anchor",
+   "class": "instrument",
+   "rot": 3
+  },
+  {
+   "id": 215,
+   "kind": "covered",
+   "class": "instrument"
+  },
+  {
+   "id": 216,
+   "kind": "anchor",
+   "class": "ritual",
+   "rot": 0
+  },
+  {
+   "id": 217,
+   "kind": "anchor",
+   "class": "ritual",
+   "rot": 1
+  },
+  {
+   "id": 218,
+   "kind": "anchor",
+   "class": "ritual",
+   "rot": 2
+  },
+  {
+   "id": 219,
+   "kind": "anchor",
+   "class": "ritual",
+   "rot": 3
+  },
+  {
+   "id": 220,
+   "kind": "covered",
+   "class": "ritual"
+  },
+  {
+   "id": 221,
+   "kind": "anchor",
+   "class": "climate",
+   "rot": 0
+  },
+  {
+   "id": 222,
+   "kind": "anchor",
+   "class": "climate",
+   "rot": 1
+  },
+  {
+   "id": 223,
+   "kind": "anchor",
+   "class": "climate",
+   "rot": 2
+  },
+  {
+   "id": 224,
+   "kind": "anchor",
+   "class": "climate",
+   "rot": 3
+  },
+  {
+   "id": 225,
+   "kind": "covered",
+   "class": "climate"
+  },
+  {
+   "id": 226,
+   "kind": "anchor",
+   "class": "battery",
+   "rot": 0
+  },
+  {
+   "id": 227,
+   "kind": "anchor",
+   "class": "battery",
+   "rot": 1
+  },
+  {
+   "id": 228,
+   "kind": "anchor",
+   "class": "battery",
+   "rot": 2
+  },
+  {
+   "id": 229,
+   "kind": "anchor",
+   "class": "battery",
+   "rot": 3
+  },
+  {
+   "id": 230,
+   "kind": "covered",
+   "class": "battery"
+  },
+  {
+   "id": 231,
+   "kind": "anchor",
+   "class": "generator",
+   "rot": 0
+  },
+  {
+   "id": 232,
+   "kind": "anchor",
+   "class": "generator",
+   "rot": 1
+  },
+  {
+   "id": 233,
+   "kind": "anchor",
+   "class": "generator",
+   "rot": 2
+  },
+  {
+   "id": 234,
+   "kind": "anchor",
+   "class": "generator",
+   "rot": 3
+  },
+  {
+   "id": 235,
+   "kind": "covered",
+   "class": "generator"
+  },
+  {
+   "id": 236,
+   "kind": "anchor",
+   "class": "tank",
+   "rot": 0
+  },
+  {
+   "id": 237,
+   "kind": "anchor",
+   "class": "tank",
+   "rot": 1
+  },
+  {
+   "id": 238,
+   "kind": "anchor",
+   "class": "tank",
+   "rot": 2
+  },
+  {
+   "id": 239,
+   "kind": "anchor",
+   "class": "tank",
+   "rot": 3
+  },
+  {
+   "id": 240,
+   "kind": "covered",
+   "class": "tank"
+  },
+  {
+   "id": 241,
+   "kind": "anchor",
+   "class": "animal_feed",
+   "rot": 0
+  },
+  {
+   "id": 242,
+   "kind": "anchor",
+   "class": "animal_feed",
+   "rot": 1
+  },
+  {
+   "id": 243,
+   "kind": "anchor",
+   "class": "animal_feed",
+   "rot": 2
+  },
+  {
+   "id": 244,
+   "kind": "anchor",
+   "class": "animal_feed",
+   "rot": 3
+  },
+  {
+   "id": 245,
+   "kind": "covered",
+   "class": "animal_feed"
+  },
+  {
+   "id": 246,
+   "kind": "anchor",
+   "class": "table_large",
+   "rot": 0
+  },
+  {
+   "id": 247,
+   "kind": "anchor",
+   "class": "table_large",
+   "rot": 1
+  },
+  {
+   "id": 248,
+   "kind": "anchor",
+   "class": "table_large",
+   "rot": 2
+  },
+  {
+   "id": 249,
+   "kind": "anchor",
+   "class": "table_large",
+   "rot": 3
+  },
+  {
+   "id": 250,
+   "kind": "covered",
+   "class": "table_large"
+  },
+  {
+   "id": 251,
+   "kind": "anchor",
+   "class": "research_bench_large",
+   "rot": 0
+  },
+  {
+   "id": 252,
+   "kind": "anchor",
+   "class": "research_bench_large",
+   "rot": 1
+  },
+  {
+   "id": 253,
+   "kind": "anchor",
+   "class": "research_bench_large",
+   "rot": 2
+  },
+  {
+   "id": 254,
+   "kind": "anchor",
+   "class": "research_bench_large",
+   "rot": 3
+  },
+  {
+   "id": 255,
+   "kind": "covered",
+   "class": "research_bench_large"
+  }
+ ]
+}

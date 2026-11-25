@@ -1,0 +1,2079 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                  #######
+                  #bbbbb#
+                  #bbbbb#
+                  #bbbbb#
+                  #bbbbb#
+                  #bbbbb#
+                  #bbbbb#
+                  ###+###                                                                              #######
+                  #bbbbb#                                                                              #     #
+                  #bbbbb#                                                                              #     #
+                  #bbbbb#                                                                              #+#####
+                  #bbbbb#                                                                              #   # #
+                  #bbbbb#                                                                              #   # #
+                  ##### #                                                                              # #+#+#
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  ######+#######
+  #kkkkkkkkssss#
+  #kkkkkkksssss#
+  %kkkkkkksssss#
+  #kkkkkkssssss#
+  #kkkkksssssss#                                                                                                      #####
+  #kkkkssssssss#                                                                                                     ##BBB#
+  #ksssssssssss+                                                                                                   ###BBBBB##
+  +ksssssssssss#                                                                                                   #BBBBBBBB#
+  #ssssssssssss#                                                                                                   #BBBBBBBB#
+  #ssssssssssss#                                                                                                   #BBBBBBBB+
+  #ssssssssssss#                                                                                                   #BBBBBBBB#
+  #ssssssssssss                                                                                                    #BBBBBBBB#
+  #ssssssssssss#                                                                                                   ###+##B###
+  #ssssssssssss#                                                                                                   #BBBBBBB#
+  #ssssssssssss#                                                                                                   #BBBBBBB%
+  #ssssssssssss#                                                                                                   #BBBBBBB#
+  #ssssssssssss#                                                                                                   #BBBBBBB#
+  ######+#######+####                                                                ###.##########%% ###+#### #######+#####
+              ##bbbb#                                                               ...................... ..............
+              #bbbbb#                                                               .......................................
+              #bbbbb#                                                               ............................##+###+####
+              #bbbbb#                                                              ......#######+###+####+##   ##sssssssss#
+              #######                                                              ......#sssss#__#kkkk#fff#   #ssssssssss#
+                                                                                   ......#sssss#__#kkkk#fff#   #ssssssssss#
+                                                                                   ......#sssss#__#kkkk#fff#   #ssssssssss###
+                                                                                   ##+##+#sssss+__+kkkk#fff#   #ssssssssss+s#
+                                                                                   #bbb+sssssss#__#kkkk#fff#   #ssssssssss#s#
+                                                                                   #bbb+s###+###_+#kkkk#fff#   ##sssssssss#s#
+                                                                                   #bbb+s+sllll#__#kkkk##+##    #############
+                                                                                   #.bb#s#lllll+__######..
+                                                                                   #####s#lllll#__+kkkk# .
+                                                                                   #...#+###+######kkkk#..
+                                                                                   #...+kkkkkkkkk+kkkkk#..
+                                                                                   #...#kkkkkk#+#k#+##+#..
+                                                                                   #...#kkkkkkkkkkkkk#....
+                                                                                   ###+####+##kkkkkkk+....
+                                                                                     ..#kkkkk#kkkkkkk%....
+                                                                                      .#k#kkkkkkkkkkk#. .
+                                                                                      ###########%####             ###+####
+                                                                                                                   #bbbbbb#
+                                                                                                                   #bbbbbb#
+                                                                        #                                          #bbbbbb#
+                                                                       ##                                          #bbbbbb+
+                                                                       +#                                          #bbbbbb#
+                                                                       ##                                          #bbbbbb#
+                                                                        #                                          #bbb###
+                                                                       ##                                          #bbb#
+                                                                       ##                                          #bb##
+                                                                       ##                               ########   ###
+                                                                       ##                              .#rrrrrr#
+                                                                    .  ##                              .#rrrrrr#
+                                                                    ...##                               +rrrrrr+
+                                                                   .....#                               +rrrrrr#
+                                                                   .....##                              ########
+                                                                   ......#
+                                                                   ......##
+                                                                   ......#
+
+
+
+
+
+
+
+        ###########
+        #kkkk+bbbb+
+        +kkkk+bbbb#                                 ####
+      ########bb%b#                                 +...#
+      +fffff#bbbbb#   +                             #...+
+      #####f#bbbbb#                                 #...
+      #fffff%bbbbb#                                 #...
+      #fffff+bbbbb#                                 #...
+      #fffff#bbbbb#                                 #...
+      #fffff#bbbbb#
+      #fffff#bbbbb#
+      #+########+######+####+#####++######
+              #BBBBBB#bbbbb#-#sssssssssss##########+#
+              +BBBBBB#bbbbb#-#sssssssssss#BBBBBBBBBB#
+              #BBBBBB#bbbbb#-#sssssssssss#BBBBBBBBBB#
+       ###    #BBBBBB#bbbbb#-#sssssssssss#BBBBBBBBBB#
+        #     #BBBBBB#bbbbb+_+sssssssssss#BBBBBBBBBB#
+       ##     #BBBBBB#bbbbb#_#sssssssssss+BBBBBBBBBB#
+       #      #BBBBBB#bbbbb#_#sssssssssss#BBBBBBBBBB#
+              #BBBBBB#bbbbb#_#sssssssssss#BBBBBBBBBB#
+              #BBBBBB#bbbbb#_#sssssssssss#BBBBBBBBBB#
+              #BBBBBB#######+######+##########+ #####
+              #BBBBBB#bbbbb#.+bbbbbb#bbbb#        #
+              #BBBBBB#bbbbb#+#bbbbbb#bbbb#        #                                                           #+#######
+              #BBBBBB#bbbbb#b#bbbbbb#bbbb#        ##                                                     #####ssssssss#
+              #BBBBBB#bbbbbbb#bbbbbb%bbbb#        ##                                                     #ssssssssssss#
+              #BBBBBB#######b+#######bbbb+        #                                                      #ssssssssssss#
+              #BBBBBB#bbbbb#b#bbbbbb#bbbb#        #                                                      #ssssssssssss#
+              #BBBBBB#bbbbb#b#bbbbbb#bbbb#        #                                                      #ssssssssssss#
+              #BBBBBB#bbbbb#-+bbbbbb#bbbb#        ##                                                     #ssssssssssss#
+              #BBBBBB#bbbbb#-#bbbbbb#bbbb#        #                                                      #ssssssssssss#
+              #BBBBBB#bbbbb#-############# ## +## #                                                      #ssssssssssss#
+              ##############-#        #                                                                  #ssssssssssss#
+              #bbbbbb#bbb#b#-#        #                                                                  +ssssssssssss+
+              #bbbbbb#bbbbb+-+        #                                                                  #ssssssssssss#
+              +bbbbbb#bbbbb#+#        #                                                                  #ssssssssssss#
+              #bbbbbb#bbbbbb #        #                                                                  #ssssssssssss#
+              #bbbbbb#bbbbb#-#        #                                                                  #ssssssssssss#
+              #bbbbbb#bbb#####        #     +                                                            #ssssssssssss#
+              ############                ###                                                            #ssssssssssss#
+                                          # #                                                            #ssssssssssss#
+                                          #a#                                                            #ssssssssssss#
+                                          ##                                                             #ssssssssssss#
+                                                                                                         ######+#######
+
+
+
+
+                                      +
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+     .......
+     .......
+     .......
+     .......
+     .......
+     .......      #  ####               # ####
+     .......      ########             ##    #
+     .......  #          #              #    #
+     .......  #          #              #    +
+     .......                            #    #
+      ....                              #    #
+                                        #    #
+                                         #+ ##
+
+
+
+
+
+
+
+                                                                                                                ###############
+                                                                                                                #uuuuuuuuuuuuu#
+                                                                                                                #uuuuuuuuuuuuu#
+                                                                                                                #uuuuuuuuuuuuu#
+                           .##########                                                                          #uuuuuuuuuuuuu#
+                        ....#........#                                                                          #uuuuuuuuuuuuu#
+                       ##+###........##                                                                         #uuuuuuuuuuuuu#
+                       #....#.........#                                                                         #uuuuuuuuuuuuu#
+                       #....+.........#                                                                         #uuuuuuuuuuuuu#
+                       #..............+                                                                         #uuuuuuuuuuuuu#
+                       #...##...#######                                                                         #uuuuuuuuuuuuu#
+                            #...#                                                                               #uuuuuuuuuuuuu#
+                            #...#         #                                                                     #uuuuuuuuuuuuu#
+                             ####         #                                                                     +uuuuuuuuuuuuu+
+                                #                                                                               #uuuuuuuuuuuuu#
+                                                                                                #               #uuuuuuuuuuuuu#
+                                  ### #                                                                         #uuuuuuuuuuuuu#
+                                                                                                                #uuuuuuuuuuuuu#
+                                                                                                                #uuuuuuuuuuuuu#
+                                                                                                                #uuuuuuuuuuuuu#
+                                #                                                                               #uuuuuuuuuuuuu#
+                                                                                                                #uuuuuuuuuuuuu#
+                          ######                                                                                #uuuuuuuuuuuuu#
+                          w                                                                                     #uuuuuuuuuuuuu#
+                     #######                                                                                    #######+#######
+                     #......
+                     #......
+                     #......
+                     #......
+                     # .....
+                     +......
+                     # .....
+                     ###....
+                     ##.#.##
+                     ..#..#.
+                        ....
+                       #....
+                       #......
+                       #......
+                        #.....
+
+
+
+
+
+
+
+
+
+
+
+
+                        #
+
+
+
+
+               ####+######## ###++##
+               #     # #___# #_____###
+               #       # ### #_______###
+               #       #+### +_______##
+               #           # #________#
+                    ##+###+# #________#
+                    #______# +________#                                                ooooo
+                    #______# #_______+#                                                o o  o
+                    #______# #______###                                                ooooooo
+                    #______# #______#                                                  oooTooooo
+                    #______# #______#                                                  ooooooooooo
+                    #______# #______##                                                  ooooo   o. #
+                    #______# #______##                                                      .   ....#
+                    #+_____# ####+###                                                       .........#
+                 #####+###+######+###                                                    ............#
+                 #_________#______+                                                     .............#
+                 #_________#______#                                                      ............#
+                 #_________#______#                                                      ............#
+                 #_________#______#                                                      ...........##
+                 #_________##_____                                                       ...........#
+                 #_________+  + #                                                       #......+..###
+                 +_________#                                                             ###....
+                 #_________#                                                              ##...#
+                 #_________#                                                               #####
+                 #_________#                                                                                   #######+#####
+                 #_________#                                                                                   # +............
+                 #####+####                                                                                       #####+#####
+                 #                                                                                               #bbb#bbbbbb#.
+                 +                                                                                               #bbb+bbbbbb+.
+                 #                                                                                               ##+####+#+##
+                 #                                                                                               #bbb#.b.....
+                 #                                                                                               #bbbb+###+#
+                 #####                                                                                           ####bbbbbbb#......
+                 #...#                                                                                              #bbbbbbb#......
+                 +...#                                                                                        #     +bbbbbbb+......
+         #####   +...#                                                                                        #     #bbbbbbb#......
+         #   ##  #b##                                                                                         #     ######+##+####.
+         #    +  +bbb                                                                                         #
+         ######  #+##+##                                                                                      #
+         #    +  # #    #                                                                                                      ....
+         #   ##  #b#    #                                                                                                      ....
+         ######  # #    #
+         #kkkk#  #+######
+         #kkkk+  +bb+  +
+         #######+#######
+                                                                                                                           o
+                                                                                                                           o
+                                                                                                                           ooooooo
+
+                  +                                                                                        ....
+          #########                                                                                         ...
+          #______##                                                                                          ..
+          +______##                                                                                           .
+          #______##                                                                                             .
+          #______##                                                                                             ..
+          #______##                                                                                               ..
+          ########                                                                                              ....
+                                                                                                                ....
+                                                                                                                 ...
+                                                                                                                   .
+
+                                                                                               ########
+                                                                                   #...........#sssssss#
+                                                                                   ............+sssssss#
+                                                                                   +#+###%#%#++#ssssss #
+                                                                                   #bbbb#bbbbbb#sssssss#
+                                                                                   #bbbb#bbbbbb########
+                                                                                   #bbbb#bbbbbb#           ..
+                                                                                   #bbbb#bbbbbb#           ...
+                                                                                   #############           ...
+                                                                                                           .....  .
+                                                                                                           ........
+                                                                                                           ........
+                                                                                                               ...
+                                                                                                              ....
+                                                                                                              ..
+                                                                                                             .
+
+                                                                                                       .       .
+
+
+
+
+
+                                                                                        .......
+                                                                                        .......
+                                                                                        .......
+                                                                                        .......
+                                                                                        .......
+                                                                                        .......
+                                                                                        .......
+                                                                                        .......
+                                                                                        .......
+                                                                                        .......
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                     .
+                                                                    ..
+                                                                    ..
+                                                                    ..
+                                                                    ..
+                                                                    ..
+                                                                    ..
+                                                                    ..
+                                                                    ..
+                                                                    ..
+                                                                     .
+                                                                     .
+                                                                     .
+                                                                     .
+                                                                     .
+                                                                     .
+                                                                     .                                        ##################
+                                                                     .                                        #....#............#
+                            ..  ...                                  .                                        #.................#
+                           .........                                 .                                        #.................#
+                           ........                                  .                                        ..................#
+                            ....                                    .+#                                        .................#
+                            ....                                    ..#####               ####%%###+########   .................#
+                            ...                                      .#...###             ++. .............+.  .................#
+                            .. .                                     .#.....###           #########+########   .................+
+                                                                      #......###          #       #        #   .................#
+                                                                      #.....+..##        ##       #        #   ..................
+                                                                      ##########.....#.   #       #     #  #   ..............  .
+                                                                      .....  .#..........#        #     #  #   ..............
+                                .                                  ......    .#......#...#        #     ## # ................
+                                .                                  ....     .  ......###.#        #     #  ..................
+                                .                                               .........#######+########  ..................
+                                .                                               .........                  ..................
+                                .                                               .............................................
+                                .                                               ..............................+..............
+                                .                                               ...... .                      ...............
+                                .                                                                             #%+##########+.#
+                                .                                                                           ..+uu#dddddddd#..#
+                                .                                                                            .#uu#dddddddd#..#
+                                .                                                                           ..#uu+dddddddd+..#
+                                .                                                                           ..####dddddddd#..#
+                                .                                                                           ..#ff#dddddddd#..#
+                                .                                                                           ..#ff########## #
+                                .                                                                            .#fffffffffff#
+                                .              . ######+######                                               .#fffffffffff#
+                                ...            ..#aaaaaaaaaaa#                                               .+fffffffffff#
+                                ..             .##aaaaaaaaaaa#                                               ##fffffffffff#
+                                ..             .##aaaaaaaaaaa#                                               ##fffffffff###
+                                 .              ##aaaaaaaaaaa#                                                #########f#
+                                           .    ##aaaaaaaaaaa#                                                  #########
+                                        ....    ++aaaaaaaaaaa+                                                  .
+                                        ...      +aaaaaaaaaaa+
+                                 .     ....      #aaaaaaaaaaa#
+                                 .     ...      ##aaaaaaaaaaa#
+                                 .              ##aaaaaaaaaaa#
+                                 .              ##aaaaaaaaaaa#
+                                               .##aaaaaaaaaaa#
+                                               .##aaaaaaaaaaa#
+                                 .             .##aaaaaaaaaaa#
+                                                 ######+######
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                           .     #######
+                                                                            .    #kkkkk#
+                                                                                 #kkkkk#
+                                                                             ... ###+###
+                                                                             ...........
+                                                                             ............
+                               ...                                          ##....######.
+                               ......                                        #...##BBBB##  ######
+                               ......                                        #...#BBBBBB#..#bb#b#
+                                .....                                         ...+BBBBBB+..+bbbb###
+                                .....                                         ...########+.#bbbbbb##
+                                .....                                         ...#BBBBBB#..#bbbbbbb#
+                                .....                                         ...#BBBBBB#+.#bbbbbbb#
+                                .....                                         ...####+######bbbbbbb#
+                                .....                                         ...#ddddddddd%bbbbbbb#
+                                .....                                         ...+ddddddddd#bbbbbbb#
+         ##+#########+###+#     .....                                         ...##dddddd#+bbbbbbbb#
+         #BBBBBB%ssssssssss#####.....                                           ##ddddddd#.+bbbbbbb#
+         #BBBBBB#ssssssssssssss+.....                                           . #dddddd#.#bbbbbbb#
+         #BBBBBB#ssssssssssssss#                                                  ##################
+         #BBBBBB#ssssssssssssss#
+         ##++####ssssssssssssss#
+         #,,,,,,#ssssssssssssss#                                                 ###########   ########
+         #,,,,,,+ssssssssssssss#                                                .#sss#lllll#   #bbbbbb#
+         #,,,,,,#ssssssssssssss#                                                .#sss#lllll#   #bbbb###
+         #,,,,,,+ssssssssssssss#                                                .#sss#l#lll#   +bbbb###
+         #,,,,,,#ssssssssssssss+                                                .#sss#lllll#   #bbbb##
+         #,,,,,,#ssssssssssssss#                                                .#sss+lllll#   #bbbb#
+         #,,,,,,#ssssssssssssss#                                                .#sss#llll########+######
+         ##+########+######+####                                                .#sss#llll#fffff#rrrrrrr#
+                                                                                .##ss#llll#fffff#rrrrrrr#
+                                                                                ..#ss#llll+fffff#rrrrrrr#
+                                                                               #+######lll#ffffff#rrrrrr#
+                                                                                ......#ll##ffffff#rrrrrr#
+                                                                                ......#l###ffffff#rrrrrr#
+                                                                                ......#   #####+###+#####
+                                                                                ......#       ..........#
+                                                                                ......#       ......
+                                                                                ##### #       #####
+                                                                                               +..#
+                                                                                               ####
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                              ############
+                                                                                                              #dddddddddd#
+                        #                                                                                     #dddddddddd##
+                        ########################                                                              #ddddddddddd#
+                        #bbbbbbbbbbbbbbb#bbbbb##                                                              ##dddddddddd#
+                        #bbbbbbbbbbbbbbb#bbbbbb#                                                               #dddddddddd#
+                        #bbbbbbbbbbbbbbb#bbbbbb#                                                              ##dddddddddd#
+                        #bbbbbbbbbbbbbbbb#bbb#b##                                                             #ddddddddddd#
+                        #bbbbbbbbbbbbbbbbbbbbbbb#                                                             #ddddddddddd#
+                        #bbbbbbbbbbbbbbbbbbbbbb##                                                             #ddddddddddd#
+                        ####+####bbbbbbbbbbbbbbb#                                                             #ddddddddddd#
+                        #,,,,,,,#bbbbbb#bbbbbbb+#                                                              ##dddddddd##
+                        #,,,,,,,#bbbbb###+###+########                                                          ##ddddd###
+                        #,,,,,,,####+##ssssssss#bbbbb#                                                           #######
+                        #,,,,,,,,,,,,,#ssssssss#bbbbb+
+                        #,,,,,,,,,,,,,#ssssssss%bbbbb#
+                        #,,,,,,,,,,,,,+ssssssss+bbbbb#
+                        #,,,,,,,,,,,,,#ssssssss#bbbbb#         #
+                        #,,,,,,,,,,,,,%ssssssss#bbbbb#         #
+                        #,,,,,,####+####sssssss#bbbbb#         #
+                        #######        ####+######+###         #
+                            #            #BBBBBBBBBBB+         +
+                            #            #BBBBBBBBBBB#         #
+                            #            #BBBBBBBBBBB#         #
+                            #            #BBBBBBBBBBB#
+                            #            #BBBBBBBBBBB#
+             #############+##            #BBBBBBBBBBB#         #
+             #BBBBBBBB#                  ###+####+####         #
+             #BBB###BB#                                        #
+            ##BBBB BBB#                                        #
+            #BBBBBBBBB#                                        #
+            #BBBBBBBBB#     ################.+######           #     ####+#
+            ######+####     #bbb#bbbb#_____#..#,,,,#                 #bbbb#
+                            #bbb#bbbb#_____#..#,,,,                  #bbbb#
+                            #bbb#bbbb#_____#..#,,,,#                 +bbbb#
+                            #bbb#bbbb#_____#..+,,,,#                 +bbbb+
+                            ##+###+### ###+#.+#,,,,#                 #bbbb#
+                                            ..#,,,,#                 #####
+                                           ...#w,,,#
+                                ##+#########+####+## #
+                               #bbbbb#bbbbb#bbb#kkk# #
+                               #bbbbb#bbbbb#bbb+kkk#b#
+                               #bbbbb#bbbbb#bbb#kkk+ #
+                               #bbbbb#bbbbb#bbb#bbb# #
+                               #bbbbb#bbbbb#bbb#bbb# #
+                               #################bbb# #
+                               #kkkkkkkkkkk#   #bbb# #
+                               #kkkkkkkkkkk### #####
+                               #kkkkkkkkkkkk#
+                               #kkkkkkkkkkkk#
+                               #kkkkkkkkkkkk#
+                               #kkkkkkkkkkkk#
+                               #kkkkkkkkkkkk#
+                               #######+#####
+
+
+
+
+
+
+
+                                                                                                       #####++###########+#
+                                                                                                       #ssssssssssss#fffff#
+                                 #####                                                                 #ssssssssssss#fffff#
+                                 +---+                                                                 #ssssssssssss#fffff#
+                                 #---#                                                                 #ssssssssssss+fffff#
+                                 ##+##                                                                 #ssssssssss###fffff#
+                                                                                            ############ssssssssss+fffffff#
+                                                                                            #dddddddddd+ssssssssss#fffffff%
+                                                                                            +dddddddddd#ssssssssss+fffffff#
+                          #+#######                                                         #dddddddddd+ssssssssss+fffffff#
+                          #ddddddd#                                                         #dddddddddd+ssssssssss#######+#
+                          #ddddddd#                                                         #dddddddddd#ssssssssss+BBB#
+                          #ddddddd#                                                         +dddddddddd#ssssssssss#BBB#
+                          #ddddddd+                                                  ##+#+#+#####+##+###ssssssssss+BBB#
+                          #ddddddd#                                                  #bb#dddddddddddddd#ssssssssss#BBB#
+                          #ddddddd#                                                  #bb+ddddddddddddddd#+####ssss#BBB#
+                          +ddddddd#                                                  ##+#ddddddddddddddd#bbbb+ssss#ddd#
+                          #ddddddd#                                                     #ddddddddddddddd#bbbb######ddd+
+                          #ddddddd#           ############                              #ddddddddddddddd+bbbb#bbbb+ddd#
+                          ##+###+###+         #ssss#BBBBB#                              +ddddddddddddddd#bbbb#bbbb#ddd#
+                           +     +bbb         +ssss+BBBBB#                              #ddddddddddddddd#bbbb#bbbb#ddd#
+                                 #bb##        #ssss#BBBBB#                              #ddddddddddddddd+bbbb#bbbb#ddd#
+                                 #bbb#        ###%####+###                              #ddddddddddddddd#bbbb#bbbb#ddd#
+                                 #bbb#      ###bbb#uuuuuu#                              #ddddddddddddddd#bbbb+bbbb#ddd#
+                                 #bbb#      #bbbbb#uuuuuu#                              ######+###+###+##+##########+##
+                                 #bbb#      #bbbbb#uuuuuu#                              .......................
+                                 #bbb#      #bbbbb#uuuuuu##                             .......................
+                                 #bbb#      +bbbbb#uuuuuuu#
+                                 #bbb#      #bbbbb#uuuuuuu#
+                                 #bbb#      #bbbbb#uuuuuuu#
+                                 ##+##      #bbbbb#uuuuuuu#
+                                            #bbbbb#uuuuuuu#
+                                            #bbbbb#uuuuuuu#
+                                            #bbbbb#uuuuuuu#
+                                            #bbbb%#+######
+                                            #######
+                                            #bbbbb#
+                                            +bbbbb+
+                                            #bbbbb#
+                                            #######
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                 ######+####
+                                                 #dddddddddd#
+                                                 #ddddddddddd#
+                                                 #ddddddddddd#
+                                                 #ddddddddddd#
+                                                 #ddddddddddd#
+                                                ##ddddddddddd#
+                                                #dddddddddddd#
+                                                #dddddddddddd#
+                                                #dddddddddddd#
+                                                #dddddddddddd#
+                                                #######+######
+
+                                                                                          ##########
+                                                                                          #dddddddd##
+                                                                                          #ddddddddd#
+                                                                                       ####ddddddddd#
+                                                   ####+####                          ##dddddddddddd#
+                                                  ##dddddddd#                         ##dddddddddddd#
+                                                  #dddddddddd#                        ##dddddddddddd#
+                                                  #dddddddddd#                        ##dddddddddddd#
+                          #########               #dddddddddd+                        ##dddddddddddd#
+                          #bbbbbbb#               +dddddddddd+                        ##dddddddddddd#
+                          #bbbbbbb#           #####dddddddddd#                        ##dddddddddddd#
+                          #bbbbbbb#           #ddd+dddddddddd+                        ##dddddddddddd#
+                          #bbbbbbb#           #ddd#dddddddddd#                        ##dddddddddddd#
+                          #bbbbbbb+           #ddd#dddddddddd#                        ###############
+          ######          #bbbbbbb#           #ddd#dddddddddd#
+          #bbbb #         #bbbbbbb#           #dddddddddddddd#
+          #bbbbb#         #bbbbbbb#           #ddddddd#+######
+          #bbbbb#         #########       ##+#####+####kk+   +
+          #bbbbb#         #bb#            #bbbbbbbbbbb#kk#####
+          ###+###         #bb#            #bbbbbbbbbbb#kkkkkk#
+                          #bb#            #bbbbbbbbbbb#kkkkkk#                        #####################+######
+                           #+             #bbbbbbbbbbb#kkkkkk#                                   #        #      #
+                                          #bbbbbbbbbbb+kkkkkk#                                   #        #      #
+                                          #bbbbb#bbbbb#kkkkkk#                                   #        #      +
+                                          #bbbbb##############                                   +               ###########
+                                          #bbbbbbbbbb#                                           #        +      #
+                                          #bbb#bbbbbb#                                           #        #      #
+                                          #####bbbbbb#                                           #        #      #
+                                          #,#bbbbbbbb#                                ############               #
+                                          #l#bbbbbbbb#                                #ssssssssss#        ###### #
+                                          +l+bbbbbbbb#                                #ssssssssss#       #####
+                                          #l#bbbbbbbb#                                #ssssssssss#
+                                          #l##########                                #ssssssssss#
+                                          #l#  T                                      #ssssssssss#
+                                          #l#                                         #ssssssssss+
+                                           l#  T                                      +ssssssssss#
+                                          #+#                                         #ssssssssss#
+                                                                                      #ssssssssss#
+                                                                                      #ssssssssss#
+                                                                                      ####ssss####
+                                                                                         ###ss#
+                                                                                            ##
+
+
+
+
+
+
+
+
+
+                                         +      +      +
+
+                           ##########
+                           #ssss#sss#    ##+##
+                           #ssss#sss#    #BBB##
+                           #ssss#+###    #BBBB#
+                           #ssss+BBB+    +BBBB#
+                           ##+#######    +BBBB+
+                 +          #BBBBBBB+    +BBBB#
+                            #BBBBBBB#    ######
+                       ###+##BBBBBBB#    ##B+B##
+    #                  #uuuu#BBBBBBB#    #BBBBB#
+    ##       +        #uuuuu+BBBBBBB#    #BBBBB#
+    #                 +uuuuu#BBBBBBB+    #BBBBB#
+    #                 ###uuu#BBBBBBB#    #BBBBB#
+    #        #  #    ########+####%##    +BBBBB+
+    #           #    #llllllllllllll+    #BBBBB###+##
+    #           #   #lllllllllllllll#   ##BBBBBB#BB##
+    #    ##+#####   #lllllllllllllll#    #BBBBB#BBB##
+    #               #lllllllllllllll######BBBBB#BBB+
+    #               #lllllllllllllll+bbbb#BBBB######
+    #               +lllllllllllllll#bbbb#B####
+    #               #lllllllllllllll#bbbb###
+    #                ##lllllllllllll+######
+    #                 ##llllllllllll#kkkkk#
+#####                   ##llllllllll#kkkkk#                                            #######
+                         ####+#############                                 ############sssss#
+                                                                            #..........#sssss#
+                                                                            #..........#sssss#
+                                                                            #..........#sssss#
+                                                                            +..........+sssss#
+                                                                        #####..........#sssss+
+                                                                        #___#..........#sssss#
+                                                                        #___######+#+###sssss#
+                                                                        #___+.......sssssssss#
+                                                                      .####+##.#..+######ssss#
+                                                                     ..#................#ssss#
+                                                                     ..#................+ssss+
+                                                                     ..#................+ssss#
+                                                                     ..#................####+#
+                                                                     ..#.................#   #
+                                                                       #.................+    .
+                                                                       #.................#
+                                                                       #....... .........+
+                                                                       ##########  .
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                           ###########                                                      ##+#######
+                           #tttt#tttt#                                                      #........#
+                           #tttt#tttt##########                                             .........#
+                           #tt#t#tttt#HH#bbbbb#                                    ######+####+##+#+##
+                           #tt+t+tttt+HHbbbbb##                                    #rrrrrrrrrrrrrr+rr#
+                           ####t#tttt#HH#bbbb#                                     #rrrrrrrrr+rrrrrrr#
+                              ########HH#bbbb##                                    +rrrrrrrrr#rrrr#rr+
+                                     #HH#bbbbb+                                    #rrrrrrrr##+####rr#
+                               #######HH+bbbbb#                                    #rrr+rrrr+  +  +rr#
+                              ##bbbb#####bbbbb#                                    #####+#####+# #####
+                              #bbbbbbbbbbb#bbb#                                  T
+                              +bbbbbbb#bbb#bbb#
+                              #bbbbbbbbbbb#bbb#
+                           #######+############
+                           #sss s#
+                           #sssss#
+                           #sssss#
+                           #sssss#
+                           #sssss#
+                           #sssss#
+                           #######
+                                  ######+###
+                                  #BB#BBBBB#
+                                  #BB#BBBBB##
+                                  #BBBBBBBBB##
+                                  #BBBBBBBBBB#
+                                  #BBBBBBBBBB#
+                                  #BBBBBBBBBBB#
+                                  #BBBBBBBBBBB#
+                                  #+###########                                  .........
+                                          +                                      .......
+                                  #       #                                      ..........
+                                  #
+                                  #
+                                  +
+                                  #
+                                  #
+                          #########
+                               #
+
+                               #
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                                    #
+                                                ######
+                                                #BBBB#
+                                                +BBBB#                                                             #
+                                                #BBBB#
+                                                #BBBB#
+                                                #BB###
+                                                +BBB#
+                                                ##+###
+                                                +bbbb#
+                                                +bbbb#
+                                                #bbbb#
+                                                ######
+                                ######
+                              # #bbbb#
+                              # #bbbb#                                                          ####
+                              ###bbbb#                                                          #bb###
+                              # ####+##                                                         #bbbb#
+                                 #lllll######                                                   #bbbb#
+                                 #lllll#____#                                                 #+###bb#
+                                #llllll#____#                                                 #www#bb#
+                                 #lllll+____#                                              ...+www+bb+
+                                 #lllll#____#                                             #####www#bb#
+                                ##lllll#____#                                          # ##ww#wwww#bb#
+                                #llllll#____#                                          #wwwwwww##+####
+                                #####+###+####+###                                     #wwwwwwwwwwwww+
+                                #bb#bbbb_________#                                     ##wwwwwwwwwww+#+###
+                                #bb+bbb##+####+###                                      #wwwwwwwwwww#ssss#
+                                #bb#bbb#bbb#     #                                      ###wwwwww#+#sssss#
+                                #bb#bbb#bbb#     #                                        #wwwwww#sssssss#
+                                #bb#bbb#bbb#     #                                        ##wwwww#sssssss#.
+                                ##################                                         ##wwww#sssssss#.
+                                                                                            #wwww#sssssss+.
+                                                                                            #wwww#sssssss#.
+                                                                                     ###### #wwww+sssssss+.
+                                                                                     #,,,,# #wwww#sssssss#
+                                                                                     #,,,,# #wwww#sssssss#
+                                                                                     #,,,,# ##+# ####sss##
+                                                                          ##### ## +##,,,,#         #s##....
+                                                                          #bbb#,,,,,,,,,,,#          ##.....
+                                                                          #bbb#,,,,,,+,,,,#           #.....
+                                                                          #bbb+,,,,,,##+###           +.....
+                                                                          #bbb#,,,,,,,,,,,#           #.....
+                                                                          #bbb#,,,,,,,,,,,+           #.....
+                                                                          #bbb#,,,,,,,,,,,#           #.....
+                                                                          #bbb#,,,,,,,,,,,#
+                                                                          #+#++,,,,,,,,,,,#
+                                                                          #kkk,,,,,,,,,,,,+
+                                                                          #kkk#,,,,,,,,,,,#
+                                                                          #kkk#,,,,,,,,,,,#
+                                                                          #kkk+,,,,,,,,,,,#
+                                                                          #kkk#,,,,,,,,,,,#
+                                                                          #######++####+%,#
+                                                                          #________#,,,,,,+
+                                                                          #________#,,,,,,##
+                                                                          +________+,,,,,,,#
+                                                                          #________#,,,,,,,#
+                                                                          #________#,,,,,,,#
+                                                                          #________#,,,,,,,#
+                                                                          ##################
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                                     .
+                                                                                                                  ...
+                                                                                                                 .....
+                                                                                                                ......
+                                                                                                               .......
+                                                                                                               .......
+                                                                                                               .......
+                                                                                                               ......
+                                                                        ################# #                    .....
+                                                                     #####               ## ####               ....
+                                                                     #..##         .......#  ............. ..  .. .
+                                                                     #...#         .......#               #
+                                                                     #...#         .......#               .
+                                                                     ##+##         .......#                .
+                                                                   ..#...#         .......+                .
+                                                                      ...#         .......#
+                                                                     #...#           ......
+                                                                     #...#         .......
+                                                                     #...#          ......
+                                                                     ####
+
+
+
+
+                                                     #
+                                                   #
+                                                      ###+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                 #+##                                                                       # ####
+                                 #bb#                                                                       #uu#u#
+                                 #bb#                                                                       #uuuu#
+                                 +bb+                                                                       #uuuu+
+                                 #bb#                                                                       ######
+                                 #++#                                                                            +
+                                  T +
+                                 ##+#
+                                 #bb#  o
+                                 +bb+  o                                                #+#####+#+   +
+                                 ##+#  o                                                        #
+                                                                                                #
+                                                                                           #    #    #
+                                                                                           +         #
+                                                                                           #    #    #
+                                                                                        #++### ##    #
+
+
+                                                                                                    .
+                                                                                                    .                      ....
+                                                                                                    .                      ...
+                                                                                                    .                      ..
+                                                                                                    . ####+###             ..
+                                                                                            ..      . #BBBBBB## T
+                                                                                            ...     . #BBBBBBB##
+                                                                          +                 ...     . #BBBBBBBB#
+                                                                                            ...     . #BBBBBBBB#
+                                                                                            .....   . +BBBBBBBB+
+                                                                                            ....... . #BBBBBBBB#
+                                                                                            ....... . #BBBBBBBB#    ####+##
+                                                                                                      #BBBBBBB##    # # #
+                                                                                                      ##BBBBBB#     ###   #
+                                                                                                       ###+####     ###   #
+                                                                                                                     ##++##
+
+
+                                                 +                                      ##+###
+                                                                                      #..#+###
+                                                                            # .....   #......#
+                                                                            +....... .#......#
+                                                                            #.....#.. #......#
+                                                          ...               #.....#.  +......+
+                                                         .  .               ###########......#
+                                                    . .......#                        #......#
+                                                  . .........#                        #......%
+                                                ########.....#                        ####+###
+                                                #bbbbbb#.....#
+                                                #bbbbbb#.....#
+                                                #bbbbbb#.....#
+                                                #+####+#.....#
+                                                .............#
+                                                .......+.....#
+                                                ########.....#
+                                                .......#.....#
+                                                .............#
+                                                .............#
+                                                .............#
+                                                ......    ...#
+                                                ......
+                                                ......
+                                                .....
+
+        #
+        +
+                                                    .....
+                                                    .....
+                                                    .....
+                 +                                  .....
+            ......                                  .....
+            ......                                  .....
+            ......                                  .....
+            #+####
+             .....%
+             .....#.....
+      #+##   .....+......###+##
+      #bb####.....#+#+##+#....#
+      ####bb#+#####.#.#..+....#
+      +bb+bb#-#..+s+####.##...#
+   ####+##+##.#..#sssss#..##+##
+   #.+hhhhhh+.+..#sssss#......#
+   #.+hhhhhh###..#sssss+......#
+   ####+#+####+###sssss####...%
+      #bbbbb#ssss#sssssbbb#...#
+    . #bbbbb#sssssssss#bbb+...#
+    ..#+##+%#+#%##ssss+bbb##+##
+    ..+bb#BBBB+bb+ssss##+##kkk#
+    ..#bb#BBBB%bb#ssssssss+kkk#
+    ..#bb#BBBb#bb#ssssssss#kkk#
+    T+#########+###+###########
+     #...........#
+     #...........#
+     #...........+
+     #...........#
+     #...........#
+     #############                                                         ##############
+                                                                           #bbb#dddd#bbb#
+                                                                           %bbb+dddd+bbb#
+                                                                           #bbb#dddd#bbb##
+                                                                           #bbb#dddd#bbbb#
+....                                                                  ###+######+#++######
+....                                                                  #nnnnnnnnnn+nnnnnn#
+...                                                                   #nnnnnnnnnn#nnnnnn#
+                                                                      #nnnnnnnnnn#nnnnnn#
+                                                                      #nnnnnnnnnn+nnnnnn#
+                                                                      #nnnnnnnnnn#nnnnnn#   ###################
+                                                                      #nnnnnnnnnn#nnnnnn#   #sssssssss#BBBBBBB#
+                                                                      ##+#########nnnnn#    #sssssssss#BBBBBBB#
+                                                                                 #######    #sssssssss#BBBBBBB#
+                                                                                 +   +      #sssssssss#BBBBBBB#
+                                                                                 #   #      +sssssssss+BBBBBBB#
+                                                                                 #   #      #sssssssss+BBBBBBB#
+                                                                                 ##+##      #sssssssss##BBBBBB#
+                                                                                            #ssssssss#  #######
+                                                                                       ###+ #ssssss#
+                                                                                            ########
+
+
+
+
+
+
+
+
+
+
+
+
+                         #                         ....
+                         +                        +...#
+                         #                        ##.##
+                         #
+                         #
+                         #
+                         #
+
+                                     #####
+                                  ..###           ....
+                                 .. #           ......
+                               .....           .......
+                            .......#          ..... ..
+                         ...#####            ###+## .T
+ #                       ...#...#            #HHHH##
+                         ...#..              #HHHHH#
+                         ####                #HHHH##
+                         ....                #HHHH#  ######
+                          . .T               #HHHH#  #hhhh##
+                          ...                #HHHH# ##hhhhh#
+                            .                ########hhhhhh#
+                          ...                #...#hhhhhhhhh#
+                                             #...#hhhhhhhhh#
+                                             #...#hhhhhhhhh#
+                                             #...#hhhhhhhhh#
+                                             #...#hhhhhhhhh#
+                                             ###############
+
+                               ######## ##
+
+
+                                                                                                  #      #######
+                                        ######+###                                                +      +bbbbb+
+                                       ##BBBBBBBB#                                                 #####+#+#####
+                                      ##BBBBBBBBB#                                                    #bbbbb
+                                     ##BBBBBBBBBB#                                                    #bbbbb####
+                                    ##BBBBBBBBBBB#                                                    #bbbbbbbbb#
+                                   ##BBBBBBBBBB####                                                   #bbbbbbbbb+
+                                   #BBBBBBBBBBB#kkk###                                                #bbbbbbbb #
+                                   #BBBBBBBBBBB#kkkkk#                                                #bbbbbbbbb#
+                                   #BBBBBBBBBBB+kkkkk#                                                +bbbbbbbbb#
+                                   #BBBBBBBBBBB+kkkkk#                                                #bb#bb####+##
+                                  ##BBBBB####+######## #                                              #bbb#b#bbbbb#
+                                  ##BBBBBBB#b.........##                                              #bbbbbbbbbbb#
+                                   ##+##BBB#..........#                                               #bbbbb##+#bb#
+                                   ##B.#BBB#..........#                                               #bbbbb#  #bb#
+                                    #B.#####...........                                               #bbbbb+  #b#
+                                     #t#..............#                                               ########+#
+                                      ##.........                                                         #
+                                         ........                                                         #           #
+                                          .......                                                         #
+
+                                                                                                          #
+                                                                                                  #   #######+        +
+                                                                                                  #   +bbbbbb
+                                                                                                  #####b##bb#         #
+                                                                                                  #bbbbbbbbb#         #
+                                                                                                  #bbbbbbbbb#         #
+                                                                                                  #bbbbbbbbb#         #
+                                                                                                  #bbbbb#bbb+         #
+                                                                                                  ###########       # #
+
+
+
+
+
+
+
+                                                                                                                   ########+###
+                                                                                                                   #____#BBBBB#
+                                                                                                                   #____+BBBBB#
+                                                                                 #######+#############             #____#BBBBB#
+                                                                                 #BBBBBBBBBBBBBBBBBBB#             #____#BBBBB#
+                      #########   . ..                                           #BBBBBBBBBBBBBBBBBBB#             #____#BBBBB#
+                     #ssssssss#  ....                                            #BBBBBBBBBBBBBBBBBBB#             #____#BBBBB#
+                     #ssssssss#.......                             #####         ##%####BBBBBBBBBBBBB#             ###+ #B#BBB#
+                     #ssssssss##########                                               #BBBBBBBBBBBBB#                  #BBBBB#
+                     #ssssssss#ssssssss#                                         #     +BBBBBBBBBBBBB+                  +BBBBB#
+                     #ssssssss#ssssssss#                                         #     #BBBBBBBBBBBBB#                  #BBBBB#
+                     #ssssssss#ssssssss#                                      ####     #BBB#+#########                  #BBBBB#
+                     #ssssssss#ssssssss#                                      +  +     #BBB#                            #BBBBB#
+                     #ssssssssssss#ssss#                                      ####     #BBB#                            #BBBBB#
+                     ###ssssssssss###+##                                         #     #BBB#                            ###+###
+                       #ssssssssss#ssss+                                          ##   ###+####
+                      ##ss ssssssssssss+                                          #####
+                   ###a#+######ssssssss#####                                             #
+                   #aaaaaaaaaa#ssssssss+bbb#
+                   #aaaaaaaaaa#ssssssss#bbb#
+                   #aaaaaaaaaa#ssssssss#####
+                   ##aaaaaaaaa+ssssssss+b  #
+                    #+##aaaaaa#++#####s# ###
+                    #aaaaaaaaa%      # +bbb#
+                    #aaaaa#aaa#        #bbb#                                          .
+                    #aaaaaaaaa#        #bbb#                                      ##.#.                  +
+                    ###########        #####                                        ....
+                    #bbbbbbbbb+        +   #                                      ##.....
+                    #bbbbbbbbb#        #   #                                      #.. ...
+                    #bbbbbbbbb#   ######   #                                      #.. ...
+                    #bbbbbbbbb#   #bbbb+                                          +..
+                    ###########  #####b#                                          #..
+                    #bbbbbbbbb#  #bbbbb#
+                    #bbbbbbbbb#  #bbbbb+                                             .
+                    #bbbbbbbbb+  #bbbbb#
+                    #bbbbbbbbb#  #######
+                    #bbbbbbbbb#  #bbbb+
+                    #bbbbbbbbb#  #bbbb#
+                    ###########  ######
+                                           #
+                                           #
+                                           + ###+###
+                                           # ###+ ##
+                                           # #    ##
+                                           # #
+                                           # #    #
+                                           # #    #
+                            ######         # ######
+                            #uuuu#                 #
+                            #uuuu#                 #                                    ######
+                            #uuuu#                                                      .....#
+                            #uuuu#                 #                                    .....#
+                            #uuuu#                                                      .....#
+                            #uuuu#                                                      .....#
+                            #u##+##                                                     .....#
+                            # #www#                                                     .....#
+                            # #www#                                                     ##.#
+                            #+#####       :::::::::::
+
+
+
+
+
+
+
+
+
+
+
+              ######
+               #uuu#
+               #uuu#
+               #uuu#
+               #uuu+
+               #uuu#
+  #+#####+######uuu#
+  #uuuuuuuuuuuu#uuu#         #                                                         #
+  #uuuuuuuuuuuu#uuu#         #  #####+#######                                          #######
+  ##uuuuuuuuuuu#uub#         #  #kkkkkkkkkkk#                                          #_____#
+    uuuuuuuuuuuuuuu#         #  #kkkkkkkkkkk#                                          #_____#
+   #uuuuuuuuuuuuuuu#         #  #kkkkkkkkkkk#                                          #_____+
+   #uuuuuuuuuuuuuuu+         +  #kkkkkkkk#k#                                           #_____## #   ####+##
+   #uuuuuuuuuuuuuuu#         #  #kkkkkkkk#                                             #______##    #     #
+   #uuuuuuuuuuuuuuu#         +  +kkkkkkkk#                                             #_____###    #     #
+   #uuuuuuuuuuuuuuu#         ##+#+########                                             #_____#      #     #
+   #uuuuuuuuuuuuuuu#       ##sss#                                                      #_____#      #     #
+   #uuuuuuuuuuuuuuu+ #####+sssss#                                                      #_____#+####+#######
+   ######+########+#+#ssssssssss##                                                     #_____#    +                  ##+#++##
+         .+uuu_wwwu# #ssssssssssss##                                                    ##___+    #                     #___#
+   ######+#######w+#+#sssssssssssss#                                                     #___#    #                     #_#_####
+   #wwwwwwwwwwwwwwwww#sssssssssssss#                                                     ### #    #                     #______#
+   #wwwwwwwwwwwwwwwww#sssssssssss+s#                                                                                    #______#
+   #wwwwwwwwwwwwwwwww+sssssssssssss#                                                                                    #______#
+   #wwwwwwwwwwwwwwwww#sssssssssssss#                                                                                    #______#
+   #wwwwwwwwwwwwwwwww#sssssssssssss#                                                                                    #______#
+   #wwwwwwwwwwwwwwwww#sssssssssssss#                                                                                    #______+
+   ########wwwwwwwwww######+########                                                                                    #______#
+          ############                                                                                                  #______#
+                                                                                                                        #______#
+                                                                                                                        #______#
+                                                                                                                        #______#
+                                                                                                                        ########
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                       ####+#########
+                                                                                       #wwwwwwwwwwww#                         .
+                                                                                       #wwwwwwwwwwww#
+                                                                                       #wwwwwwwwwwww#                  ####   ..
+                                                                                       #wwwwwwwwwwww#                  + +    ..
+                                                                                       #wwwwwwwwwwww#                  #%#%   ..
+                                                                                       #wwwwwwwwwwww#                         ..
+                                                                                       ##wwwwwwwwwww#
+                                                                                        #wwwwwwwwwww#+
+                                                                                        #wwwwwwwwwww#....#..
+                                                                                        #wwwwwwwwwww##+###.. .   .
+                                                                                        #wwwwwwwwwww#wwww#.... .....
+                                                                                        #wwwwwwwwwwww#www+...#  ....
+         ######### +#########                                                           #wwwwwwwwwww#wwww#....#   ...
+         #hhhhhhhhhhh#bbbbbb#                                                           #wwwwwwwwwww######....#   ..
+         #hhhhhhhhhhh+bbbbbb#                                                           ###########+..........#   ....#
+         #hhhhhhhhhhh+bbbbbb#                                                                       ..........+   ....#
+         #hhhhhhhhhhh#bbbbbb#                                                                        ##.+###..#   ....#
+         #hhhhhhhhhhh#####+##                                                                        #.....##.........#
+         #hhhhhhhhhhh+bbbb%,#                                                                        #......#........##
+         #hhhhhhhhhhh#bbbbb,#                                        ::::::::::::::::::              #...............#.
+         #hhhhhhhhhhh#bbbbbb#                                                  :                     +......+........+.
+         #khhhhhhhhhh+bbbbbb#                                                                        #......#........#.
+         #khhhhhhhhhh#bbbbbb#                                                                        #......#........#.
+         #kkkkhhhhhhh#bbbbbb#                                                                        #......#........#.
+         #kkkkkkkk#+##bbbbbb#                                                                        ###+#####+#######.
+         #kkkkkkkk+BB+bbbbbb#                                                                        #......#..........
+         #kkkkkkkk#BB#bbbbbb#                                                                        .......#........#.
+         ##+##+####BB########                                                                        #......+........#.
+         #aaaaaaaa+BB+kkkkkk+                                                                        #......#........+.
+         #aaaaaaaa#BB#kkkkkk#                                                                        #......#........#.
+         #############kkkkkk#                                                                        ##+##############.
+              #slllll#####+##
+              #llllllll#wwww#
+              #llllllll+ww w#
+              #llllllll#wwww#                                                                            T
+              #llllllll#wwww#
+              #llllllll#wwww#
+              #llllllll+wwww#
+              #llllllll#wwww#                    #+###+#
+              ###llllll#wwww#                    #bbb#b#
+                #+#######+###                    #bbb#b#
+                                                 #bbb#b#
+                                                 #######
+                                                                                                               +
+
+
+
+
+             #         ######
+             #         #uuuu#
+             #         #uuuu+                                                               #####                  #####
+             #         #uuuuu##                                                             #  ########   #####   ##kkk#
+             #         #uuuuuuu#                                                            #  #BBBBBBB#  #BBB#  # kkkk#######
+                       #uuuuuuu#                                                            ## BBBBBBBB####BBB#  #kkkkk#     #
+             #         #uuuuuu                                                              #+#BBBBBBBBBBBBBBB#  #kkkkk#     #
+         #####         ## #+##                                                              #BBBBBBBBBBBBBBBBB+  #kkkkk+     #
+             #                                                                              #BBBBBBBBBBBBBBBBB#  +kkkkk#     #
+             +                                                                              #BBBBBBBBBBBBBBBBB#  ##k####     #
+                                                                                            #BBBBBBBBBBBBBBBBB#  #,,,,,#     #
+             #                                                                              #BBBBBBBBBBBBBBBBB#  #,,,,,#     #
+         #####               ###+####+#######++########                                     #BBBBBBBBBBBBBBBBB#  #,,,,,#     #
+         #   +               #sssss%kkkkkkkkkkkkkkkkkkk#                                    #BBBBBBBBBBBBBBBBB#  #,,,,,#     #
+         +   #               #sssss#kkkkkkkkkkkkkkkkkkk#                                    #BBBBBBBBBBBBBBBBB#  #,,,,,#     #
+         #####               #sssss#kkkkkkkkkkkkkkkkkkk#                                    #BBBBBBBBBBBBBBBBB#  #,,,,,#######
+                    ###+###  +sssss+kkkkkkkkkkkkkkkkkkk#                                      BBBBBBBBBBBBBBBB#  #,,,,,#
+         #          #kkkkk#  #sssss#kkkkkkkkkkkkkkkkkkk#                                      #BBBBBBBBBBBBBBB#  ###+###
+         #          #kkkkk#  #sssss#kkkkkkkkkkkkkkkkkkk+                                       ######+##B###BB+
+         #          #kkkkk#  #sssss#kkkkkkkkkkkkkkkkkkk#                                  ......#ssssssssss#BB#
+         #          #kkkkk#  #sssss##+##kkkkkkkkkkkkkkk#                                  ......+ssssssssBs##+#
+         #          #kkkkk#  #sssss#sss#kkkkkkkkkkkkkkk#                                  ......#ssssssssss#  #
+         #          #kkkkk#  +sssss#sss#kkkkkkkkkkkkkkk#                                  ......#sssssssss#####
+         #          ####+##  #sssss#sss#kkkkkkkkkkkkkkk#                                  ......#ssssss#s##BBB#
+         #               #   #sssss#sss######+####+#####                                 #######+ssssss+u+BBBB+    +
+         #               #   #sssss#####                                                 +      #+############# ####
+         #               #   #sssss#                                                     #      + ##.-,+B#bbbb#
+         #                   #sssss+                                                     #      #+########bbbb+
+         #               #   #sssss#                                                     #      # #   ##k#bbbb######
+         #               #    ##+####+#####                                              #   #  # +   ##,#bbbb#
+         #              :+    #wwww#bbbbbb+            +                                 ########+#############
+         +              :     +wwww+bbbbbb#                                              #
+         #     :+::::::::     #wwww#bbbbbb###+###+######                                 #
+                              #wwww#bbbbbb#bbbbb#bbbbbb#                                 #
+          #####+              #wwww########bbbbb#bbbbbb#                                 #                            #
+          #                   +wwww+bbbb+ #bbbbb#bbbbbb#                                 #                              #
+          #                   #wwww#bbbb###bbbbb#bbbbbb#                                 #                      #########
+          #                   #wwww######bbbbbbb#bbbbbb#                                 #                     ##wwwwwww#
+          #                ####+#+##    #####%+#########                                 #                     #wwwwwwww+
+          #                #BBBBBBB#                                                     #                     #wwwwwwww#
+          #                #BBBBBBB#.....                                                #                     ###+######
+                           #BBBBBBB#.....                                                #
+                           +BBBBBBB#.....
+          #####+######     #BBBBBBB+.....
+          #bbb#bbbbbb#     #BBBBBBB#.....
+          #bbbbbbbbbb#     ##BBBBBB#.....
+          #bbbbbbbbbb#      #############+###
+          #bbbbbbbbbb#
+          #bbbbbbbbbb#
+          +bbbbbbbbbb#
+          #bbbbbbbbbb#
+          #bbbbbbbbbb#
+          #bbbbbbbbbb#
+          #bbbbbbbbbb#
+          #####+######
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                      =
+                                                                                      =
+                                                                                      =
+                                                                                      ========
+                                                                                      =.=TTTT=
+                                                                                      ========
+
+
+
+                                                                               #
+
+
+                      #######+##
+                                                                       ########### ##
+                                                                       #..........##.#
+                                                                       #...........###
+                             # ###+#                                   #...........###
+                                 #                                     #...........##
+                                 #+####                                #...........#
+                                 #HHHH##    ## #############           #...........             ...
+                                 #HHHHH#                               #...........   .      .......              .........
+                                 #HHHHH#                               #...........   .      ........      #################
+                                 #HHHHH+                               #...........         ..........     #BBBBBBBBBBBBBBB#
+                                 #HHHHH#                               #...... ....         ............   #BBBBBBBBBBBBBBB#
+                                 #HHHHH#                               #..  ..  ...          ............  #BBBBBBBBBBBBBBB#
+                                 #HHHHH#                               #...........       .................#BBBBBBBBBBBBBBB#
+                                 #HHHHH#                                                      .............#BBBBBBBBBBBBBBB#
+                                 #HHHHH#                                                      .............#BBBBBBBBBBBBBBB#
+                                 #HHHHH#                                                      .............######+########+#
+                                 #HHHHH#                                                      .............######+####f##+ #
+                                 #HHHHH#                                                      .............#fffffffffffBf###
+                                 #HHHHH#                                                      .............#fffffffffffffff#
+                                 #HHHHH#                                                      .............#fffffffffffffff#
+                                 #HHHHH#                                                      .............+fffffffffffffff#
+                                 ###+###                                                      .............#fffffffffffffff#
+                                 #sssss#                                                      .............#fffffffffffffff#
+                                 #sssss+                                                      .............#fffffffffffffff#
+                                 #sssss#                                                                   #fffffffffffffff#
+                                 #sssss#                                                                   #fffffffffffffff#
+                                 #######                                             #### # #              ##ffffffffffffff#
+                                       #                                            .......                 #ffffffffffffff#
+                                       +                                              ....                  #ffffffffffffff#
+                                       #                                                                    ################
+                                 ####+##
+                                 #sssss#    ......
+                                 #sssss#    ......
+                                 #sssss#   #####..#####
+                                 #sssss#   %kkk#..+bbb#
+                                 #sssss#   #kkk+..#bbb#
+                                 #sssss#   #kkk#..#bbb#
+                                 #######   #####..#bbb#
+                                    ##      #kk+..#####
+                                            #kk+..#bbb#
+                                            #kk#..#bbb#
+                                            #kk+..#bbb#
+                                            #kk#..#bbb#
+                                            #####+#bbb#
+                                                #+#####
+
+
+
+
+
+
+                                      ################
+                                      #b--#bbbbbb#tttt####
+                                      #---#bbbbb##ttttttt#
+                                      +---#bbbbb##tt#tttt#
+                                      #---#%+##+#tttttttt#
+                                      #---------#tttttttt#
+                                      +----#----+tttttttt#
+                                      #---------#tttttttt
+                                      #---------#tttt####
+                  ####+####   ###+######+#####+####+##
+                  #BBBBBBB#   #bbbbbb#bbbbb#b----+ffff#
+                  #BBBBBBB#   #bbbbbb#bbbbb###+###ffff#
+                  #BBBBBBB#   #bbbbbb#bbbbb#     +ffff#
+                  #BBBBBBB#   #bbbbbb#bbbbb#     #ffff#
+                  #BBBBBBB+   #bbbbbb#bbbbb#     #ffff#
+                  #BBBBBBB#   ##bbbbb#bbbbb#     #ffff
+                  #BBBBBBB#   #bbbbbb#bbbbb#     #+##%#
+                  #BBBBBBB#   ##+###########     +
+                  #BBBBBBB#
+                  #BBBBBBB#
+                  #BBBBBBB#
+                  ####+####
+                  ###
+
+
+                 ###+###
+                 #bbbbb#                                                   ######
+                #bbbbbb#                                             #     #    #
+                #bbbbbb#                                             #     #    #
+                #bbbbbb#                                             +     #    #
+                #bbbbbb#                                             #     #    #
+                #bbbbbb#                                             #     #    #
+                ########                                             ####++####+#
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                       ###### #### ######
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                                      #
+                                                                                                      +
+                                                                                                      +
+                                                     .....                                            #
+                                                     .....                                            #
+                                                     .....                                            #
+                  #####                              .....                                            #
+                                                     .....                                      ###########
+                                                   . .....                                      #,,,,,,,,,#
+                                 #+#  ......         .....                                      #,,,,,,,,,#                  #
+                                   # #......#####+###.....                                      #,,,,,,,,,#
+                               #  +#+ ...... .......#.....                                      #,,,,,,,,,##########         #
+                                   # #......+ ......#.....                                      #,,,,,,,,,#aaaaaaaa#         #
+                               #   #  ......  ......%.....                                      #,,,,,,,#,#aaaaaaaa#         #
+                               ###+#+#......  ............                                      #########+#aaaaaaaa#
+                                      ......  ......#.....                                      #       # #aaaaaaaa#  ###### #
+                                              ......#.....                                      #        +#aaaaaaaa#  #      #
+                                          +#          #                                         #         ####+#####  #      #
+                                                                                                #         %aaaaaaaa#  #      #
+                                                                                                #         #aaaaaaaa#  #      #
+                                           + + #     +                                          #         #aaaaaaaa#  #      #
+                                           +                                                    #         #aaaaaaaa#  #      #
+                                                                                                ###########aaaaaaaa#  #      #
+                                                                                                          #aaaaaaaa#  #      #
+                                           ###+#######                                           #........##########  #      #
+                                           # aaaaaaaa#                                           #.............       #      #
+        #                                  #aaaaaaaaa#                                           #.............       #      #
+        +                                  #aaaaaaaaa#                                           ..............       #      #
+    #  +######+                            #aaaaaaaaa#                                           +............        #      #
+    #   #                                  ###########                                           #............        ########
+    #   #                                                                                        #............
+    ##+##                                                                                        ##########...
+    #aaa+                                                                                                   ..
+    +aaa#                                                                                                   ..
+    #aaa#                                                                                                   ..
+    #aaa# ###+############+# #+###############                                                              ..
+    #aaa#                                                                                                 ....
+    +aaa+                                                                                                .  ..         ######
+    #aaa#                                                                                             ===###############bbbb#
+    #####                                                                                             #------..+-------bbbbb#.
+                                                                                                      #^###%######+#####bbbb+.
+                                                                                                      #-#bbbbbbb#bbbbbb#bbbb#
+                                                                                                      #-#bbbbbbb#bbbbbb#bbb###
+                                                                                                      #-#bbbbbbb#bbbbbb#bbbbb#
+                                                                                                      #-#bbbbbbb#bb#bbb#bbbbb#
+                                                                                                      #-################bbbb##
+                                                                                                      #-#bbbbbbb#bbbbbb#bbbb#
+                                                                                                      #-#bbbbbbb#bbbbbb#bbbb#
+                                                                                                      #-#bbbbbbb#bbb#bb#bbbb#
+                                                                                                      #-#bbbbbbb#bbb#bb#bbbb#
+                                                                                                      #-#bbbbbbb#bbb#bb######
+                                                                                                      #+####### ########
+                          #
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                                                   ####
+                                                                                      #
+
+                                                                                      #
+                                   #
+                                                                                      #######
+                                                                                      #_____#
+                                                                                      #_____#
+                                                                                      #_____#
+                                                                                      #_____#
+                                                                                      ###+###
+
+
+
+                                                                                                               ########+#+#
+                                                                                                                    #     #
+                                                                                                                    #     #
+                                                                                                          #         #     #
+                                                                                                          #         #
+                                                                                                          #            +
+                                                                                                 #############
+                                                                                                 +bbbbbbbb%bb#
+                                                                                         #########bbb#b#bb#bb#                 #
+                                                                                         #kkkkkkkbbbbbbbbb#bb#                 #
+                                                                                         #kkkkkkkbbbbb###b+b##                 #
+                                                                                         #kkkkkkkkbbbbbb###+###+### #####      #
+                                                                                         #kkkkk.kkkbbbbb+kkkkkk+. # #hhh#      #
+                                                                                         #kkkkkkkkkkk#+#kkkkkk#+### #hhh#
+       ###########                                                                       #kkkkkkkkkkkkkkkkkkkk#...# #hhh#
+         # #     #                                                                       #kkkkkkkkkkkkkkkkkkkk+...# +hhh#
+         # #     #                                                                       #kkkkkkkkkkkkkkkkkkkk#...# #hhh#
+                 #                                                                       #kkkkkkkkkkkkkkkkkkkk#...# #hhh#
+         #       #                                                                       #kk kkkkkkkkkkkkk##+##...# #hhh#
+           #     #                                                                       #kkkkkkkkkkkkkkkk#___#...# #####
+           #     #                                                                       #kkkkkkkkkkkkkk#k+___#...#
+         # ++## +##                                                                      #kkkkkkkkkkkkkkkk+___+..
+                 +                                                                       ######### kkkkkkk#___#...
+                 #                                                                                  kkkkkk#___#..#
+                 +                                                                                   #kkkk+.+##.
+                 #                                                                                    #####.. .
+
+
+
+
+
+
+
+
+
+
+             ####.#......##
+             #.   ........#
+             # .  ........#
+             #... ........#
+             #... ........#.
+             #............#.....#
+             +.... .......+.....+
+             #.... .......#.....#
+             #.... .......#.....#
+             #............#.....#
+             #............#.....#
+             ###..........###+####+#########
+             %............      #aaaaaaaaa#+                                                 ........
+             #.............     #aaaaaaaaa##                                                 ........
+             #..... .......     #aaaaaaaaa##                                                 .....#...
+             #..... ......#     #aaaaaaaaa##                                               ####+####...
+             #............#     +aaaaaaaa ##                                               #BBBBBBB#####
+             #............#     +aaaaaaa   +                                               #BBBBBBBB#BB#
+             #............#      aaaaaaa# ##                                               #BBBBBBBB#BB#
+             #............#     ##+#+########.                                             #BBBBBBBB#BB#
+             ####+###+###+#+###+# +#uuuuuuuu#.                                          ####BBBBBBBB#BB#
+                           ........+uuuuuuuu#.                                             #BBBBBBBB#BB+
+                            .......#uuuuuuuu#.                                             #BBBBBBBB# +
+          ######    ...+.. ........#uuuuuuuu+.                                             #BBBBBBBB#  .
+          #wwww#    ...#.   .......#uuuuuuuu#.                                             #BBBBBBBB#
+          #wwww#    ...+.  ........#uuuuuuuu#.                                             ##########
+          #wwww#    ...    ........#uuuuuuuu+.                                                                      #########
+          #+#ww#    ...% . ........+uuuuuuuu#.                                                                              #
+          +bwww+    ...     #+#+#############.                                                                              #
+          ###+##    ...+..          ........                                  #+#########+###                               #
+          #____#.......#.. #                                                                                                #
+          #____+.......+...+                                                                                                +
+          #____# ......# . .                                                                                                #
+          #____##+#######+#+                                                                                                #
+          #____+   +                                                                                                        #
+          #____#                                                                                                            #
+          ######  ####+####+#######+#                                                                                       #
+                  #ddddddddddddddddd#                                                                                    #+##
+                  #ddddddddddddddddd#                                                                                     + #
+                  #ddddddddddddddddd#
+                  #ddddddddddddddddd#                                                                             .........
+                  +ddddddddddddddddd#                                                                             .........
+                  #ddddddddddddddddd#                                                                             .........
+                  #ddddddd+ddddddddd#                                                                            ..........
+                  #ddddddd#ddddddddd#                                                                           ...   .....
+                  #ddddddd+ddddddddd#                                                                                 .....
+                  #########+#########                                                               #........#        ....
+                                                                                                    #........#             .
+                                                                                                    +........#
+                                                                                                    #........#
+                                                                                                    #........#
+                                                                                                    ####+.####
+                                                                                                       ......#
+                                                                                                      .......
+                                                                                                      .......
+                                                                                                      .......
+                                                                                                      .......
+                                                                                                      .......
+                                                                                                      .......
+
+
+                                                                                                                         .
+
+
+
+
+
+
+
+
+  #
+                               #
+                               #
+
+
+
+
+
+
+                                  ..
+    #                              .. .
+    #                             ..  .           ###  ###
+    #                             .....      ..   #BBBBBB#
+                                   ..        .    #BBBBBB#
+                                 ......           #BBBBBB#
+            ######+#####   ######+###########     #BBBBBB#
+                               #bbb#b#bbbbbb#     #BBBBBB#
+                 #############.#bbb#b#bbbbbb#     #BBBBBB#
+                 #,,,,,,BBBBB#a#bbbbbbbbbbbb#     #BBBBBB#
+                 #,,,,,,BBBBBBB#bbbbb#bbbbbb#     #BBBBBB#
+                 #,,,,,,#BBBB#B#+###b#bbbbbb#     #BBBBBB#
+     #######     #,,,,,,#BBBBBB+bbbbbbbbbbbb+     #BBBBBB#
+     # uuuu#     #,,,,,,#BBBB#B#bbbbb#bbbbbb#     #BBBBBB#
+    #uuuuuu#     #,,,,,,#BBBB#B#bbbbbbbbbbbb#     #BBBBBB#
+    +uuuuuu#     #,,,,,,#BBBB#B#bbbbb#bbbbbb#     ##+#####
+    ###+##+#     #,,,,,,#BBBBBB#bbbbb#bbbbbb#
+    #bbbbbb#  ...#,,,,,,#BBBB####+######+####
+    #bbbbbb#  ...+,,,,,,+BBBB+sssswwwww#bbbb+
+    #bbbbbb#  ...#,,,,,##+######+#wwwww#bbbb#
+    ###+####  ...#,,,,,+.....#wwwwwwwww#bbbb#
+     #.....   ...###+##......+wwwwwwwww#bbbb#
+      .....   ........#......#wwwwwwww#bbbbb#
+     #.....   ........#......#wwwwwwwwbbbbbb#
+     #.....   ........#......###+##ww#bbbbbb#
+    .#................#......#bbbb#####b#####
+    .#................#......#bbbbbbbbbbb#
+   ..#.......................#bbbbbbbbbbb#
+   ..#........ ..............#bbbbbbbbbbb#
+     #........ ..............#bbbbbbbbbbb#
+     #.......................##+########+#
+     #.......................#bbbbbbbbbbb#                                                                      ##   #
+                          . .#bbbbbbbbbbb#                                                                   #       #
+                         #.###bbbbbbbbbbb#                                                                   #       #
+                         #...#bbbbbbbbbbb#                                                                   #       +
+                         #...#bbbbbbbbbbb#                                                                   #####+###
+                         #...#bbbbbbbbbbb#                                                                   #  +    #
+                         #...+bbbbbbbbbbb+                                                                   #  #    #
+                          ##.#bbbbbbbbbbb#                                                                   +  # +  #
+                             #+########+##                                                                   #  #....#
+                             ... ........                                                                    #  #....#
+                             ...                                                                             ####+####
+                              ..
+                              ..
+                              ..
+                              ..
+
+
+
+                                                                   .....
+                                                                   .....
+                    ######++######                                 .....
+                    #BBBBBBBBBBBB#                                 .....
+                  ###BBBBBBBBBBBB#                                  ....
+                    #BBBBBBBBBBBB#                                  ....
+    +               #BBBBBBBBBBBB#                                  ....
+                    #BBBBBBBBBBBB#
+                    +BBBBBBBBBBBB#
+                    #BBBBBBBBBBBB#
+                    #BBBBBBBBBBBB#
+                    #######+########
+                          +BBBBBBBB#
+                          #BBBBBBBB+
+                          #BBBBBBBB#
+                          ###########                                   ################
+                                    ##        #                         #rrrrrrrrrrrrrr#
+                                     ############ #                     #rrrrrrrrrrrrrr#
+                                        ########.                       #rrrrrrrrrr#rrr#
+                                        #    .#.                        #rrrrrrrrrrrrrr#
+                                        #    .#                         #rrrrrrrrrrrrrr#
+                                        #   ..#                         #rrrrrrrrrrrrrr#
+                                        #   ..#                         #rrrrrrrrrrrrrr#
+                                        #  ...#                         #rrrrrrrrrrrrrr#
+                                        #    .# .                       #rrrrrrrrrrrrrr#
+                                        #.....#..                       #rrrrrrrrrrrrrr#
+                                        #.....#..                       #rrrrrrrrrrrrrr#
+                                        #.....#..                       #rrrrrrrrrrrrrr+
+                                        ##+#####.                       #+######+####+##
+                                        ... . #                         #bbbbbbbbbb+bbb#
+           ###                          ...+...                         #bbbbbbbbbb#bbb#
+           ..#                          ...#.                           #bbbbbbbbbb#bbb#                    ..
+           ..#                          ...#. .                         +bbbbbbbbbb#####                    ..
+           ..#                          ... .##                         #bbbbbbbbbb#                        ....
+           ..#                                #                         #bbbbbbbbbb#                         ...
+           .##            ######    +    ...                            #bbbbbbbbbb#                          ...
+                         .#llll+         ...  ..                        ########+###                           ... .
+                         .#llll#        ##+###+#                          #swb_+                                ...
+                         .+llll#        #...#..#                          ######                                ...
+                         .#llll#         . .#..#                                                                 ..
+                         .####+#####+# ##...#+%#                                                                 ..
+                           #sssssss#....#...+..#                                                                 ..
+                           #sssssss+....#...####                                                               ....
+                     #######sssssss#........+                                                                  ....
+                     #bbbbb#sssssss#....#...#                                                                 .....
+                     #bbbbb###sssss#....# .                                                                  ...
+                     #bbbbb#.#sssss#...##                                                       ....        ...
+                     #bbbbb#.##+####...#                                                          .        ...
+                     ###+###.......+...+                                                        .         ...
+                     ..................#                                                       .         .....
+                     ###+####+#   +                                                                     .....
+                     #bbbbb#                                                                           .......
+                     #bbbbb#                                                                           ..    .
+                     #bbbbb#                                                                           .     .
+                     #bbbbb#
+                     ####+
+
+
+
+
+
+
+
+
+
+
+
+
+                      #####
+                    + #HH ##
+                      #HHHH#
+                      #HHH#                                                                                                    .. .
+                 #+######+#######                                                                                              ....
+                    #wwwww+HHHHH#                                                                                              ....
+                    #wwwww#HHHHH#                                                                                              ....
+                    +wwwww#HHHHH#                                                                                              ....
+                    #wwwww#wHHHH#                                                                                              ....
+                    #wwwww+HHHHH#                                                                                              ....
+                    #wwwww#HHHHH#
+                    #####+###+###
+
+
+     #
+                                         #####+###
+                           #             #bbbbbbb#
+                                         #bbbbbbb#
+                 #####                   #bbbbbbb#
+                 #BBB#                   +bbbbbbb+
+                 #BBb#                   #bbbbbbb#
+                 +BBB#+#                 #bbbbbbb#
+                 #BBB# #       #####     #bbbbbbb#
+                 #BBB#s#       #bbb+ #########+###+#####                ############
+                 #bb#ss#       #bbb# #bbbbb#sssss#kkkkk#                #     #    #
+                 #bb#ss#       ##### #bbbbb+sssss#kkkkk#                +     #    #
+                 +bb#ss#       #bbb# #bbbbb#sssss#kkkkk#                #     #    #
+                 #bb%ss#       #bbb+ #bbbbb#sssss#kkkkk#                #     #    #
+                 ##+#+##       #bbb#  #bbb+ssssss#kkkkk#                #     #    #
+                               #####  #b+b#ssssss#kkkkk#                #     #    #
+                                       ##ssssssss#kkkkk+                ##### #  ###
+                                        #ssssssss+kkkkk#           .  . #     #....#
+                                        ###+##+#s#kkkkk#           .          #....+
+                       +               #wwwwwww#s+kkkkk#                #     #....+
+             #         #              #wwwwwwww#s#kkkkk#                      #....#
+                       +              #wwwwwwww####+####                #.....#....#
+             #         #              #wwwwwwww+uuuuuuu#                      ######
+                       #              #wwwwwwww#uu####u#
+                       #              ##www++ww#uuuuuuu#
+                       +               ####++#####uuuuu#
+                       #                         #uuuuu#
+             ########+##                         #uuuuu+
+                                         ###+#####+#####
+                                         +    #sssssss#
+                                              #sssssss#
+                                              #sssssss#
+                                              #sssssss#
+                                              #sssssss#
+                                              +sssssss#
+                                   ########   #sssssss#
+                                   #______#   #sssssss#
+                                   #______#   #sssssss#
+                                   #______#   #sssssss#
+                                   #______+   ##ssssss#
+                                   ##_____#     #######
+                                    #_____#
+                                     #____#
+                                     ######
+                                      #####
+
+
+
+
+              ######
+              #BBBB#
+              #BBBB#
+              #BBBB#
+              ###+##
+
+
+
+
+
+
+
+           ########...
+          #BBBBBBB# ..
+         #BBBBBBBB#...
+         #BBBBBBBB#...                  #+###
+        #BBBBBBBBB#...                 #bbbb#
+        #BBBBBBBB+##..                 #bbbb#
+        +BBBBBBBB# ###                 #bbbb#
+        #BBBBBBBB###s#                 #bbbb#
+         BBBBBBBB+Bss#                 #bbbb#
+        #BBBBBBBB#sss#                 #bbbb#
+        #BBBB#BBB#sss#                 #bbbb+
+        #BBBBBBBB#sss#                 +bbbb#
+        +BBBBBBBB#sss#                 #bbbb#
+        ####+#B###ss##                 #bbbb#
+        #bswbbB%B#ss                   #bbbb#
+        ####+#%#+#####                 #bbbb#
+        #bbbbbbbb##                    #bbbb#
+        #bbbbbbbb#                     #bbbb#                                    ......
+        #bbbbbbb##                     #bbbb#                                   .... ..
+        #bbbbbb##                      ##+###                                     .....
+         #######                                                                  .....
+
+
+
+
+
+
+
+
+
+                                                                                                                .......
+                                                                                                                .........
+                                                                                           .                    .........
+                                                                                          ...####+#####         .........
+                                                                                          ...#BBBB#bbb#         .........
+                                                                                           ..#BBBB#bbb#         .........
+                                                                                           ..+BBBB#bbb#         .........
+                                                                                          ...#BBBB#bbb#         .........
+                                                                                          ...#B########         .........
+                                                                                          ...#BBBBBBBB#
+                                                                                          ...#BBBBBBBB#
+                                                                                          ...+BBBBBBBB#
+                                                                                          ...#BBBBBBBB#
+                                                                                          ...#BBBBBBBB#
+                                                                                          ...##########
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                     # +
+                                     #+#
+                                    ##+#  #
+                                     + #  #
+                                 ##+##### #
+                                     #
+                                     +
+                                     #
+                                     #
+                       # # ###+#############
+                       #   #....#bbbb#
+                       #   #....#bbbb##
+                       #   #....#bbbb#
+                     ####+##....#bbbb#
+                     ...........###+######+#
+                     ...........+..........+
+                     ...........%..........%
+                     ......#... # .  ......#
+                     ......#..       ......#                                                                             ..
+                     .......#          ##.#                                                                          . .....
+                     %###+##                                                                                         .......
+                        #                                                                                            . ###+###.
+                                                                                                                     ..#bbbbb##
+                                                                                                                     ..#bbbbb##
+                                                                                                 ##########+###      ..#bbbbb##
+                                                                                                 #BBBBBBBBBBBB#      ..+bbbbb##
+                                                                                                 #BBBBBB#BBBBB#      .##bbbbb##
+                                                                                                 #BBBBBB#BBBBB#        ##bbbb##
+                                                                                                 #BBBBB##BBBBB#          #+###
+                                                                                                 #BBBBBB#BBBBB#
+                                                                                                 #BBBBB####+###
+                                                                                                ##B#+###
+                                                                                               #BBB#kkk%
+                                                                                         ######BBB##kkk#
+                                                                                        #BBBBBBBBB#+kkk#
+                                                                                       #BBBBBBBB#B######
+                                                                                      ##BBBBBBBB#BBBBBB#.
+                                                                                      #BBBBBBBBBBBBBBBB+.
+                                                                                       #BBBBBBBB##BBBBB+.
+                                                                                       #BBBBBBBB#.###B##.
+                                                                                      ##BBBBBBB####BBBB#.
+                                                                                      #BBBBBBBB   #BBBB+.
+                                                                                       ##BBBBB###.#BBBB#.
+                                                                                        ##BBBBBB# #BBBB#.
+                                                                                         ##+##### ######.
+                                                                                                        .
+                                                                                                        .
+                                                                                                        ....
+                                                                                                        .###

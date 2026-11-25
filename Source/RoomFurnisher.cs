@@ -7,10 +7,14 @@ using Verse;
 namespace DiffusionMaps
 {
     /// <summary>
-    /// A basic furniture pass over a built layout: the least a room needs for the game to give it the role its model type
-    /// means (one bed for a bedroom, two for barracks, a fueled stove for a kitchen). Nothing is placed by the model yet.
+    /// Furniture for a built layout. With the furniture model (v5, FurnitureModel) each room is first filled by the model
+    /// (FurnitureFromModel); the rules then add what a room still lacks for the role its type means.
+    /// The rules alone: the least a room needs for the game to give it that role (one bed for a bedroom, two for barracks,
+    /// a fueled stove for a kitchen).
     /// Each piece goes against a wall where it can, never next to a door, and must leave the room's open cells connected,
     /// with its interaction cell free. A room with no spot for its piece stays empty.
+    /// With a room plan (RoomPlanner) the plan names each room and sets the beds of barracks and prisons; prison beds are
+    /// flagged for prisoners.
     /// </summary>
     public static class RoomFurnisher
     {
@@ -28,13 +32,16 @@ namespace DiffusionMaps
         }
 
         /// <summary>
-        /// bathroom and utility have no vanilla role and are left empty. The worship role needs an altar tied to an ideoligion,
-        /// so the temple's altar is a stand-in that won't give the label.
+        /// bathroom has no vanilla role and is left empty; utility (no role either) gets a battery for now. The worship role
+        /// needs an altar tied to an ideoligion, so the temple's altar is a stand-in that won't give the label. Barracks and
+        /// prison counts are the defaults when there is no plan.
         /// </summary>
         static readonly Dictionary<string, Piece> Furniture = new Dictionary<string, Piece>
         {
             { "bedroom", new Piece(1, "Bed", "SleepingSpot") },
             { "barracks", new Piece(2, "Bed", "SleepingSpot") },
+            { "prison", new Piece(RoomPlanner.PrisonBeds, "Bed", "SleepingSpot") },
+            { "utility", new Piece(1, "Battery") },
             { "nursery", new Piece(2, "Crib") },
             { "hospital", new Piece(1, "HospitalBed") },
             { "kitchen", new Piece(1, "FueledStove") },
@@ -55,6 +62,7 @@ namespace DiffusionMaps
             { "bedroom", "Bedroom" }, { "barracks", "Barracks" }, { "nursery", "Nursery" }, { "hospital", "Hospital" },
             { "kitchen", "Kitchen" }, { "dining", "DiningRoom" }, { "rec", "RecRoom" }, { "workshop", "Workshop" },
             { "lab", "Laboratory" }, { "storage", "Storeroom" }, { "freezer", "Storeroom" }, { "barn", "Barn" }, { "crypt", "Tomb" },
+            { "prison", "PrisonBarracks" },
         };
 
         /// <summary>One room with furniture: its type and a cell inside it, for checking the role afterwards.</summary>
@@ -88,8 +96,9 @@ namespace DiffusionMaps
             public bool NextToDoor(int i) => LayoutGrid.Neighbours4(i, size).Any(nb => grid[nb] == cats.door);
         }
 
+        /// <param name="model">the furniture model, or null for the rule pass only</param>
         public static void Furnish(Map map, LayoutPlacer.Result result, Faction faction, Categories cats, ThingDef wallStuff,
-            LayoutGrid.Regions regions, int maxRoom, int seed)
+            LayoutGrid.Regions regions, int maxRoom, int seed, FurnitureModel model = null)
         {
             int n = result.layout.size;
             int[] grid = result.layout.grid;
@@ -105,37 +114,275 @@ namespace DiffusionMaps
                     list.Add(i);
                 }
 
+            RoomPlan plan = result.layout.plan;
+            // a leaky room can hold several types; the most common one names it
+            string TypeOf(int label, List<int> cells) => plan?.ForRegion(label)?.type
+                ?? cats.Name(cells.GroupBy(i => grid[i]).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).First().Key);
+
+            var modelPieces = new Dictionary<int, int>();
+            if (model != null)
+            {
+                foreach (var pair in cellsByRoom.OrderBy(p => p.Key))
+                {
+                    string type = TypeOf(pair.Key, pair.Value);
+                    var room = new Room { map = map, rect = result.rect, grid = grid, label = regions.label, size = n, id = pair.Key, cats = cats, occupied = occupied, reserved = reserved };
+                    modelPieces[pair.Key] = FurnitureFromModel(model, room, type, pair.Value, random, faction, wallStuff, result);
+                    if (modelPieces[pair.Key] > 0)
+                        result.furnished.Add(new FurnishedRoom { type = type, cell = room.Cell(pair.Value[0]) });
+                }
+                map.regionAndRoomUpdater.TryRebuildDirtyRegionsAndRooms();
+            }
+
+            // the rules: what a room still needs for its role
             foreach (var pair in cellsByRoom.OrderBy(p => p.Key))
             {
-                // a leaky room can hold several types; the most common one names it
-                string type = cats.Name(pair.Value.GroupBy(i => grid[i]).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).First().Key);
+                PlannedRoom planned = plan?.ForRegion(pair.Key);
+                string type = TypeOf(pair.Key, pair.Value);
                 if (!Furniture.TryGetValue(type, out Piece piece))
                     continue;
+                int count = planned != null && planned.beds > 0 ? planned.beds : piece.count;
                 var room = new Room { map = map, rect = result.rect, grid = grid, label = regions.label, size = n, id = pair.Key, cats = cats, occupied = occupied, reserved = reserved };
-                int placed = 0;
-                for (int copy = 0; copy < piece.count; copy++)
+                bool fromModel = modelPieces.TryGetValue(pair.Key, out int fromModelCount) && fromModelCount > 0;
+                if (fromModel)
                 {
-                    bool done = false;
+                    string role = room.Cell(pair.Value[0]).GetRoom(map)?.Role?.defName;
+                    bool roleOk = ExpectedRoles.TryGetValue(type, out string expected)
+                        ? role == expected || (type == "prison" && role == "PrisonCell")
+                        : true;
+                    // beds the program asks for count what the model already placed
+                    int beds = pair.Value.Select(i => room.Cell(i).GetFirstThing<Building_Bed>(map)).Where(b => b != null)
+                        .Distinct().Count(b => b.def.building.bed_humanlike);
+                    if (planned != null && planned.beds > 0)
+                        count = Math.Max(0, count - beds);
+                    else if (roleOk)
+                        count = 0;
+                    if (roleOk && count == 0)
+                    {
+                        result.Count("role from the model");
+                        continue;
+                    }
+                    if (!roleOk)
+                        result.Count("rules add to model room");
+                }
+                int placed = 0;
+                for (int copy = 0; copy < count; copy++)
+                {
+                    Thing thing = null;
                     foreach (string defName in piece.defs)
                     {
                         ThingDef def = DefDatabase<ThingDef>.GetNamedSilentFail(defName);
-                        if (def != null && Place(room, def, pair.Value, random, faction, wallStuff, result))
-                        {
-                            done = true;
+                        if (def != null && (thing = Place(room, def, pair.Value, random, faction, wallStuff, result)) != null)
                             break;
-                        }
                     }
-                    if (done)
-                        placed++;
+                    if (thing == null)
+                        continue;
+                    placed++;
+                    if (type == "prison" && thing is Building_Bed bed)
+                        bed.ForPrisoners = true;
                 }
-                if (placed < piece.count)
+                if (placed < count)
                     result.Count("no space in " + type);
-                if (placed > 0)
+                if (placed > 0 && !fromModel)
                     result.furnished.Add(new FurnishedRoom { type = type, cell = room.Cell(pair.Value[0]) });
             }
         }
 
-        static bool Place(Room room, ThingDef def, List<int> cells, Random random, Faction faction, ThingDef wallStuff, LayoutPlacer.Result result)
+        /// <summary>Rooms larger than this (bounding box side) are left to the rules: the model's training set stops at 30.</summary>
+        const int ModelMaxSide = 30;
+
+        /// <summary>Rooms of at least this many cells that come out empty are sampled again (types meant to be empty excepted).</summary>
+        const int MinCellsToRetry = 12;
+        const int SparseCells = 20;
+        static readonly HashSet<string> EmptyTypes = new HashSet<string> { "room_empty", "hallway" };
+
+        /// <summary>Per class, the defs loaded in this game that the faction may have, with their weights.</summary>
+        static readonly Dictionary<(string, TechLevel), List<(ThingDef def, FurnitureModel.ClassDef info)>> defCache =
+            new Dictionary<(string, TechLevel), List<(ThingDef, FurnitureModel.ClassDef)>>();
+
+        static List<(ThingDef def, FurnitureModel.ClassDef info)> DefsFor(FurnitureModel model, string cls, Faction faction)
+        {
+            TechLevel tech = faction?.def.techLevel ?? TechLevel.Ultra;
+            if (defCache.TryGetValue((cls, tech), out var list))
+                return list;
+            list = new List<(ThingDef, FurnitureModel.ClassDef)>();
+            if (model.classDefs.TryGetValue(cls, out FurnitureModel.ClassDef[] defs))
+                foreach (FurnitureModel.ClassDef d in defs)
+                {
+                    ThingDef def = DefDatabase<ThingDef>.GetNamedSilentFail(d.def);
+                    if (def == null || def.category != ThingCategory.Building || def.IsFrame || def.IsBlueprint)
+                        continue;
+                    if (def.researchPrerequisites != null && def.researchPrerequisites.Any(r => r.techLevel > tech))
+                        continue;
+                    // Hospitality's guest beds: making one a prison or medical bed swaps it for another bed mid-build
+                    // (crash); guest status is the player's switch anyway
+                    if (def.thingClass != null && typeof(Building_Bed).IsAssignableFrom(def.thingClass) && def.thingClass.Name.Contains("Guest"))
+                        continue;
+                    list.Add((def, d));
+                }
+            defCache[(cls, tech)] = list;
+            return list;
+        }
+
+        /// <summary>
+        /// The furniture model's pieces for one room. Each piece gets a def of its class whose footprint (at the anchor,
+        /// with the model's rotation) lies within the cells the model gave the piece; the largest such def wins, ties by
+        /// weighted chance. The piece must also fit the map (free cells, terrain), keep its interaction cell free, not put
+        /// an impassable thing next to a door, and leave the room's open floor connected. Returns pieces placed.
+        /// </summary>
+        static int FurnitureFromModel(FurnitureModel model, Room room, string type, List<int> cells, Random random, Faction faction,
+            ThingDef wallStuff, LayoutPlacer.Result result)
+        {
+            Categories cats = room.cats;
+            int[] cond = model.Window(room.size, cells, i => cats.Blocking(room.grid[i]), i => room.grid[i] == cats.door,
+                i => room.label[i] == room.id, ModelMaxSide, out int x0, out int z0);
+            if (cond == null)
+            {
+                result.Count("model: room too large");
+                return 0;
+            }
+            var watch = System.Diagnostics.Stopwatch.StartNew();
+            List<FurnitureModel.Piece> pieces = model.Sample(random, cond, model.RoomTypeIndex(type), out int[] tokens);
+            // the sampler leaves about 1 in 5 larger rooms empty or nearly so (real rooms: 1 in 10; real rooms hold about a
+            // piece per 7-8 cells): a room with fewer than one piece per SparseCells gets up to two more tries, the
+            // fullest is kept
+            int wanted = Math.Max(1, cells.Count / SparseCells);
+            for (int retry = 0; retry < 2 && pieces.Count < wanted && cells.Count >= MinCellsToRetry && !EmptyTypes.Contains(type); retry++)
+            {
+                List<FurnitureModel.Piece> again = model.Sample(random, cond, model.RoomTypeIndex(type), out int[] againTokens);
+                result.Count("model: sparse room resampled");
+                if (again.Count > pieces.Count)
+                {
+                    pieces = again;
+                    tokens = againTokens;
+                }
+            }
+            result.furnitureMs += watch.ElapsedMilliseconds;
+            result.furnitureRooms++;
+            if (result.furnitureSamples.Count < 6)
+                result.furnitureSamples.Add($"{type} ({cells.Count} cells):\n{model.Render(tokens, cond)}");
+            int w = model.Size, placed = 0;
+            // window cell -> layout cell, -1 outside the layout
+            int ToLayout(int wi)
+            {
+                int x = x0 + wi % w, z = z0 + wi / w;
+                return x < 0 || z < 0 || x >= room.size || z >= room.size ? -1 : z * room.size + x;
+            }
+            foreach (FurnitureModel.Piece p in pieces)
+            {
+                var own = new HashSet<int>();
+                foreach (int wi in p.cells)
+                {
+                    int li = ToLayout(wi);
+                    if (li >= 0)
+                        own.Add(li);
+                }
+                var defs = DefsFor(model, p.ClassName, faction);
+                if (defs.Count == 0)
+                {
+                    result.Count("model: no def for " + p.ClassName);
+                    continue;
+                }
+                int anchor = ToLayout(p.anchor);
+                if (anchor < 0)
+                    continue;
+                IntVec3 at = room.Cell(anchor);
+                // weighted random order (keys u^(1/w)) by how often each def stands in this room type, then the largest
+                // footprint that fits
+                string dataType = FurnitureModel.DataRoomType(type);
+                var order = defs.Select(d => (d.def, key: Math.Pow(random.NextDouble(), 1.0 / Math.Max(d.info.WeightIn(dataType), 1e-6f))))
+                    .OrderByDescending(d => d.key).Select(d => d.def).ToList();
+                (ThingDef def, Rot4 rot, CellRect rect, int interaction) best = (null, default, default, -1);
+                foreach (ThingDef def in order)
+                {
+                    Rot4 rot = def.rotatable ? new Rot4(p.rot) : Rot4.North;
+                    // wall attachments (wall lamps and the like) need a wall in the cell they face: without one the
+                    // game's power code crashes on them. The model's rotation first, else any that faces a wall.
+                    if (def.building != null && def.building.isAttachment)
+                    {
+                        Rot4 facing = rot;
+                        if (GenConstruct.GetWallAttachedTo(at, facing, room.map) == null)
+                            facing = Enumerable.Range(0, 4).Select(r => new Rot4(r))
+                                .FirstOrDefault(r => GenConstruct.GetWallAttachedTo(at, r, room.map) != null);
+                        if (GenConstruct.GetWallAttachedTo(at, facing, room.map) == null)
+                            continue;
+                        rot = facing;
+                    }
+                    CellRect rect = GenAdj.OccupiedRect(at, rot, def.Size);
+                    if (best.def != null && rect.Area <= best.rect.Area)
+                        continue;
+                    if (!rect.Cells.All(c => own.Contains(room.Index(c))) || !ModelFits(room, def, rect))
+                        continue;
+                    int interaction = -1;
+                    if (def.hasInteractionCell)
+                    {
+                        interaction = room.Index(ThingUtility.InteractionCellWhenAt(def, at, rot, room.map));
+                        if (interaction < 0 || room.label[interaction] != room.id || rect.Contains(room.Cell(interaction))
+                            || (room.occupied[interaction] && Solid(room.Cell(interaction).GetEdifice(room.map)?.def)))
+                            continue;
+                    }
+                    if (Solid(def) && !LeavesRoomConnected(room, rect))
+                        continue;
+                    best = (def, rot, rect, interaction);
+                }
+                if (best.def == null)
+                {
+                    result.Count("model: no def fits " + p.ClassName);
+                    continue;
+                }
+                Thing thing;
+                try
+                {
+                    thing = LayoutPlacer.Spawn(best.def, wallStuff, at, room.map, faction, result, best.rot);
+                }
+                catch (Exception e)
+                {
+                    // odd modded or DLC buildings (special spawn setup); the piece is skipped, the room goes on
+                    Log.Warning($"[DiffusionMaps] furniture model: spawning {best.def.defName} failed: {e.Message}");
+                    result.Count("model: spawn failed " + best.def.defName);
+                    continue;
+                }
+                if (thing == null)
+                    continue;
+                foreach (IntVec3 c in best.rect)
+                    room.occupied[room.Index(c)] = true;
+                if (best.interaction >= 0)
+                    room.reserved[best.interaction] = true;
+                if (thing is Building_Bed bed)
+                {
+                    if (type == "prison" && bed.def.building.bed_humanlike)
+                        bed.ForPrisoners = true;
+                    else if (type == "hospital" && bed.def.building.bed_humanlike)
+                        bed.Medical = true;
+                }
+                placed++;
+                result.Count("model pieces");
+            }
+            return placed;
+        }
+
+        /// <summary>Things pawns can't walk through (chairs, lamps on tables and the like can share a reserved cell).</summary>
+        static bool Solid(ThingDef def) => def != null && def.passability == Traversability.Impassable;
+
+        static bool ModelFits(Room room, ThingDef def, CellRect rect)
+        {
+            TerrainAffordanceDef needed = def.terrainAffordanceNeeded;
+            foreach (IntVec3 c in rect)
+            {
+                int i = room.Index(c);
+                if (i < 0 || room.label[i] != room.id || room.occupied[i])
+                    return false;
+                if (Solid(def) && (room.reserved[i] || room.NextToDoor(i)))
+                    return false;
+                if (c.GetEdifice(room.map) != null)
+                    return false;
+                if (needed != null && !c.GetTerrain(room.map).affordances.Contains(needed))
+                    return false;
+            }
+            return true;
+        }
+
+        /// <summary>The spawned piece, or null if it fits nowhere.</summary>
+        static Thing Place(Room room, ThingDef def, List<int> cells, Random random, Faction faction, ThingDef wallStuff, LayoutPlacer.Result result)
         {
             // tie: random order
             var spots = new List<(int score, int tie, IntVec3 c, Rot4 rot, CellRect rect)>();
@@ -159,14 +406,14 @@ namespace DiffusionMaps
                 }
                 if (!LeavesRoomConnected(room, spot.rect))
                     continue;
-                LayoutPlacer.Spawn(def, wallStuff, spot.c, room.map, faction, result, spot.rot);
+                Thing thing = LayoutPlacer.Spawn(def, wallStuff, spot.c, room.map, faction, result, spot.rot);
                 foreach (IntVec3 c in spot.rect)
                     room.occupied[room.Index(c)] = true;
                 if (interaction >= 0)
                     room.reserved[interaction] = true;
-                return true;
+                return thing;
             }
-            return false;
+            return null;
         }
 
         static bool Fits(Room room, ThingDef def, CellRect rect)

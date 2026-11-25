@@ -1,0 +1,41 @@
+{
+  "name": "v4_mdm",
+  "set": "data/sets/v4_64",
+  "base": 64,
+  "mults": [
+    1,
+    2,
+    4
+  ],
+  "nres": 2,
+  "attn_levels": [
+    2
+  ],
+  "heads": 4,
+  "dropout": 0.1,
+  "batch": 64,
+  "epochs": 50,
+  "lr": 0.0003,
+  "wd": 0.01,
+  "warmup_steps": 500,
+  "ema": 0.999,
+  "weight_power": 0.25,
+  "weight_power_class": {
+    "door": 0.5
+  },
+  "weight_cap": 20.0,
+  "cond_classes": 3,
+  "unbuildable_p": 0.5,
+  "block_p": 0.5,
+  "density_buckets": 5,
+  "density_drop": 0.2,
+  "eval_every": 5,
+  "sample_n": 64,
+  "sample_steps": 16,
+  "temperature": 1.0,
+  "conf_noise": 4.5,
+  "seed": 1,
+  "whole_input": true,
+  "whole_repeat": 2,
+  "whole_drop": 0.1
+}

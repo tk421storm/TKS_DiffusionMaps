@@ -8,8 +8,8 @@ namespace DiffusionMaps
     {
         public static DiffusionMapsMod Instance { get; private set; }
 
-        /// <summary>Models/&lt;name&gt;: v2b (room types, condition and density input); v1_mdm still loads.</summary>
-        public const string ModelName = "v2b_mdm";
+        /// <summary>Models/&lt;name&gt;: v3 (v2b plus hallways, trained on set v3_48); v2b_mdm and v1_mdm still load.</summary>
+        public const string ModelName = "v4_mdm";
 
         public DiffusionMapsMod(ModContentPack content) : base(content)
         {
@@ -32,6 +32,39 @@ namespace DiffusionMaps
                 if (model == null)
                     model = Instance.LoadModel(threads: 0);
                 return model;
+            }
+        }
+
+        /// <summary>Models/&lt;name&gt; of the furniture model (v5); optional.</summary>
+        public const string FurnitureModelName = "f1_mdm";
+
+        static FurnitureModel furniture;
+        static bool furnitureTried;
+
+        /// <summary>The furniture model, loaded on first use; null (logged once) when it is not installed or fails to load.</summary>
+        public static FurnitureModel Furniture
+        {
+            get
+            {
+                if (furnitureTried)
+                    return furniture;
+                furnitureTried = true;
+                string dir = Path.Combine(Instance.Content.RootDir, "Models", FurnitureModelName);
+                if (!File.Exists(Path.Combine(dir, "model.onnx")))
+                {
+                    Log.Message($"[DiffusionMaps] no furniture model in {dir}; rooms get the rule furniture only");
+                    return null;
+                }
+                try
+                {
+                    OnnxNative.EnsureLoaded(Instance.NativeDir);
+                    furniture = new FurnitureModel(dir);
+                }
+                catch (Exception e)
+                {
+                    Log.Error($"[DiffusionMaps] furniture model failed to load: {e}");
+                }
+                return furniture;
             }
         }
 

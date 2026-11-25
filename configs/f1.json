@@ -1,0 +1,11 @@
+{
+ "name": "f1_32",
+ "note": "Furniture set v1 (docs/PLAN_v5.md): one example per typed room, a 32x32 crop centred on it. Rooms are found and typed as for the v4 layout windows, except for the hydroponics fix (HydroponicsBasin no longer makes a bathroom). Classes from furniture_v1.json; 'defense' pieces are left to the defense model.",
+ "layout_config": "configs/v4.json",
+ "classes": "configs/furniture_v1.json",
+ "window": 32,
+ "max_side": 30,
+ "skip_classes": ["defense"],
+ "assume_1x1_share": 0.95,
+ "rooms_things_replace": [["Basin(?!.*Hydro)", "(?<!Hydroponics)Basin"]]
+}

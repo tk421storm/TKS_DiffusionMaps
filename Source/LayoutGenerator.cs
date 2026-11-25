@@ -18,7 +18,6 @@ namespace DiffusionMaps
 
     public class GenerateOptions
     {
-        public int size = 36;
         public int seeds;
         public SeedShape shape = SeedShape.Corner;
         /// <summary>
@@ -41,18 +40,30 @@ namespace DiffusionMaps
         public int digDepth = 3;
         /// <summary>Models with a density input: structure-share bucket 0 (sparse) to K-1 (dense); null = unknown.</summary>
         public int? density;
+        /// <summary>Colonists to plan the base for (RoomPlanner); null = keep the model's room types.</summary>
+        public int? colonists;
+        /// <summary>With colonists: layouts sampled until one takes the whole program; the most complete is kept.</summary>
+        public int planAttempts = 4;
+        /// <summary>Floor outside rooms from the buildings (FloorPlanner: paths between outside doors) instead of the model.</summary>
+        public bool pathFloors = true;
+        /// <summary>
+        /// The model's output as sampled, for looking at the model itself: no repair, floor step, room plan or furniture.
+        /// Sampling is unchanged (rock and obstacle conditions, logit adjustment, no bridges).
+        /// </summary>
+        public bool raw;
+        /// <summary>Furnish rooms with the furniture model (v5) before the rules, when it is installed (Models/f1_mdm).</summary>
+        public bool furnitureModel = true;
 
         public override string ToString() =>
-            (seeds == 0 ? "no seeds" : $"{seeds} {shape} seed{(seeds > 1 ? "s" : "")}") + (density.HasValue ? $", density {density}" : "");
+            (seeds == 0 ? "no seeds" : $"{seeds} {shape} seed{(seeds > 1 ? "s" : "")}") + (density.HasValue ? $", density {density}" : "") +
+            (colonists.HasValue && !raw ? $", program for {colonists} colonists" : "") + (raw ? ", raw model output" : "");
     }
 
     public class GeneratedLayout
     {
+        /// <summary>The model's window side: layouts are the whole window (48x48 for v3), never a crop of it.</summary>
         public int size;
-        /// <summary>Crop offset inside the model window.</summary>
-        public int ox, oz;
-        public int[] window;
-        /// <summary>The crop before and after repair.</summary>
+        /// <summary>The sampled window (rock marked), and the layout after repair, floors and room plan.</summary>
         public int[] raw, grid;
         public readonly RepairReport repairs = new RepairReport();
         public LayoutStats before, after;
@@ -60,32 +71,61 @@ namespace DiffusionMaps
         public int seedsPlaced;
         /// <summary>Rock cells of the window the model built on (mined out; condition models with digDepth > 0).</summary>
         public int dug;
+        /// <summary>The room program (GenerateOptions.colonists); grid already carries its room types.</summary>
+        public RoomPlan plan;
+        /// <summary>FloorPlanner: model floor cells dropped outside rooms, path cells paved.</summary>
+        public int floorDropped, floorPaved;
+        /// <summary>GenerateOptions.raw: grid is the sampled window, unrepaired; the placer skips furniture.</summary>
+        public bool isRaw;
     }
 
     /// <summary>
-    /// Generates a size x size layout with the model (see docs/HISTORY.md, 2026-10-28):
+    /// Generates a layout the size of the model's window (see docs/HISTORY.md, 2026-10-28 and 2026-11-04):
     /// - Only real obstacles are fixed: as empty for v1 models, through the condition grid (rock 1, other obstacles 2)
     ///   for models that have one. There is no fixed-empty ring around the square.
     /// - Optional seeds: a few wall fragments fixed in the middle of the window for the model to complete; the main
     ///   density control.
-    /// - The square is cut from the model window where it cuts the fewest walls, always containing all seeds.
-    /// - LayoutRepair then fixes the structure.
+    /// - LayoutRepair then fixes the structure, and FloorPlanner replaces the model's outdoor floor with paths between doors.
+    /// - With GenerateOptions.colonists, RoomPlanner gives the rooms a base program; layouts are resampled until one takes
+    ///   all of it (up to planAttempts).
     /// No game dependencies.
     /// </summary>
     public static class LayoutGenerator
     {
         const int SeedSpacing = 8;
-        /// <summary>Seeds stay this far inside the centred square, so the crop can still shift to avoid cutting buildings.</summary>
+        /// <summary>Seeds stay this far inside the window edge.</summary>
         const int SeedMargin = 6;
 
         /// <param name="blocked">window cells that must stay empty and unbuilt (water, marsh, off the map); null for none</param>
         /// <param name="rock">window cells of natural rock; null for none. They stay rock in the result (Categories.Rock),
         /// except where repair has to put a door through them.</param>
-        /// <param name="cropFits">whether a crop at window offset (ox, oz) may be used; null for any</param>
         public static GeneratedLayout Generate(LayoutModel model, Categories cats, GenerateOptions options, Random rng,
-            bool[] blocked = null, bool[] rock = null, Func<int, int, bool> cropFits = null)
+            bool[] blocked = null, bool[] rock = null)
         {
-            int w = model.Size, size = options.size, lo = (w - size) / 2;
+            GeneratedLayout best = null;
+            bool plan = options.colonists.HasValue && !options.raw;
+            int attempts = plan ? Math.Max(1, options.planAttempts) : 1;
+            for (int a = 1; a <= attempts; a++)
+            {
+                GeneratedLayout layout = GenerateOnce(model, cats, options, rng, blocked, rock);
+                if (!plan)
+                    return layout;
+                layout.plan = RoomPlanner.Plan(layout.grid, layout.size, cats, options.colonists.Value);
+                if (layout.plan == null)
+                    return layout;
+                layout.plan.attempts = a;
+                if (best == null || layout.plan.missing.Count < best.plan.missing.Count)
+                    best = layout;
+                if (layout.plan.Complete)
+                    break;
+            }
+            return best;
+        }
+
+        static GeneratedLayout GenerateOnce(LayoutModel model, Categories cats, GenerateOptions options, Random rng,
+            bool[] blocked, bool[] rock)
+        {
+            int w = model.Size;
             bool RockIn(int x, int z) => x >= 0 && z >= 0 && x < w && z < w && rock != null && rock[z * w + x];
             // for the shell, cells beyond the window edge count as rock, so the edge doesn't make a face
             bool RockOrOff(int x, int z) => x < 0 || z < 0 || x >= w || z >= w || RockIn(x, z);
@@ -122,16 +162,11 @@ namespace DiffusionMaps
                     || RockIn(x, z) || RockIn(x - 1, z) || RockIn(x + 1, z) || RockIn(x, z - 1) || RockIn(x, z + 1);
             }
 
-            var layout = new GeneratedLayout { size = size };
-            int minX = w, minZ = w, maxX = -1, maxZ = -1;
-            foreach (List<int> seed in ScatterSeeds(rng, options, w, lo + SeedMargin, lo + size - SeedMargin, noSeed))
+            var layout = new GeneratedLayout { size = w };
+            foreach (List<int> seed in ScatterSeeds(rng, options, w, SeedMargin, w - SeedMargin, noSeed))
             {
                 foreach (int cell in seed)
-                {
                     fixedCells[cell] = cats.wall;
-                    minX = Math.Min(minX, cell % w); maxX = Math.Max(maxX, cell % w);
-                    minZ = Math.Min(minZ, cell / w); maxZ = Math.Max(maxZ, cell / w);
-                }
                 layout.seedsPlaced++;
             }
 
@@ -142,28 +177,31 @@ namespace DiffusionMaps
                 extraBias[cats.bridge] = -30f;
             }
             var watch = Stopwatch.StartNew();
-            layout.window = model.Sample(rng, fixedCells: fixedCells, extraBias: extraBias, cond: cond, density: options.density);
+            layout.raw = model.Sample(rng, fixedCells: fixedCells, extraBias: extraBias, cond: cond, density: options.density);
             layout.sampleMs = watch.ElapsedMilliseconds;
             // rock stays rock, except free (diggable) rock cells the model built on: those are mined out
             if (rock != null)
                 for (int i = 0; i < rock.Length; i++)
                     if (rock[i])
                     {
-                        if (diggable != null && diggable[i] && layout.window[i] != cats.empty)
+                        if (diggable != null && diggable[i] && layout.raw[i] != cats.empty)
                             layout.dug++;
                         else
-                            layout.window[i] = Categories.Rock;
+                            layout.raw[i] = Categories.Rock;
                     }
 
-            // the crop must contain every seed cell
-            bool Fits(int ox, int oz) => (cropFits == null || cropFits(ox, oz))
-                && (layout.seedsPlaced == 0 || (ox <= minX && oz <= minZ && ox + size > maxX && oz + size > maxZ));
-            layout.ox = layout.oz = lo;
-            BestCrop(layout.window, w, size, cats, Fits, ref layout.ox, ref layout.oz);
-            layout.raw = LayoutGrid.Crop(layout.window, w, layout.ox, layout.oz, size);
-            layout.before = LayoutStats.Of(layout.raw, size, cats);
-            layout.grid = LayoutRepair.Repair(layout.window, w, layout.ox, layout.oz, size, cats, layout.repairs);
-            layout.after = LayoutStats.Of(layout.grid, size, cats);
+            layout.before = LayoutStats.Of(layout.raw, w, cats);
+            if (options.raw)
+            {
+                layout.isRaw = true;
+                layout.grid = (int[])layout.raw.Clone();
+                layout.after = layout.before;
+                return layout;
+            }
+            layout.grid = LayoutRepair.Repair(layout.raw, w, cats, layout.repairs);
+            if (options.pathFloors)
+                FloorPlanner.Pave(layout.grid, w, cats, out layout.floorDropped, out layout.floorPaved);
+            layout.after = LayoutStats.Of(layout.grid, w, cats);
             return layout;
         }
 
@@ -199,46 +237,6 @@ namespace DiffusionMaps
                     }
             }
             return zone;
-        }
-
-        /// <summary>The crop with the most structure and the fewest wall lines cut by its edge (as train/inpaint_test.py).</summary>
-        static void BestCrop(int[] window, int w, int size, Categories cats, Func<int, int, bool> cropFits, ref int bestX, ref int bestZ)
-        {
-            // keeps the given (centred) offset if no crop fits
-            int bestScore = int.MinValue;
-            for (int oz = 0; oz <= w - size; oz++)
-                for (int ox = 0; ox <= w - size; ox++)
-                {
-                    if (!cropFits(ox, oz))
-                        continue;
-                    int inside = 0;
-                    for (int z = 0; z < size; z++)
-                        for (int x = 0; x < size; x++)
-                            if (cats.Built(window[(oz + z) * w + ox + x]))
-                                inside++;
-                    int score = inside - 3 * CutCells(window, w, ox, oz, size, cats);
-                    if (score > bestScore)
-                    {
-                        bestScore = score;
-                        bestX = ox;
-                        bestZ = oz;
-                    }
-                }
-        }
-
-        /// <summary>Wall-like cells on the crop border with a wall-like neighbour just outside the crop.</summary>
-        static int CutCells(int[] window, int w, int ox, int oz, int size, Categories cats)
-        {
-            bool WL(int x, int z) => cats.Built(LayoutGrid.At(window, w, x, z));
-            int n = 0;
-            for (int i = 0; i < size; i++)
-            {
-                if (WL(ox + i, oz) && WL(ox + i, oz - 1)) n++;
-                if (WL(ox + i, oz + size - 1) && WL(ox + i, oz + size)) n++;
-                if (WL(ox, oz + i) && WL(ox - 1, oz + i)) n++;
-                if (WL(ox + size - 1, oz + i) && WL(ox + size, oz + i)) n++;
-            }
-            return n;
         }
 
         /// <summary>Seeds (lists of window cells) inside [lo, hi), anchors at least SeedSpacing apart, never on blocked cells.</summary>

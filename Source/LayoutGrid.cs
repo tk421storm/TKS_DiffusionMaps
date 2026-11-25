@@ -29,13 +29,6 @@ namespace DiffusionMaps
         public Categories(ModelMeta meta)
         {
             this.meta = meta;
-            int Id(string name)
-            {
-                foreach (var pair in meta.categories)
-                    if (pair.Value == name)
-                        return int.Parse(pair.Key);
-                return -1;
-            }
             empty = Id("empty");
             wall = Id("wall");
             door = Id("door");
@@ -51,6 +44,15 @@ namespace DiffusionMaps
             foreach (var pair in meta.categories)
                 if (!BaseNames.Contains(pair.Value))
                     roomType[int.Parse(pair.Key)] = true;
+        }
+
+        /// <summary>Category id by name, -1 if the model doesn't have it.</summary>
+        public int Id(string name)
+        {
+            foreach (var pair in meta.categories)
+                if (pair.Value == name)
+                    return int.Parse(pair.Key);
+            return -1;
         }
 
         public bool WallLike(int v) => v == wall || v == door || v == fence || v == mounted || v == embrasure || v == Rock;
@@ -129,6 +131,13 @@ namespace DiffusionMaps
             return r;
         }
 
+        /// <summary>
+        /// Rooms as the placer sees them (roofing, furniture, the room plan): walls, doors, vents, embrasures and rock
+        /// enclose; fences don't, so animal pens stay open to the sky.
+        /// </summary>
+        public static Regions Rooms(int[] grid, int size, Categories cats) =>
+            Label(grid, size, v => v != cats.wall && v != cats.door && v != cats.mounted && v != cats.embrasure && v != Categories.Rock);
+
         /// <summary>The cell's 4-neighbours that lie inside the grid.</summary>
         public static IEnumerable<int> Neighbours4(int cell, int size)
         {
@@ -142,14 +151,6 @@ namespace DiffusionMaps
         /// <summary>Category at (x, z), or -1 outside the grid.</summary>
         public static int At(int[] grid, int size, int x, int z) =>
             x < 0 || z < 0 || x >= size || z >= size ? -1 : grid[z * size + x];
-
-        public static int[] Crop(int[] grid, int size, int ox, int oz, int cropSize)
-        {
-            var crop = new int[cropSize * cropSize];
-            for (int z = 0; z < cropSize; z++)
-                Array.Copy(grid, (oz + z) * size + ox, crop, z * cropSize, cropSize);
-            return crop;
-        }
 
         /// <summary>ASCII picture, north at the top, framed with '|'.</summary>
         public static string Render(int[] grid, int size, Categories cats) => RenderSideBySide(new[] { grid }, size, cats);
