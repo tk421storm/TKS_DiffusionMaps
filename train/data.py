@@ -51,6 +51,14 @@ class WindowSet:
         self.exposed_q = (torch.from_numpy(self.exposed_q_np.astype(np.int64)).to(device)
                           if self.exposed_q_np is not None else None)
         self.edge_idx = None
+        self.quality = None
+        qpath = os.path.join(set_dir, "quality.npz")
+        self.quality_np = None
+        if os.path.exists(qpath):
+            q = np.load(qpath)
+            if not np.array_equal(q[split + "_source"], d["source"]):
+                raise SystemExit(f"{qpath} was scored on another cut of the set: rerun tools/window_quality.py")
+            self.quality_np, self.quality_buckets = q[split].astype(np.int64), int(q["buckets"])
         self.structure_share = np.isin(self.cells_np, self.structure_ids).mean(axis=(1, 2))
         self.density = None
         self.rtype_np = d["rtype"].astype(np.int64) if "rtype" in d.files else None
@@ -72,6 +80,14 @@ class WindowSet:
         q = torch.cat([self.exposed_q[idx] + 1, torch.zeros(len(idx), 1, dtype=torch.long, device=self.device)], 1)
         H = self.edge_idx.shape[0]
         return q[:, self.edge_idx.reshape(-1)].reshape(len(idx), H, H)
+
+    def set_quality(self, buckets):
+        """Batches carry the window's quality bucket (tools/window_quality.py: walled area and wealth, quartiles)."""
+        if self.quality_np is None:
+            raise SystemExit("quality_buckets needs <set>/quality.npz (python -I tools/window_quality.py --combine)")
+        if buckets != self.quality_buckets:
+            raise SystemExit(f"quality_buckets {buckets}, but the set's quality.npz has {self.quality_buckets}")
+        self.quality = torch.from_numpy(self.quality_np).to(self.device)
 
     def set_repeat(self, whole_repeat):
         """Each whole-base window appears whole_repeat times per epoch (they are rarer than slices)."""
@@ -107,7 +123,7 @@ class WindowSet:
 
     def batches(self, batch, generator, augment=True):
         """One epoch of shuffled batches of (cells, loss_mask, cond, density bucket or None, whole flag, edge grid or
-        None); each batch gets one random rotation/flip (8 symmetries)."""
+        None, quality bucket or None); each batch gets one random rotation/flip (8 symmetries)."""
         perm = self.order[torch.randperm(len(self), device=self.device, generator=generator)]
         for i in range(0, len(self) - batch + 1, batch):
             idx = perm[i:i + batch]
@@ -121,7 +137,8 @@ class WindowSet:
                     e = dihedral(e, k)
                 if self.token_rot is not None:
                     x = self.token_rot[k][x]
-            yield x, m, c, (self.density[idx] if self.density is not None else None), self.whole[idx], e
+            yield (x, m, c, (self.density[idx] if self.density is not None else None), self.whole[idx], e,
+                   self.quality[idx] if self.quality is not None else None)
 
 
 def edge_index(W, band):

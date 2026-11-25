@@ -294,9 +294,21 @@ Open items from earlier plans, unchanged:
       ranked into quartiles (`quality_score`, `quality_bucket`; `window_quality.py --combine --room-weight
       --wealth-weight` recomputes it in seconds, the balance may change). Correlates 0.95 with room, 0.92 with
       wealth; no window moves more than two buckets from either.
-    - [ ] Then: `quality_bucket` per window in the set (`tools/windows.py`) and a `quality_buckets` input in
-      training, like density. (see the 2026-11-24 conversation: window density, room share), then `quality`
-      per window in `tools/windows.py` and `quality_buckets` in training.
+    - [x] Quality in the set: `window_quality.py` writes `<set>/quality.npz` (bucket per window plus the sources it
+      was scored on; training refuses a recut set). Training: `quality_buckets` 4, `quality_drop` 0.2,
+      `sample_quality` 3 (evaluation samples ask for the best bucket, so their distances are not directly comparable
+      with v4's). ONNX input `quality` (int64 [batch], 4 = unknown).
+    - [x] `configs/train_v5.json`: fine-tune from v4 (`init_from` runs/v4_mdm/ckpt_last.pt, EMA weights; only the edge
+      and quality embeddings start fresh), lr 2e-4, 20 epochs, evaluation every 5. CPU smoke test passed (loss 0.85
+      at v4 weights, ONNX within 3.4e-4).
+    - [ ] C#: `LayoutModel` feeds `edge` (0 = none) and `quality` (3, or 4 = unknown) before a v5 model can be
+      installed; the game can't run it without them.
+    - Overnight 2026-11-24: `tools/overnight_v5.ps1` trains v5 in the background while RimWorld first runs one batch
+      on village 50% with the untested builds (`-terrainbuilds`, new; `terrain_batches.ps1 -Builds`; 98 eligible
+      uploads, about 10 checked in the evening), then terrain batches of 100 on the new world blood 50%
+      (`-terrainbatchsize`, new). Village's blueprints are backed up in `data/raw/rr_game/village-250-50` (not in git),
+      so blood's download can't remove them; the next extraction will also pick up those copies and 1,100 loose
+      game-folder blueprints that were missing from `data/raw`.
     - Dropped (user, 2026-11-24): a limit on how much of a window may lie outside the capture. A sliver can hold good
       building data, and the edge labels tell the model what is beyond. 130,693 windows (v4 137,655) from 26,317 snapshots; 4,308 windows lost a killbox region,
   3,559 a ship. Picture report `docs/history/sets/2026-11-24_v5_preview/`. Not yet: cond v2 (step 3), the training

@@ -7,13 +7,19 @@ Runs terrain-check batches unattended: starts RimWorld with -terrainbatch=<save>
 The save: a colony on the world to check (same seed and coverage as the blueprints), with the mod list the check needs
 (Geological Landforms, Biome Transitions, RealRuins). Steam should be running.
 
+-Builds: RealRuins builds to check instead of the matching ones (comma-separated, passed as -terrainbuilds), to test
+whether uploads from other builds reproduce their terrain.
+
 Usage: powershell -ExecutionPolicy Bypass -File tools\terrain_batches.ps1 -Save village50 [-MaxBatches 4] [-TimeoutHours 5]
+       [-Builds 2.2.2.41846,2.2.2.36610,2.2.2.41915]
 Score afterwards: python tools/terrain_score.py village
 #>
 param(
     [Parameter(Mandatory = $true)][string]$Save,
     [int]$MaxBatches = 4,
-    [double]$TimeoutHours = 5
+    [double]$TimeoutHours = 5,
+    [string]$Builds = '',
+    [int]$BatchSize = 0     # blueprints per run (-terrainbatchsize); 0 = the mod's default, 300
 )
 
 $mod = Split-Path -Parent $PSScriptRoot
@@ -35,8 +41,11 @@ if (Get-Process RimWorldWin64 -ErrorAction SilentlyContinue) {
 
 for ($i = 1; $i -le $MaxBatches; $i++) {
     Remove-Item $status -ErrorAction SilentlyContinue
-    Write-Log "batch $i of ${MaxBatches}: starting RimWorld with save '$Save'"
-    $p = Start-Process -FilePath $exe -ArgumentList "-terrainbatch=$Save" -PassThru
+    $gameArgs = @("-terrainbatch=$Save")
+    if ($Builds) { $gameArgs += "-terrainbuilds=$Builds" }
+    if ($BatchSize -gt 0) { $gameArgs += "-terrainbatchsize=$BatchSize" }
+    Write-Log "batch $i of ${MaxBatches}: starting RimWorld with $($gameArgs -join ' ')"
+    $p = Start-Process -FilePath $exe -ArgumentList $gameArgs -PassThru
     if (-not $p.WaitForExit([int]($TimeoutHours * 3600 * 1000))) {
         Write-Log "batch ${i}: still running after $TimeoutHours h, killing it"
         Stop-Process -Id $p.Id -Force

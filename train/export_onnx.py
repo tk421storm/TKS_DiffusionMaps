@@ -60,7 +60,7 @@ def reference_scene(w):
 
 
 def ort_sample(session, n, size, num_classes, steps, logit_bias=None, cond=None, density=None, empty_id=0, whole=None,
-               edge=None):
+               edge=None, quality=None):
     """Deterministic MaskGIT sampler in numpy + ONNX Runtime; the reference for the C# port.
     cond: optional (n, H, W) int64, non-zero cells fixed as empty_id; density, whole: optional (n,) int64."""
     H, W = size
@@ -78,6 +78,8 @@ def ort_sample(session, n, size, num_classes, steps, logit_bias=None, cond=None,
         extra["whole"] = whole.astype(np.int64)
     if edge is not None:
         extra["edge"] = edge.astype(np.int64)
+    if quality is not None:
+        extra["quality"] = quality.astype(np.int64)
     for k in range(steps):
         masked = x == mask_token
         ratio = masked.reshape(n, -1).mean(1).astype(np.float32)
@@ -99,9 +101,10 @@ def ort_sample(session, n, size, num_classes, steps, logit_bias=None, cond=None,
 class Inputs(torch.nn.Module):
     """The network with exactly the inputs the model uses, so the ONNX graph has no unused ones."""
 
-    def __init__(self, net, cond, density, whole=False, edge=False):
+    def __init__(self, net, cond, density, whole=False, edge=False, quality=False):
         super().__init__()
         self.net, self.cond, self.density, self.whole, self.edge = net, cond, density, whole, edge
+        self.quality = quality
 
     def forward(self, tokens, ratio, *rest):
         rest = list(rest)
@@ -109,7 +112,8 @@ class Inputs(torch.nn.Module):
         density = rest.pop(0) if self.density else None
         whole = rest.pop(0) if self.whole else None
         edge = rest.pop(0) if self.edge else None
-        return self.net(tokens, ratio, cond, density, whole, edge)
+        quality = rest.pop(0) if self.quality else None
+        return self.net(tokens, ratio, cond, density, whole, edge, quality)
 
 
 def main():
@@ -142,6 +146,7 @@ def main():
     use_cond, buckets = cfg.get("cond_classes", 0) > 0, cfg.get("density_buckets", 0)
     use_whole = bool(cfg.get("whole_input"))
     use_edge = int(cfg.get("edge_input", 0))
+    use_quality = int(cfg.get("quality_buckets", 0))
     names = {int(k): v for k, v in state["names"].items()}
     empty_id = next(k for k, v in names.items() if v == "empty")
     inputs = {"tokens": "int64 [batch, H, W] (row 0 = south)", "ratio": "float32 [batch] masked fraction"}
@@ -154,12 +159,15 @@ def main():
     if use_edge:
         inputs["edge"] = (f"int64 [batch, H, W] cells within {use_edge} of an edge: 1 + the label of their edge quarter "
                           "(0 base, 1 exposed, 2 unknown, 3 blocked; train/data.py edge_index), 0 elsewhere")
+    if use_quality:
+        inputs["quality"] = (f"int64 [batch] quality bucket 0..{use_quality - 1} (walled area and wealth, "
+                             f"tools/window_quality.py; {use_quality - 1} = best), {use_quality} = unknown")
     # Everything the in-game sampler needs besides the network itself.
     meta = {"window": win, "num_classes": C, "mask_token": C,
             "categories": names, "chars": {int(k): v for k, v in state["chars"].items()},
             "cond_classes": cfg.get("cond_classes", 0), "density_buckets": buckets,
             "density_edges": state.get("density_edges") or [],
-            "whole_input": use_whole, "edge_band": use_edge,
+            "whole_input": use_whole, "edge_band": use_edge, "quality_buckets": use_quality,
             "inputs": inputs,
             "output": "logits float32 [batch, C, H, W]",
             "logit_bias": bias.tolist(), "adjust": args.adjust,
@@ -198,8 +206,12 @@ def main():
         in_names.append("edge")
         ex_args.append(torch.randint(0, 5, (2, win, win)))
         axes["edge"] = {0: "batch"}
+    if use_quality:
+        in_names.append("quality")
+        ex_args.append(torch.tensor([0, use_quality]))
+        axes["quality"] = {0: "batch"}
     # eval(): export restores the module's training flag afterwards, and that would switch dropout on in net
-    torch.onnx.export(Inputs(net, use_cond, buckets > 0, use_whole, use_edge > 0).eval(), tuple(ex_args), onnx_path, input_names=in_names,
+    torch.onnx.export(Inputs(net, use_cond, buckets > 0, use_whole, use_edge > 0, use_quality > 0).eval(), tuple(ex_args), onnx_path, input_names=in_names,
                       output_names=["logits"], dynamic_axes=axes, opset_version=args.opset, dynamo=False)
     size_mb = os.path.getsize(onnx_path) / 2 ** 20
     print(f"exported {onnx_path} ({size_mb:.1f} MB, opset {args.opset})")
@@ -227,8 +239,12 @@ def main():
     if use_edge:
         edge_t = torch.from_numpy(np.stack([reference_edge(win, use_edge)] * args.n))
         feeds["edge"] = edge_t.numpy()
+    qual_t = None
+    if use_quality:
+        qual_t = torch.arange(args.n) % (use_quality + 1)
+        feeds["quality"] = qual_t.numpy()
     with torch.no_grad():
-        ref = net(t, r, cond_t, dens_t, whole_t, edge_t).numpy()
+        ref = net(t, r, cond_t, dens_t, whole_t, edge_t, qual_t).numpy()
     got = sess.run(None, feeds)[0]
     diff = float(np.abs(ref - got).max())
     agree = float((ref.argmax(1) == got.argmax(1)).mean())
@@ -240,14 +256,16 @@ def main():
     dens = np.full(args.n, REFERENCE_DENSITY) if buckets else None
     wh = np.ones(args.n, np.int64) if use_whole else None
     ed = np.stack([reference_edge(win, use_edge)] * args.n) if use_edge else None
+    qu = np.full(args.n, use_quality - 1, np.int64) if use_quality else None     # best bucket
     with torch.no_grad():
         ts = diffusion.sample(net, args.n, (win, win), C, steps=args.steps, device="cpu", deterministic=True,
                               logit_bias=torch.from_numpy(bias),
                               cond=None if scene is None else torch.from_numpy(scene),
                               density=None if dens is None else torch.from_numpy(dens), empty_id=empty_id,
                               whole=None if wh is None else torch.from_numpy(wh),
-                              edge=None if ed is None else torch.from_numpy(ed)).numpy()
-    os_ = ort_sample(sess, args.n, (win, win), C, args.steps, bias, scene, dens, empty_id, wh, ed)
+                              edge=None if ed is None else torch.from_numpy(ed),
+                              quality=None if qu is None else torch.from_numpy(qu)).numpy()
+    os_ = ort_sample(sess, args.n, (win, win), C, args.steps, bias, scene, dens, empty_id, wh, ed, qu)
     same = float((ts == os_).mean())
     print(f"2. deterministic sampling ({args.steps} steps, {args.n} windows): {same:.4%} identical cells")
     report["sampling_identical_cells"] = same
@@ -268,7 +286,7 @@ def main():
         t0 = time.perf_counter()
         ort_sample(s, 1, (win, win), C, args.steps, bias, None if scene is None else scene[:1],
                    None if dens is None else dens[:1], empty_id, None if wh is None else wh[:1],
-                   None if ed is None else ed[:1])
+                   None if ed is None else ed[:1], None if qu is None else qu[:1])
         full = time.perf_counter() - t0
         label = "1 thread" if threads == 1 else "all threads"
         print(f"3. CPU {label}: {fwd * 1000:.1f} ms per forward, {full:.2f} s per {args.steps}-step sample")

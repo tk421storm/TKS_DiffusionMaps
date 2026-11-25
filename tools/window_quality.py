@@ -21,7 +21,7 @@ quality  the training input (user, 2026-11-24): (ROOM_WEIGHT * room_score + WEAL
 
 Usage: python -I tools/window_quality.py [set dir] [--snapshot NAME]
        python -I tools/window_quality.py --combine [--room-weight 1.0] [--wealth-weight 0.8]
-Output: data/quality/windows_<split>.npz (wealth, base cells, wealth_score, wealth_bucket, room, room_score,
+Output: <set>/quality.npz (quality bucket per window, read by training), data/quality/windows_<split>.npz (wealth, base cells, wealth_score, wealth_bucket, room, room_score,
 room_bucket per window, in set order), report_windows.html and img_windows/; --snapshot copies the report to
 docs/history/quality/NAME/.
 """
@@ -161,8 +161,10 @@ def job(args):
     return out
 
 
-def combine(room_weight=ROOM_WEIGHT, wealth_weight=WEALTH_WEIGHT):
-    """Adds quality_score / quality_bucket to the saved data/quality/windows_<split>.npz (ranked over both splits)."""
+def combine(room_weight=ROOM_WEIGHT, wealth_weight=WEALTH_WEIGHT, set_dir=None):
+    """Adds quality_score / quality_bucket to the saved data/quality/windows_<split>.npz (ranked over both splits) and,
+    with set_dir, writes <set_dir>/quality.npz for training (train/data.py): per split the bucket and the window
+    sources it was scored on, so a recut set is caught."""
     paths = [os.path.join(OUT, f"windows_{sp}.npz") for sp in ("train", "val")]
     data = [dict(np.load(p)) for p in paths]
     mix = np.concatenate([(room_weight * d["room_score"] + wealth_weight * d["wealth_score"]) /
@@ -176,6 +178,17 @@ def combine(room_weight=ROOM_WEIGHT, wealth_weight=WEALTH_WEIGHT):
                  quality_weights=np.array([room_weight, wealth_weight], np.float32))
         a += n
         np.savez_compressed(p, **d)
+    if set_dir:
+        out = {"buckets": np.array(BUCKETS), "weights": np.array([room_weight, wealth_weight], np.float32)}
+        a = 0
+        for sp, d in zip(("train", "val"), data):
+            n = len(d["room_score"])
+            out[sp] = qb[a:a + n].astype(np.uint8)
+            out[sp + "_source"] = np.load(os.path.join(set_dir, sp + ".npz"))["source"]
+            if len(out[sp + "_source"]) != n:
+                raise SystemExit(f"{set_dir} {sp} has {len(out[sp + '_source'])} windows, the scores {n}: rescore")
+            a += n
+        np.savez_compressed(os.path.join(set_dir, "quality.npz"), **out)
     return qs, qb
 
 
@@ -194,7 +207,7 @@ def main():
     ap.add_argument("--wealth-weight", type=float, default=WEALTH_WEIGHT)
     args = ap.parse_args()
     if args.combine:
-        combine(args.room_weight, args.wealth_weight)
+        combine(args.room_weight, args.wealth_weight, args.set)
         print(f"quality = ({args.room_weight} room + {args.wealth_weight} wealth), written to {OUT}")
         return
     man = json.load(open(os.path.join(args.set, "manifest.json"), encoding="utf-8"))
@@ -253,7 +266,7 @@ def main():
         a += n
         np.savez_compressed(os.path.join(OUT, f"windows_{sp}.npz"),
                             **{k: v for k, v in r.items() if k != "tech"})
-    combine(args.room_weight, args.wealth_weight)
+    combine(args.room_weight, args.wealth_weight, args.set)
 
     # report
     rng = random.Random(args.seed)

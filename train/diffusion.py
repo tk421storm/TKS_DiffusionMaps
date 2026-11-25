@@ -23,7 +23,7 @@ def gamma(r):
 
 
 def masked_loss(model, x0, loss_mask, weights, mask_token, generator=None, cond=None, density=None, region=None,
-                whole=None, edge=None):
+                whole=None, edge=None, quality=None):
     B = x0.shape[0]
     r = torch.rand(B, device=x0.device, generator=generator)
     p = gamma(r).clamp(min=1.0 / x0[0].numel())
@@ -33,7 +33,7 @@ def masked_loss(model, x0, loss_mask, weights, mask_token, generator=None, cond=
     if cond is not None:
         hidden &= cond == 0
     xin = torch.where(hidden, torch.full_like(x0, mask_token), x0)
-    logits = model(xin, hidden.float().mean(dim=(1, 2)), _long(cond), density, whole, **_edge(edge))
+    logits = model(xin, hidden.float().mean(dim=(1, 2)), _long(cond), density, whole, **_edge(edge, quality))
     ce = F.cross_entropy(logits, x0, weight=weights, reduction="none")      # already weighted per target
     sel = (hidden & loss_mask).float()
     return (ce * sel).sum() / (weights[x0] * sel).sum().clamp(min=1.0)
@@ -41,7 +41,7 @@ def masked_loss(model, x0, loss_mask, weights, mask_token, generator=None, cond=
 
 @torch.no_grad()
 def eval_loss(model, x0, loss_mask, weights, mask_token, ratios, seed, cond=None, density=None, chunk=64, whole=None,
-              edge=None):
+              edge=None, quality=None):
     """Loss at fixed masked fractions with a fixed random pattern, so evaluations are comparable. The pattern is drawn
     for the whole set at once and the forward passes run in chunks of `chunk` windows (the v3 val set doesn't fit in
     one pass); the result is the same as one pass. Keep `chunk` at the training batch: on ROCm under WSL, 64x64
@@ -60,7 +60,8 @@ def eval_loss(model, x0, loss_mask, weights, mask_token, ratios, seed, cond=None
             xin = torch.where(hs, torch.full_like(xs, mask_token), xs)
             logits = model(xin, hs.float().mean(dim=(1, 2)), _long(cond[s]) if cond is not None else None,
                            density[s] if density is not None else None, whole[s] if whole is not None else None,
-                           **_edge(edge(s) if callable(edge) else (edge[s] if edge is not None else None)))
+                           **_edge(edge(s) if callable(edge) else (edge[s] if edge is not None else None),
+                                   quality[s] if quality is not None else None))
             ce = F.cross_entropy(logits, xs, weight=weights, reduction="none")
             sel = (hs & loss_mask[s]).float()
             ce_sum = ce_sum + (ce * sel).sum()
@@ -74,7 +75,7 @@ def eval_loss(model, x0, loss_mask, weights, mask_token, ratios, seed, cond=None
 @torch.no_grad()
 def sample(model, n, size, num_classes, steps=16, temperature=1.0, conf_noise=4.5,
            fixed=None, generator=None, device="cuda", deterministic=False, logit_bias=None,
-           cond=None, density=None, empty_id=0, whole=None, edge=None):
+           cond=None, density=None, empty_id=0, whole=None, edge=None, quality=None):
     """Returns (n, H, W) int64 category grids.
 
     fixed: optional (tokens (n,H,W), keep (n,H,W) bool) - cells where keep is True start (and stay) set.
@@ -95,7 +96,8 @@ def sample(model, n, size, num_classes, steps=16, temperature=1.0, conf_noise=4.
     start = (x == mask_token).flatten(1).sum(1)               # per-sample number of free cells
     for k in range(steps):
         masked = x == mask_token
-        logits = model(x, masked.float().mean(dim=(1, 2)), cond, density, whole, **_edge(edge)).permute(0, 2, 3, 1)
+        logits = model(x, masked.float().mean(dim=(1, 2)), cond, density, whole,
+                       **_edge(edge, quality)).permute(0, 2, 3, 1)
         if logit_bias is not None:
             logits = logits + logit_bias
         logp = torch.log_softmax(logits / max(temperature, 1e-6), dim=-1)
@@ -119,6 +121,9 @@ def _long(c):
     return c.long() if c is not None else None
 
 
-def _edge(edge):
-    """Older models have no edge argument, so it is passed only when there is one."""
-    return {} if edge is None else {"edge": edge.long()}
+def _edge(edge, quality=None):
+    """Older models have no edge or quality argument, so each is passed only when there is one."""
+    out = {} if edge is None else {"edge": edge.long()}
+    if quality is not None:
+        out["quality"] = quality.long()
+    return out

@@ -1029,3 +1029,8 @@ Tools:
   1.0 to a window holding one small box (R4-9). Checked on the R4 and HL cards first.
 - Quality input (user): one combined score, rooms 1.0 against wealth 0.8, quartile buckets. Work so far committed to
   branch `v5-data-quality`.
+- v5 training set up: quality input (`quality.npz` in the set), `configs/train_v5.json` fine-tuning from v4 with the
+  edge and quality inputs. `tools/overnight_v5.ps1`: training, then (in the game) a test of three untested RealRuins
+  builds on village 50% first (mod option `-terrainbuilds`; 98 uploads), then terrain batches of 100 on a new world,
+  blood 50% (`-terrainbatchsize`; smaller, as the game and training share memory). Village's blueprints backed up to
+  `data/raw/rr_game/` first, as a new world's download could replace them.

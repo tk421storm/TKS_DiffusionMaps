@@ -393,14 +393,16 @@ namespace DiffusionMaps
                     return;
                 string terrainDir = Path.Combine(Root, "data", "terrain");
                 SurfaceLayer surface = Find.WorldGrid.Surface;
-                matches = matches.Where(h => MatchingBuilds.Contains(h.version)
+                var builds = TerrainBatchAutorun.Builds != null ? new HashSet<string>(TerrainBatchAutorun.Builds) : MatchingBuilds;
+                matches = matches.Where(h => builds.Contains(h.version)
                         && !File.Exists(Path.Combine(terrainDir, h.name + ".txt"))
                         && h.tile >= 0 && h.tile < surface.TilesCount
                         && Find.WorldGrid[new PlanetTile(h.tile, surface)].PrimaryBiome.defName == h.biome)
                     .ToList();
                 notChecked = matches.Count;
                 var rng = new System.Random();
-                matches = matches.OrderBy(_ => rng.Next()).Take(BatchSize).ToList();
+                int size = TerrainBatchAutorun.BatchSize > 0 ? TerrainBatchAutorun.BatchSize : BatchSize;
+                matches = matches.OrderBy(_ => rng.Next()).Take(size).ToList();
             }), "DiffusionMaps: finding blueprints on this world", false, null);
             var summary = new StringBuilder();
             LongEventHandler.QueueLongEvent(() =>
@@ -413,7 +415,7 @@ namespace DiffusionMaps
                     return;
                 }
                 summary.AppendLine($"[DiffusionMaps] terrain check, seed \"{info.seedString}\", coverage {info.planetCoverage}, " +
-                    (batch ? $"batch of {matches.Count}: {found} blueprints found, {notChecked} from matching builds ({string.Join(", ", MatchingBuilds)}), " +
+                    (batch ? $"batch of {matches.Count}: {found} blueprints found, {notChecked} from builds {string.Join(", ", TerrainBatchAutorun.Builds ?? MatchingBuilds.ToArray())}, " +
                              $"not yet checked and with a matching biome. " : $"{matches.Count} blueprints. ") +
                     "recall = blueprint roof-only cells (unmined mountain) that are mountain here; precision = natural roof here " +
                     "that the blueprint has a roof on; chance = mountain share of the rectangle here; open = blueprint cells with " +

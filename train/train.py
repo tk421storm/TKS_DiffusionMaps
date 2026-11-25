@@ -40,6 +40,11 @@ v4 options:
                     quarter's label (base, exposed, unknown, blocked); samples get every quarter exposed when they
                     are whole bases, the real labels for the rock samples
   edge_drop         share of windows trained without edge labels
+  quality_buckets   K > 0 = quality input from <set>/quality.npz (tools/window_quality.py: walled area 1.0 and wealth
+                    0.8, quartiles, so K = 4); quality_drop = share of windows trained with it unknown; sample_quality =
+                    the bucket evaluation samples ask for (None: unknown, comparable with earlier runs)
+  init_from         a checkpoint to start from (fine-tune): its EMA weights, matched by name and shape; new inputs
+                    (edge, quality) start fresh. Optimizer and schedule start new.
   sample_adjust     logit adjustment for the evaluation samples (0.5 = as the exported model); 0 = raw model
   forever           train until stopped (see above)
   cooldown          set by --cooldown: {"from_run", "from_epoch", "from_step", "epochs"}
@@ -85,6 +90,7 @@ DEFAULTS = {
     "weight_power_class": {},
     "whole_input": False, "whole_repeat": 1, "whole_drop": 0.1,
     "edge_input": 0, "edge_drop": 0.1,
+    "quality_buckets": 0, "quality_drop": 0.2, "sample_quality": None, "init_from": None,
     "sample_adjust": 0.0, "forever": False, "cooldown": None,
 }
 BOOT = 20      # resamples for the noise band and the real-subset floor of the distance-to-real chart
@@ -262,6 +268,11 @@ def main():
     use_cond = cfg["cond_classes"] > 0
     use_whole = bool(cfg["whole_input"])
     use_edge = int(cfg["edge_input"])
+    use_quality = int(cfg["quality_buckets"])
+    if use_quality:
+        train_set.set_quality(use_quality)
+        val_set.set_quality(use_quality)
+        print("quality buckets (train):", np.bincount(train_set.quality_np, minlength=use_quality).tolist())
     if use_edge:
         train_set.set_edge(use_edge)
         val_set.set_edge(use_edge)
@@ -280,6 +291,15 @@ def main():
     for p in ema.parameters():
         p.requires_grad_(False)
     print(f"model: {sum(p.numel() for p in net.parameters()) / 1e6:.2f}M parameters")
+    if cfg["init_from"] and resume is None and not cfg["cooldown"]:
+        src = torch.load(os.path.join(ROOT, cfg["init_from"]), map_location="cpu", weights_only=False)
+        src = src.get("ema", src.get("net"))
+        own = net.state_dict()
+        take = {k: v for k, v in src.items() if k in own and own[k].shape == v.shape}
+        net.load_state_dict(take, strict=False)
+        ema.load_state_dict(net.state_dict())
+        fresh = sorted(k for k in own if k not in take)
+        print(f"init from {cfg['init_from']}: {len(take)} tensors loaded, {len(fresh)} fresh: {fresh}")
 
     opt = torch.optim.AdamW(net.parameters(), lr=cfg["lr"], weight_decay=cfg["wd"])
     steps_per_epoch = len(train_set) // cfg["batch"]
@@ -341,7 +361,7 @@ def main():
         net.train()
         t0 = time.perf_counter()
         loss_sum = torch.zeros((), device=dev)
-        for step, (x0, lm, cond, dens, whole, edge) in enumerate(train_set.batches(cfg["batch"], gen), 1):
+        for step, (x0, lm, cond, dens, whole, edge, qual) in enumerate(train_set.batches(cfg["batch"], gen), 1):
             if step % 500 == 0:     # progress line (one sync per 500 steps), so a stall shows within minutes
                 print(f"  epoch {epoch} step {step}/{steps_per_epoch}  {time.perf_counter() - t0:.0f}s", flush=True)
             if use_cond and cfg["unbuildable_p"]:
@@ -358,9 +378,12 @@ def main():
             if edge is not None:
                 drop = torch.rand(edge.shape[0], device=dev, generator=gen) < cfg["edge_drop"]
                 edge = torch.where(drop[:, None, None], torch.zeros_like(edge), edge)
+            if qual is not None:
+                drop = torch.rand(qual.shape[0], device=dev, generator=gen) < cfg["quality_drop"]
+                qual = torch.where(drop, torch.full_like(qual, use_quality), qual)
             loss = diffusion.masked_loss(net, x0, lm, weights, mask_token, gen,
                                          cond=cond if use_cond else None, density=dens, region=region,
-                                         whole=whole if use_whole else None, edge=edge)
+                                         whole=whole if use_whole else None, edge=edge, quality=qual)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(net.parameters(), cfg["grad_clip"])
@@ -376,7 +399,7 @@ def main():
                                   density=val_set.density, whole=val_set.whole if use_whole else None,
                                   chunk=cfg["batch"],
                                   edge=(lambda s: val_set.edge_grid(torch.arange(len(val_set.cells), device=dev)[s]))
-                                  if use_edge else None)
+                                  if use_edge else None, quality=val_set.quality)
         val_loss = float(sum(v[0] for v in res.values()) / len(res))
         val_acc = {p: round(float(v[1]), 4) for p, v in res.items()}
         dt = time.perf_counter() - t0
@@ -407,13 +430,17 @@ def main():
             g = torch.Generator(device=dev).manual_seed(42)
             win = val_set.cells.shape[1:]
             flag = (lambda k: torch.ones(k, dtype=torch.long, device=dev)) if use_whole else (lambda k: None)
+            sq = cfg["sample_quality"]
+            qflag = ((lambda k: torch.full((k,), int(sq), dtype=torch.long, device=dev))
+                     if use_quality and sq is not None else (lambda k: None))
             # whole-base samples: every edge quarter exposed (label 1 -> grid value 2) within the band
             all_exposed = (lambda k: torch.where(val_set.edge_idx < 16, 2, 0)[None].expand(k, -1, -1)) \
                 if use_edge and use_whole else (lambda k: None)
             samples = diffusion.sample(ema, cfg["sample_n"], tuple(win), C, steps=cfg["sample_steps"],
                                        temperature=cfg["temperature"], conf_noise=cfg["conf_noise"],
                                        generator=g, device=dev, whole=flag(cfg["sample_n"]),
-                                       logit_bias=sample_bias, edge=all_exposed(cfg["sample_n"])).cpu().numpy()
+                                       logit_bias=sample_bias, edge=all_exposed(cfg["sample_n"]),
+                                       quality=qflag(cfg["sample_n"])).cpu().numpy()
             gen_m = metrics.compute(samples, train_set.names)
             tag = f"e{epoch:03d}"
             with open(os.path.join(out, f"samples_{tag}.txt"), "w", encoding="utf-8") as f:
@@ -432,7 +459,7 @@ def main():
                                            generator=g, device=dev, cond=cond, empty_id=empty_id,
                                            whole=flag(len(rock_idx)), logit_bias=sample_bias,
                                            edge=val_set.edge_grid(torch.from_numpy(rock_idx).to(dev))
-                                           if use_edge else None).cpu().numpy()
+                                           if use_edge else None, quality=qflag(len(rock_idx))).cpu().numpy()
                 cnp = cond.cpu().numpy()
                 rock_m = metrics.compute(samples, train_set.names, cnp)
                 with open(os.path.join(out, f"samples_rock_{tag}.txt"), "w", encoding="utf-8") as f:
