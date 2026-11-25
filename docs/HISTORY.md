@@ -1027,3 +1027,5 @@ Tools:
   reads coolers, vents, heaters and windows as walls (user). Quality v5: enclosed rooms, roofed or not.
 - Room measure v6 (user): walled area in the window instead of the share of walls touching a room; the share gave
   1.0 to a window holding one small box (R4-9). Checked on the R4 and HL cards first.
+- Quality input (user): one combined score, rooms 1.0 against wealth 0.8, quartile buckets. Work so far committed to
+  branch `v5-data-quality`.

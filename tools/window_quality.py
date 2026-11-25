@@ -15,8 +15,12 @@ room     walled area (v6 of the report, 2026-11-24): the window's cells in the l
          pockets in rock drop out. An amount, not a share: a window with one small box scores its box's cells.
          room_roofed: the same count for roofed, typed rooms only (tools/rooms.py), for comparison.
          room_score / room_bucket: percentile and quartile over all windows.
+quality  the training input (user, 2026-11-24): (ROOM_WEIGHT * room_score + WEALTH_WEIGHT * wealth_score) /
+         (ROOM_WEIGHT + WEALTH_WEIGHT), ranked again over all windows: quality_score, quality_bucket (quartile).
+         Rooms lean slightly ahead (1.0 against 0.8); --combine recomputes it from the saved scores in seconds.
 
 Usage: python -I tools/window_quality.py [set dir] [--snapshot NAME]
+       python -I tools/window_quality.py --combine [--room-weight 1.0] [--wealth-weight 0.8]
 Output: data/quality/windows_<split>.npz (wealth, base cells, wealth_score, wealth_bucket, room, room_score,
 room_bucket per window, in set order), report_windows.html and img_windows/; --snapshot copies the report to
 docs/history/quality/NAME/.
@@ -47,6 +51,7 @@ MIN_STRUCT = 20
 MIN_ROOM, MAX_ROOM = 4, 2500
 WALL_BORDER = 0.5
 BUCKETS = 4
+ROOM_WEIGHT, WEALTH_WEIGHT = 1.0, 0.8
 WALL_FALLBACK = 7.92          # granite block wall, as the wealth action values unloaded wall-like defs
 _v = None
 
@@ -156,6 +161,24 @@ def job(args):
     return out
 
 
+def combine(room_weight=ROOM_WEIGHT, wealth_weight=WEALTH_WEIGHT):
+    """Adds quality_score / quality_bucket to the saved data/quality/windows_<split>.npz (ranked over both splits)."""
+    paths = [os.path.join(OUT, f"windows_{sp}.npz") for sp in ("train", "val")]
+    data = [dict(np.load(p)) for p in paths]
+    mix = np.concatenate([(room_weight * d["room_score"] + wealth_weight * d["wealth_score"]) /
+                          (room_weight + wealth_weight) for d in data])
+    qs = ranks(mix)
+    qb = np.minimum(BUCKETS - 1, (qs * BUCKETS).astype(int))
+    a = 0
+    for p, d in zip(paths, data):
+        n = len(d["room_score"])
+        d.update(quality_score=qs[a:a + n].astype(np.float32), quality_bucket=qb[a:a + n].astype(np.uint8),
+                 quality_weights=np.array([room_weight, wealth_weight], np.float32))
+        a += n
+        np.savez_compressed(p, **d)
+    return qs, qb
+
+
 def ranks(v):
     v = np.asarray(v, float)
     return (np.argsort(np.argsort(v, kind="stable"), kind="stable") + 0.5) / max(len(v), 1)
@@ -166,7 +189,14 @@ def main():
     ap.add_argument("set", nargs="?", default=os.path.join(ROOT, "data", "sets", "v5_64_preview"))
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--snapshot", default="")
+    ap.add_argument("--combine", action="store_true", help="only recompute the quality score from saved scores")
+    ap.add_argument("--room-weight", type=float, default=ROOM_WEIGHT)
+    ap.add_argument("--wealth-weight", type=float, default=WEALTH_WEIGHT)
     args = ap.parse_args()
+    if args.combine:
+        combine(args.room_weight, args.wealth_weight)
+        print(f"quality = ({args.room_weight} room + {args.wealth_weight} wealth), written to {OUT}")
+        return
     man = json.load(open(os.path.join(args.set, "manifest.json"), encoding="utf-8"))
     cfg = man["config"]
     snaps = man["snapshots"]
@@ -223,6 +253,7 @@ def main():
         a += n
         np.savez_compressed(os.path.join(OUT, f"windows_{sp}.npz"),
                             **{k: v for k, v in r.items() if k != "tech"})
+    combine(args.room_weight, args.wealth_weight)
 
     # report
     rng = random.Random(args.seed)

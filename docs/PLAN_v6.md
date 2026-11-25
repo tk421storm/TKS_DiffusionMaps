@@ -290,8 +290,12 @@ Open items from earlier plans, unchanged:
       the wealth score 0.74 (the share measure had 0.09). Corners shrink to ~1k windows each (W4 R1 1,217,
       W1 R4 975). HL now = rich windows with open or broken walls; LH = walled but plain (bare rooms, big walled
       curves cut by the window).
-    - [ ] Then: `quality` (wealth bucket) and `room` (walled-area bucket) per window in `tools/windows.py`,
-      `quality_buckets` / `room_buckets` inputs in training. (see the 2026-11-24 conversation: window density, room share), then `quality`
+    - Quality input decided (user, 2026-11-24): one combined score, (1.0 room + 0.8 wealth percentile) / 1.8,
+      ranked into quartiles (`quality_score`, `quality_bucket`; `window_quality.py --combine --room-weight
+      --wealth-weight` recomputes it in seconds, the balance may change). Correlates 0.95 with room, 0.92 with
+      wealth; no window moves more than two buckets from either.
+    - [ ] Then: `quality_bucket` per window in the set (`tools/windows.py`) and a `quality_buckets` input in
+      training, like density. (see the 2026-11-24 conversation: window density, room share), then `quality`
       per window in `tools/windows.py` and `quality_buckets` in training.
     - Dropped (user, 2026-11-24): a limit on how much of a window may lie outside the capture. A sliver can hold good
       building data, and the edge labels tell the model what is beyond. 130,693 windows (v4 137,655) from 26,317 snapshots; 4,308 windows lost a killbox region,
