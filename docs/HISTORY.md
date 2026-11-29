@@ -1034,3 +1034,61 @@ Tools:
   builds on village 50% first (mod option `-terrainbuilds`; 98 uploads), then terrain batches of 100 on a new world,
   blood 50% (`-terrainbatchsize`; smaller, as the game and training share memory). Village's blueprints backed up to
   `data/raw/rr_game/` first, as a new world's download could replace them.
+
+## 2026-11-25: overnight results, v5 in the game
+
+- Overnight run finished by 05:20 (the machine's restart at 06:10 was Windows Update). Builds test (84 of 98 village
+  uploads judged): 2.2.2.36610 0/32, 41846 0/19, 41915 0/16 mountain matches, so only 41710 and 34661 reproduce
+  terrain. Blood 50%: 800 checked, 237 of 404 judgeable matched (59%; village 46%), 221 verified; the verified list is
+  598 blueprints. About 326 eligible blood uploads left.
+- v5_mdm trained 20 epochs (6.3 h): val loss 0.3746 after epoch 1, 0.3635 at 20, flat from 15. Not comparable with
+  v4's 0.3528 (new set: more door and wall cells in the loss). Distance to real 95% off at 20 (86.5% at 10; noise band
+  84-101%); samples asked for quality 3, so not comparable with v4's either.
+- Exported (logits within 1.3e-4 of PyTorch, deterministic sampling identical, 0.7 s per sample on all threads) and
+  installed as Models/v5_mdm, the mod's model now. The C# sampler takes the edge grid and quality; LayoutCheck's
+  deterministic sample matches ort_reference.py (now with the reference edges and quality 3) on 4096/4096 cells.
+- In the game: edge labels from the map (`EdgeLabels`): per quarter, rock on half the band plus strip = blocked,
+  buildings on 10% of the strip beyond = base (a game rule: training never had base beside a whole base), else exposed.
+  Dev tool "Generate base..." opens an options window (faction, room plan, quality, 2x2 quality sweep, edges, density,
+  whole base, dig depth, furniture, vanilla beside it). Mod setting "Display edge values" rings each square with walls
+  3 cells out, painted per label (blue base, green exposed, white unknown, red blocked).
+- Comparison report `train/compare_v5.py` -> `docs/history/v5_mdm/2026-11-25_v5_vs_v4/`.
+
+### Door speckle: a logit offset (2026-11-25)
+In game, v5's doors were a mess. Training weighted doors 12.5x (door power 0.5), which raises their logits by about
+ln 12.5 = 2.5, and nothing undid that at sampling. `train/door_sweep.py` (report: `history/v5_mdm/2026-11-25_door_sweep/`)
+added an offset to the door logit only, at quality 3 with 256 samples per column:
+
+| door offset | door share | doors/room | door_valid | rooms w/ door | rooms | median room | structure |
+|---|---|---|---|---|---|---|---|
+| 0 | 0.186 | 2.73 | 0.38 | 1.00 | 55.8 | 4 | 0.243 |
+| -1.0 | 0.014 | 2.53 | 0.85 | 0.89 | 20.9 | 25 | 0.142 |
+| **-1.5** | 0.006 | 1.31 | 0.89 | 0.74 | 19.2 | 28 | 0.139 |
+| -2.0 | 0.003 | 0.70 | 0.89 | 0.54 | 18.4 | 29 | 0.138 |
+| real q3 | 0.005 | 1.24 | 0.85 | 0.84 | 16.9 | 25 | 0.098 |
+
+At offset 0 three quarters of the "structure" was door, which is why v5 looked overbuilt. -1.5 matches the real bases on
+every door measure. Rooms left without a door get one from LayoutRepair. Full logit adjustment (every class) also cleans
+up the doors, but it shrinks the bases (adjust 1.0: 11 rooms, walled area 399). -1.5 is now the default
+(`GenerateOptions.DefaultDoorBias`), and the dev dialog has a "Door bias" row.
+
+## 2026-11-29: v6, from scratch on the clean data
+
+- **In-game fixes after testing v5:** ground no wall can stand on (water, marsh, mud, marshy soil) counts toward a
+  blocked edge quarter along with rock (training only had rock); the edge display's ring is unfogged and its quarters
+  are split by a one-cell gap.
+- **Set `v6_64`** (`configs/v6.json`): v5's cut with hydroponics no longer typed as bathroom (`Basin(?!.*Hydro)`
+  matched HydroponicsBasin; bathroom rooms 18,340 -> 14,928). 202,328 train / 22,070 val windows.
+  `tools/verify_windows.py` shows every input of random windows for checking by eye.
+- **Training** (`configs/train_v6.json`): from scratch, 36 epochs (about 11.5 h), doors weighted like other categories
+  (3.0, v5 had 12.5). Val loss 0.379 -> 0.327, flat from about epoch 33 (not comparable with v5's: other weights).
+  Distance to real 55% (v5 102%), with rock 36% (v5 95%).
+- **Doors** (`history/v6_mdm/2026-11-29_door_sweep/`): offset 0 already gives 1.6 doors per room; -0.25 matches real
+  q3 (door share 0.006 vs 0.005, 1.25 vs 1.24 doors per room), with 0.71 of rooms having a door (real 0.84; repair adds
+  the rest). -0.25 is the new default.
+- **Quality and edges** (`history/v6_mdm/2026-11-29_v6_vs_v5/`): quality is monotone; q0 and q1 are near real, q2 and
+  q3 have about twice real walled area (q3 1,144 vs 618). Edge labels still change little without rock.
+- **Installed:** `Models/v6_mdm` (no logit adjustment); C# sampling matches the reference (4096/4096).
+- **Not in v6:** verified terrain (63 of the 598 verified blueprints are extracted: 463 training windows) and about
+  11,000 newer downloads (need the in-game wealth action first).
+

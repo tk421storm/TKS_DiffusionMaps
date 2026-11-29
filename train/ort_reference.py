@@ -4,7 +4,8 @@ Runs export_onnx.ort_sample (numpy + ONNX Runtime, argmax, no noise) on one grid
 (category id in base 36: 0-9, then a-z), one line per row, row 0 (south) first - the same format as the C# side writes.
 Models with more than 36 categories (furniture) write decimal ids separated by spaces instead.
 Models with a condition / density input are sampled on export_onnx.reference_scene with REFERENCE_DENSITY; models with
-the whole-base input with it set to 1.
+the whole-base input with it set to 1; v5 models with export_onnx.reference_edge (east side blocked, the rest
+exposed) and quality REFERENCE_QUALITY (the best bucket).
 
 Usage (CPU is enough): python -u train/ort_reference.py Models/v1_mdm [out.txt]
 """
@@ -16,7 +17,9 @@ import numpy as np
 import onnxruntime as ort
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from export_onnx import REFERENCE_DENSITY, ort_sample, reference_scene  # noqa: E402
+from export_onnx import REFERENCE_DENSITY, ort_sample, reference_edge, reference_scene  # noqa: E402
+
+REFERENCE_QUALITY = 3
 
 DIGITS = "0123456789abcdefghijklmnopqrstuvwxyz"
 
@@ -31,8 +34,10 @@ def main():
     density = np.array([REFERENCE_DENSITY]) if meta.get("density_buckets") else None
     empty_id = next(int(k) for k, v in meta["categories"].items() if v == "empty")
     whole = np.array([1]) if meta.get("whole_input") else None
+    edge = reference_edge(n, meta["edge_band"])[None] if meta.get("edge_band") else None
+    quality = np.array([REFERENCE_QUALITY]) if meta.get("quality_buckets") else None
     grid = ort_sample(sess, 1, (n, n), meta["num_classes"], meta["sampler"]["steps"],
-                      np.array(meta["logit_bias"], np.float32), cond, density, empty_id, whole)[0]
+                      np.array(meta["logit_bias"], np.float32), cond, density, empty_id, whole, edge, quality)[0]
     with open(out, "w", newline="\n") as f:
         if meta["num_classes"] <= len(DIGITS):
             f.write("".join("".join(DIGITS[int(v)] for v in row) + "\n" for row in grid))

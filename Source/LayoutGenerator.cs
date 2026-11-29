@@ -16,6 +16,19 @@ namespace DiffusionMaps
         Mixed,
     }
 
+    /// <summary>What the edge input (v5 models) is given.</summary>
+    public enum EdgeMode
+    {
+        /// <summary>Read from the map around the square (EdgeLabels.FromMap): rock beyond = blocked, buildings = base,
+        /// else exposed.</summary>
+        Terrain,
+        AllExposed,
+        AllUnknown,
+        AllBlocked,
+        /// <summary>No edge information (all 0, as edge_drop in training).</summary>
+        None,
+    }
+
     public class GenerateOptions
     {
         public int seeds;
@@ -53,9 +66,22 @@ namespace DiffusionMaps
         public bool raw;
         /// <summary>Furnish rooms with the furniture model (v5) before the rules, when it is installed (Models/f1_mdm).</summary>
         public bool furnitureModel = true;
+        /// <summary>Models with a quality input: bucket 0 (worst) to K-1 (best); null = unknown.</summary>
+        public int? quality;
+        /// <summary>Models with the whole-base input: 1 whole base, 0 slice of a bigger base, 2 unknown.</summary>
+        public int whole = 1;
+        /// <summary>Models with an edge input: where its labels come from.</summary>
+        public EdgeMode edge = EdgeMode.Terrain;
+        /// <summary>The 16 edge labels given to the model (side * 4 + quarter), set by the placer from edge; null = none.</summary>
+        public int[] edgeLabels;
+        /// <summary>Added to the door logit: training's class weights raise rare classes (doors: 12.5x in v5, offset -1.5; 3x in v6,
+        /// offset -0.25); train/door_sweep.py measures the offset per model.</summary>
+        public float doorBias = DefaultDoorBias;
+        public const float DefaultDoorBias = -0.25f;
 
         public override string ToString() =>
             (seeds == 0 ? "no seeds" : $"{seeds} {shape} seed{(seeds > 1 ? "s" : "")}") + (density.HasValue ? $", density {density}" : "") +
+            $", quality {(quality.HasValue ? quality.ToString() : "unknown")}, whole {whole}, edges {edge}, door bias {doorBias:0.0}" +
             (colonists.HasValue && !raw ? $", program for {colonists} colonists" : "") + (raw ? ", raw model output" : "");
     }
 
@@ -170,14 +196,14 @@ namespace DiffusionMaps
                 layout.seedsPlaced++;
             }
 
-            float[] extraBias = null;
+            var extraBias = new float[model.meta.numClasses];
             if (!options.allowBridges && cats.bridge >= 0)
-            {
-                extraBias = new float[model.meta.numClasses];
                 extraBias[cats.bridge] = -30f;
-            }
+            if (cats.door >= 0)
+                extraBias[cats.door] += options.doorBias;
             var watch = Stopwatch.StartNew();
-            layout.raw = model.Sample(rng, fixedCells: fixedCells, extraBias: extraBias, cond: cond, density: options.density);
+            layout.raw = model.Sample(rng, fixedCells: fixedCells, extraBias: extraBias, cond: cond, density: options.density,
+                whole: options.whole, edgeLabels: options.edgeLabels, quality: options.quality);
             layout.sampleMs = watch.ElapsedMilliseconds;
             // rock stays rock, except free (diggable) rock cells the model built on: those are mined out
             if (rock != null)

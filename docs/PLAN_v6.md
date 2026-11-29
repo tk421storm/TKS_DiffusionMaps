@@ -301,8 +301,13 @@ Open items from earlier plans, unchanged:
     - [x] `configs/train_v5.json`: fine-tune from v4 (`init_from` runs/v4_mdm/ckpt_last.pt, EMA weights; only the edge
       and quality embeddings start fresh), lr 2e-4, 20 epochs, evaluation every 5. CPU smoke test passed (loss 0.85
       at v4 weights, ONNX within 3.4e-4).
-    - [ ] C#: `LayoutModel` feeds `edge` (0 = none) and `quality` (3, or 4 = unknown) before a v5 model can be
-      installed; the game can't run it without them.
+    - [x] C#: `LayoutModel` feeds `edge` and `quality`; edge labels read from the map (`EdgeLabels`); v5 installed
+      (2026-11-25), dev window "Generate base..." and the "Display edge values" setting to check the labels in game.
+    - [x] In-game test of v5: door speckle and marsh read as open ground; both fixed (HISTORY, 2026-11-25 and 29).
+    - [x] v6 trained from scratch on the clean set and installed (HISTORY, 2026-11-29).
+    - [ ] In-game test of v6.
+    - [ ] Extract the newer downloads (needs the "Blueprint wealth and defs" action first), then the verified terrain
+      covers enough windows to start cond v2 (step 3).
     - Overnight 2026-11-24: `tools/overnight_v5.ps1` trains v5 in the background while RimWorld first runs one batch
       on village 50% with the untested builds (`-terrainbuilds`, new; `terrain_batches.ps1 -Builds`; 98 eligible
       uploads, about 10 checked in the evening), then terrain batches of 100 on the new world blood 50%

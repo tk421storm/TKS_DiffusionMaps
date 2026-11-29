@@ -27,6 +27,10 @@ namespace DiffusionMaps
         [DataMember(Name = "density_edges")] public float[] densityEdges;
         /// <summary>v4: the model takes a "whole base" flag (0 slice of a base, 1 whole base, 2 unknown).</summary>
         [DataMember(Name = "whole_input")] public bool wholeInput;
+        /// <summary>v5: edge labels reach this many cells in from each window edge (train/data.py edge_index); 0 = no edge input.</summary>
+        [DataMember(Name = "edge_band")] public int edgeBand;
+        /// <summary>v5: quality buckets K (input 0..K-1, K-1 best, K = unknown; tools/window_quality.py); 0 = no quality input.</summary>
+        [DataMember(Name = "quality_buckets")] public int qualityBuckets;
         [DataMember(Name = "logit_bias")] public float[] logitBias;
         [DataMember(Name = "adjust")] public float adjust;
         [DataMember(Name = "sampler")] public SamplerMeta sampler;
@@ -77,7 +81,8 @@ namespace DiffusionMaps
     /// No game dependencies, so it can be shared with a 1.7 build and test tools.
     /// Grids are flat arrays of window * window cells, row-major, row 0 = south.
     /// v2b models also take a condition grid (0 free, 1 rock, 2 unbuildable) and a density bucket; v4 models a "whole
-    /// base" flag, always 1 here (the game wants a whole base in the window, not a slice of a bigger one).
+    /// base" flag (1 here unless asked otherwise: the game wants a whole base in the window, not a slice of a bigger one);
+    /// v5 models an edge grid (what lies beyond each quarter of each window side, EdgeGrid) and a quality bucket.
     /// </summary>
     public class LayoutModel : IDisposable
     {
@@ -107,13 +112,75 @@ namespace DiffusionMaps
         /// <summary>The model takes the whole-base flag.</summary>
         public bool HasWhole => meta.wholeInput;
 
+        /// <summary>The model takes the edge grid (v5).</summary>
+        public bool HasEdge => meta.edgeBand > 0;
+
+        /// <summary>The model takes a quality bucket (v5).</summary>
+        public bool HasQuality => meta.qualityBuckets > 0;
+
+        /// <summary>The quality input for "unknown".</summary>
+        public int QualityUnknown => meta.qualityBuckets;
+
+        /// <summary>Edge labels (train/data.py, tools/windows.py SIDE_LABELS), per quarter of each side.</summary>
+        public const int EdgeBase = 0, EdgeExposed = 1, EdgeUnknown = 2, EdgeBlocked = 3;
+        public static readonly string[] EdgeLabelNames = { "base", "exposed", "unknown", "blocked" };
+
+        /// <summary>
+        /// Port of train/data.py edge_index: per cell (row 0 = south) its slot side * 4 + quarter (sides N, E, S, W; N and S
+        /// quarters west to east, E and W south to north), or 16 for cells `band` or more from every edge. A cell near two
+        /// edges takes the nearer one (ties: N or S).
+        /// </summary>
+        public static int[] EdgeIndex(int w, int band)
+        {
+            var idx = new int[w * w];
+            for (int z = 0; z < w; z++)
+                for (int x = 0; x < w; x++)
+                {
+                    float[] d = { w - 1 - z, w - 1 - x + 0.5f, z, x + 0.5f };
+                    int side = 0;
+                    for (int k = 1; k < 4; k++)
+                        if (d[k] < d[side])
+                            side = k;
+                    int along = side == 0 || side == 2 ? x : z;
+                    int min = Math.Min(Math.Min(w - 1 - z, w - 1 - x), Math.Min(z, x));
+                    idx[z * w + x] = min < band ? side * 4 + along * 4 / w : 16;
+                }
+            return idx;
+        }
+
+        /// <summary>The edge input: 1 + the label of the cell's edge quarter within the band, 0 elsewhere.
+        /// labels: 16 values, side * 4 + quarter; null = no edge information (all 0, as edge_drop in training).</summary>
+        public long[] EdgeGrid(int[] labels)
+        {
+            int w = Size;
+            var grid = new long[w * w];
+            if (labels == null)
+                return grid;
+            int[] idx = EdgeIndex(w, meta.edgeBand);
+            for (int i = 0; i < grid.Length; i++)
+                grid[i] = idx[i] < 16 ? labels[idx[i]] + 1 : 0;
+            return grid;
+        }
+
+        /// <summary>16 labels, all the same.</summary>
+        public static int[] UniformEdge(int label)
+        {
+            var labels = new int[16];
+            for (int i = 0; i < 16; i++)
+                labels[i] = label;
+            return labels;
+        }
+
         public static string RuntimeVersion => OrtEnv.Instance().GetVersionString();
 
         /// <summary>One forward pass: logits laid out [class, row, column].</summary>
         /// <param name="cond">condition grid, required when HasCondition</param>
         /// <param name="density">density bucket, used when HasDensity</param>
         /// <param name="whole">whole-base flag, used when HasWhole: 1 whole base, 0 slice, 2 unknown</param>
-        public float[] Logits(long[] tokens, float maskedRatio, long[] cond = null, long density = 0, long whole = 1)
+        /// <param name="edge">edge grid (EdgeGrid), used when HasEdge; null = none</param>
+        /// <param name="quality">quality bucket, used when HasQuality</param>
+        public float[] Logits(long[] tokens, float maskedRatio, long[] cond = null, long density = 0, long whole = 1,
+            long[] edge = null, long quality = 0)
         {
             int n = Size;
             var values = new List<OrtValue>();
@@ -135,6 +202,10 @@ namespace DiffusionMaps
                     inputs["density"] = Add(OrtValue.CreateTensorValueFromMemory(new[] { density }, new long[] { 1 }));
                 if (HasWhole)
                     inputs["whole"] = Add(OrtValue.CreateTensorValueFromMemory(new[] { whole }, new long[] { 1 }));
+                if (HasEdge)
+                    inputs["edge"] = Add(OrtValue.CreateTensorValueFromMemory(edge ?? new long[n * n], new long[] { 1, n, n }));
+                if (HasQuality)
+                    inputs["quality"] = Add(OrtValue.CreateTensorValueFromMemory(new[] { quality }, new long[] { 1 }));
                 using (var runOptions = new RunOptions())
                 using (var results = session.Run(runOptions, inputs, outputNames))
                     return results[0].GetTensorDataAsSpan<float>().ToArray();
@@ -154,9 +225,12 @@ namespace DiffusionMaps
         /// rules a category out).
         /// cond: optional condition grid (HasCondition models): non-zero cells are fixed as empty, as in training.
         /// density: optional bucket (HasDensity models); null = unknown.
+        /// whole: whole-base flag (HasWhole models): 1 whole base, 0 slice, 2 unknown.
+        /// edgeLabels: 16 edge labels, side * 4 + quarter (HasEdge models); null = none.
+        /// quality: bucket (HasQuality models); null = unknown.
         /// </summary>
         public int[] Sample(Random rng, bool deterministic = false, int[] fixedCells = null, int? steps = null, float[] extraBias = null,
-            int[] cond = null, int? density = null)
+            int[] cond = null, int? density = null, int whole = 1, int[] edgeLabels = null, int? quality = null)
         {
             int n = Size, cells = n * n, classes = meta.numClasses, mask = meta.maskToken;
             int stepCount = steps ?? meta.sampler.steps;
@@ -177,6 +251,8 @@ namespace DiffusionMaps
                         empty = int.Parse(pair.Key);
             }
             long densityInput = density ?? DensityUnknown;
+            long[] edgeInput = HasEdge ? EdgeGrid(edgeLabels) : null;
+            long qualityInput = quality ?? QualityUnknown;
 
             var x = new long[cells];
             for (int i = 0; i < cells; i++)
@@ -196,7 +272,7 @@ namespace DiffusionMaps
                 for (int i = 0; i < cells; i++)
                     if (x[i] == mask)
                         maskedCount++;
-                float[] logits = Logits(x, (float)maskedCount / cells, condInput, densityInput);
+                float[] logits = Logits(x, (float)maskedCount / cells, condInput, densityInput, whole, edgeInput, qualityInput);
                 double noiseScale = meta.sampler.confNoise * (1.0 - (k + 1.0) / stepCount);
 
                 for (int i = 0; i < cells; i++)
@@ -276,6 +352,18 @@ namespace DiffusionMaps
 
         /// <summary>train/export_onnx.py REFERENCE_DENSITY.</summary>
         public const int ReferenceDensity = 2;
+
+        /// <summary>train/ort_reference.py REFERENCE_QUALITY (the best bucket).</summary>
+        public const int ReferenceQuality = 3;
+
+        /// <summary>train/export_onnx.py reference_edge: the east side blocked (the reference scene's rock), the rest exposed.</summary>
+        public static int[] ReferenceEdge()
+        {
+            int[] labels = UniformEdge(EdgeExposed);
+            for (int q = 0; q < 4; q++)
+                labels[4 + q] = EdgeBlocked;
+            return labels;
+        }
 
         /// <summary>
         /// train/export_onnx.py reference_scene: rock in the 10 easternmost columns, unbuildable ground in the south-west

@@ -29,6 +29,8 @@ namespace DiffusionMaps
             public long furnitureMs;
             public readonly List<string> furnitureSamples = new List<string>();
             public FurnitureModel furnitureModel;
+            /// <summary>The map reading behind the edge labels (EdgeMode.Terrain); null otherwise.</summary>
+            public EdgeLabels.Reading edgeReading;
 
             public void Count(string what) => placed[what] = placed.TryGetValue(what, out int n) ? n + 1 : 1;
         }
@@ -69,6 +71,8 @@ namespace DiffusionMaps
                             result.obstacles++;
                     }
                 }
+            if (model.HasEdge && options.edgeLabels == null)
+                options.edgeLabels = EdgeFor(map, rect, w, options.edge, out result.edgeReading);
             var cats = new Categories(model.meta);
             if (options.furnitureModel && !options.raw)
                 result.furnitureModel = DiffusionMapsMod.Furniture;
@@ -80,7 +84,23 @@ namespace DiffusionMaps
             return result;
         }
 
-        static bool IsNaturalRock(IntVec3 c, Map map) => NaturalRockAt(c, map) != null;
+        /// <summary>The edge labels for mode (null for EdgeMode.None); reading is set for EdgeMode.Terrain.</summary>
+        public static int[] EdgeFor(Map map, CellRect rect, int w, EdgeMode mode, out EdgeLabels.Reading reading)
+        {
+            reading = null;
+            switch (mode)
+            {
+                case EdgeMode.Terrain:
+                    reading = EdgeLabels.FromMap(map, rect, w);
+                    return reading.labels;
+                case EdgeMode.AllExposed: return LayoutModel.UniformEdge(LayoutModel.EdgeExposed);
+                case EdgeMode.AllUnknown: return LayoutModel.UniformEdge(LayoutModel.EdgeUnknown);
+                case EdgeMode.AllBlocked: return LayoutModel.UniformEdge(LayoutModel.EdgeBlocked);
+                default: return null;
+            }
+        }
+
+        internal static bool IsNaturalRock(IntVec3 c, Map map) => NaturalRockAt(c, map) != null;
 
         static Thing NaturalRockAt(IntVec3 c, Map map)
         {

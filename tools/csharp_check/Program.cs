@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using DiffusionMaps;
 
-// Usage (--model <name> picks Models/<name>, default v4_mdm, as the mod):
+// Usage (--model <name> picks Models/<name>, default v6_mdm, as the mod):
 //   LayoutCheck <mod root> [reference.txt]   deterministic sample vs the Python reference, plus timing
 //   LayoutCheck <mod root> repair [n]        generate n layouts per seed setting, measures before and after repair
 //   LayoutCheck <mod root> rock [n]          n layouts (2 mixed seeds) beside a wavy cliff: rock shell on and off (v1),
@@ -18,7 +18,7 @@ static class Program
     static int Main(string[] argv)
     {
         var list = argv.ToList();
-        string modelName = "v4_mdm";
+        string modelName = "v6_mdm";
         int at = list.IndexOf("--model");
         if (at >= 0)
         {
@@ -139,7 +139,9 @@ static class Program
     {
         int n = model.Size;
         int[] grid = model.Sample(null, deterministic: true, cond: model.HasCondition ? LayoutModel.ReferenceScene(n) : null,
-            density: model.HasDensity ? LayoutModel.ReferenceDensity : (int?)null);
+            density: model.HasDensity ? LayoutModel.ReferenceDensity : (int?)null,
+            edgeLabels: model.HasEdge ? LayoutModel.ReferenceEdge() : null,
+            quality: model.HasQuality ? LayoutModel.ReferenceQuality : (int?)null);
         string[] want = File.ReadAllLines(reference).Where(l => l.Length > 0).ToArray();
         int same = 0;
         for (int z = 0; z < n; z++)
