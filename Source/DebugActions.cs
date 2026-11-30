@@ -85,6 +85,32 @@ namespace DiffusionMaps
         /// density, whole base, dig depth), then "Place" makes a map tool. Each click builds a base (or a 2x2 quality sweep,
         /// or a vanilla comparison) with the options as they were set; right-click stops.
         /// </summary>
+        /// <summary>Logs what the room rules ask for, per faction, on the tile of one of its settlements.</summary>
+        [DebugAction(Category, "Settlement brief (log)...", allowedGameStates = AllowedGameStates.PlayingOnMap)]
+        static void LogSettlementBrief()
+        {
+            var options = new List<FloatMenuOption>
+            {
+                new FloatMenuOption("every faction", () => LogBriefs(GenerateChoices.Factions().ToList())),
+            };
+            options.AddRange(GenerateChoices.Factions().Select(f =>
+                new FloatMenuOption($"{f.Name} ({f.def.label})", () => LogBriefs(new List<Faction> { f }))));
+            Find.WindowStack.Add(new FloatMenu(options));
+        }
+
+        static void LogBriefs(List<Faction> factions) => Run("Settlement brief", () =>
+        {
+            foreach (Faction f in factions)
+            {
+                var settlement = Find.WorldObjects.Settlements.Where(s => s.Faction == f).RandomElementWithFallback();
+                SettlementBrief brief = SettlementBrief.For(f, settlement?.Tile ?? Find.CurrentMap.Tile, Rand.Int);
+                var cats = new Categories(DiffusionMapsMod.Model.meta);
+                string unknown = string.Join(", ", brief.rooms.Select(r => r.category).Distinct().Where(c => cats.Id(c) < 0));
+                Log.Message($"[DiffusionMaps] settlement brief, {(settlement == null ? "current tile" : "tile of " + settlement.Label)}: {brief}" +
+                    (unknown.Length > 0 ? $"  WARNING: room types the model doesn't have: {unknown}\n" : ""));
+            }
+        });
+
         [DebugAction(Category, "Generate base...", allowedGameStates = AllowedGameStates.PlayingOnMap)]
         static void GenerateBase() => Find.WindowStack.Add(new Dialog_GenerateBase());
 
@@ -157,9 +183,18 @@ namespace DiffusionMaps
                         jobs[k].options.edgeLabels = LayoutPlacer.EdgeFor(map, jobs[k].rect, size, jobs[k].options.edge, out readings[k]);
 
                 var cats = new Categories(model.meta);
+                SettlementBrief brief = null;
+                if (choices.plan == GenerateChoices.BriefPlan)
+                {
+                    brief = SettlementBrief.For(faction, map.Tile, Rand.Int);
+                    foreach (Job job in jobs)
+                        job.options.program = brief.Program();
+                }
                 var report = new StringBuilder();
                 report.AppendLine($"[DiffusionMaps] {faction.Name} ({faction.def.label}), model {DiffusionMapsMod.ModelName}, {jobs[0].options}" +
                     (sweep ? ", quality sweep 3 2 / 1 0" : ""));
+                if (brief != null)
+                    report.Append("brief: ").Append(brief);
                 int[] vanillaGrid = null;
                 if (compare)
                 {
@@ -182,7 +217,7 @@ namespace DiffusionMaps
                     if (jobs.Count > 1)
                         report.AppendLine($"== {job.label}");
                     string rockMode = model.HasCondition ? $"dig depth {options.digDepth}, {layout.dug} rock cells dug" : $"rock shell {(options.rockShell ? "on" : "off")}";
-                    report.AppendLine($"ours     {result.rect} sampled in {layout.sampleMs} ms, seed {seed}, {layout.seedsPlaced} seeds placed, {rockMode}, {result.rock} rock and {result.obstacles} other obstacle cells");
+                    report.AppendLine($"ours     {result.rect} sampled in {layout.sampleMs} ms, seed {seed}, {layout.seedsPlaced} seeds placed, {rockMode}, {result.rock} rock, {result.water} bridgeable water and {result.obstacles} other obstacle cells");
                     if (model.HasEdge)
                         report.AppendLine("  edges:  " + (options.edgeLabels == null ? "none"
                             : readings[k] != null ? readings[k].ToString()

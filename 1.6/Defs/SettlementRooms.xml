@@ -1,0 +1,265 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Which rooms a generated faction base needs (Source/RoomRuleDef.cs, Source/SettlementBrief.cs).
+
+  RoomRuleDef:
+    category      the layout model's room type: bedroom barracks dining rec kitchen workshop lab storage freezer
+                  bathroom utility hospital crypt temple nursery barn hallway
+    order         default 100. One sequence for all rules, whatever their category: lowest applied first (equal order:
+                  alphabetical by defName). It matters for sleeping rules (those with <pawns>): each claims pawns that
+                  later rules can no longer take, so a rule for particular pawns needs a lower order than the one that
+                  takes everyone else (here: sanguophage 10, leaders 20, bedrooms 30, barracks 90 with Pawns_Rest; a new
+                  sleeping rule goes below 90). For rules without <pawns> it only sets the place in the logged list. It
+                  does not decide which rooms are dropped when a layout has too few (that is "required").
+    conditions    all must hold. <li Class="DiffusionMaps.Condition_..."> with
+                    TechLevel <min> <max>            (Neolithic Medieval Industrial Spacer Ultra)
+                    Xenotype <xenotype> <minShare>   share of the settlement's pawns
+                    Precept <anyOf>, Meme <anyOf>, Faction <anyOf>, IdeoBuildings
+                    Population <min> <max>, Temperature <min> <max> (yearly average C), GrowingDays <min> <max>
+                    Not <condition Class="...">, Any <of>
+    pawns         sleeping rooms: Class="DiffusionMaps.Pawns_Xenotype" (<xenotype>), Pawns_Leading (<share> <min>
+                  <max>), Pawns_Rest. As many rooms as needed at bedsPerRoom.
+    count, pawnsPerExtraRoom, maxCount      other rooms
+    minCells, cellsPerPawn, maxCells        size (rooms over 150 cells are left unroofed by the placer today)
+    required      false = dropped first when a layout has too few rooms
+    things        def names with a count or range, e.g. <Brazier MayRequire="Ludeon.RimWorld.Royalty">1~4</Brazier>.
+                  A bed given as 1 in a room for several sleepers means one each.
+    ideoBuildings also put the ideology's buildings in this room
+-->
+<Defs>
+
+  <DiffusionMaps.BriefSettingsDef>
+    <defName>DM_BriefSettings</defName>
+    <hydroponics>
+      <li Class="DiffusionMaps.Condition_TechLevel"><min>Industrial</min></li>
+      <li Class="DiffusionMaps.Condition_GrowingDays"><max>25</max></li>
+    </hydroponics>
+    <cooling>
+      <li Class="DiffusionMaps.Condition_TechLevel"><min>Industrial</min></li>
+      <li Class="DiffusionMaps.Condition_Temperature"><min>8</min></li>
+    </cooling>
+    <heating>
+      <li Class="DiffusionMaps.Condition_Temperature"><max>8</max></li>
+    </heating>
+  </DiffusionMaps.BriefSettingsDef>
+
+  <!-- ================================ sleeping -->
+
+  <DiffusionMaps.RoomRuleDef MayRequire="Ludeon.RimWorld.Biotech">
+    <defName>DM_SanguophageBedroom</defName>
+    <label>sanguophage bedroom</label>
+    <category>bedroom</category>
+    <order>10</order>
+    <conditions>
+      <li Class="DiffusionMaps.Condition_Xenotype"><xenotype>Sanguophage</xenotype><minShare>0.05</minShare></li>
+    </conditions>
+    <pawns Class="DiffusionMaps.Pawns_Xenotype"><xenotype>Sanguophage</xenotype></pawns>
+    <minCells>16</minCells>
+    <things>
+      <DeathrestCasket>1</DeathrestCasket>
+      <Brazier MayRequire="Ludeon.RimWorld.Royalty">1~4</Brazier>
+    </things>
+  </DiffusionMaps.RoomRuleDef>
+
+  <DiffusionMaps.RoomRuleDef>
+    <defName>DM_LeaderBedroom</defName>
+    <label>leader bedroom</label>
+    <category>bedroom</category>
+    <order>20</order>
+    <pawns Class="DiffusionMaps.Pawns_Leading"><share>0.1</share><min>1</min><max>3</max></pawns>
+    <minCells>20</minCells>
+    <things><DoubleBed>1</DoubleBed></things>
+  </DiffusionMaps.RoomRuleDef>
+
+  <!-- industrial and up: some more private rooms; below that, everyone else shares -->
+  <DiffusionMaps.RoomRuleDef>
+    <defName>DM_Bedroom</defName>
+    <label>bedroom</label>
+    <category>bedroom</category>
+    <order>30</order>
+    <conditions>
+      <li Class="DiffusionMaps.Condition_TechLevel"><min>Industrial</min></li>
+    </conditions>
+    <pawns Class="DiffusionMaps.Pawns_Leading"><share>0.25</share><min>0</min></pawns>
+    <minCells>12</minCells>
+    <things><Bed>1</Bed></things>
+  </DiffusionMaps.RoomRuleDef>
+
+  <DiffusionMaps.RoomRuleDef>
+    <defName>DM_Barracks</defName>
+    <label>barracks</label>
+    <category>barracks</category>
+    <order>90</order>
+    <conditions>
+      <li Class="DiffusionMaps.Condition_TechLevel"><min>Medieval</min></li>
+    </conditions>
+    <pawns Class="DiffusionMaps.Pawns_Rest"/>
+    <bedsPerRoom>8</bedsPerRoom>
+    <minCells>8</minCells>
+    <cellsPerPawn>5</cellsPerPawn>
+    <things><Bed>1</Bed></things>
+  </DiffusionMaps.RoomRuleDef>
+
+  <DiffusionMaps.RoomRuleDef>
+    <defName>DM_TribalBarracks</defName>
+    <label>sleeping hall</label>
+    <category>barracks</category>
+    <order>90</order>
+    <conditions>
+      <li Class="DiffusionMaps.Condition_TechLevel"><max>Neolithic</max></li>
+    </conditions>
+    <pawns Class="DiffusionMaps.Pawns_Rest"/>
+    <bedsPerRoom>6</bedsPerRoom>
+    <minCells>8</minCells>
+    <cellsPerPawn>4</cellsPerPawn>
+    <things><Bedroll>1</Bedroll></things>
+  </DiffusionMaps.RoomRuleDef>
+
+  <!-- ================================ every base -->
+
+  <DiffusionMaps.RoomRuleDef>
+    <defName>DM_Dining</defName>
+    <label>dining room</label>
+    <category>dining</category>
+    <minCells>16</minCells>
+    <cellsPerPawn>2</cellsPerPawn>
+    <maxCells>100</maxCells>
+    <things><Table2x2c>1~3</Table2x2c><DiningChair>4~12</DiningChair></things>
+  </DiffusionMaps.RoomRuleDef>
+
+  <DiffusionMaps.RoomRuleDef>
+    <defName>DM_KitchenPowered</defName>
+    <label>kitchen</label>
+    <category>kitchen</category>
+    <conditions><li Class="DiffusionMaps.Condition_TechLevel"><min>Industrial</min></li></conditions>
+    <minCells>12</minCells>
+    <cellsPerPawn>0.5</cellsPerPawn>
+    <things><ElectricStove>1~2</ElectricStove><TableButcher>1</TableButcher></things>
+  </DiffusionMaps.RoomRuleDef>
+
+  <DiffusionMaps.RoomRuleDef>
+    <defName>DM_KitchenFueled</defName>
+    <label>kitchen</label>
+    <category>kitchen</category>
+    <conditions><li Class="DiffusionMaps.Condition_TechLevel"><max>Medieval</max></li></conditions>
+    <minCells>12</minCells>
+    <cellsPerPawn>0.5</cellsPerPawn>
+    <things><FueledStove>1~2</FueledStove><TableButcher>1</TableButcher></things>
+  </DiffusionMaps.RoomRuleDef>
+
+  <DiffusionMaps.RoomRuleDef>
+    <defName>DM_Storage</defName>
+    <label>storeroom</label>
+    <category>storage</category>
+    <pawnsPerExtraRoom>12</pawnsPerExtraRoom>
+    <maxCount>3</maxCount>
+    <minCells>16</minCells>
+    <cellsPerPawn>1</cellsPerPawn>
+    <maxCells>80</maxCells>
+    <things><Shelf>2~8</Shelf></things>
+  </DiffusionMaps.RoomRuleDef>
+
+  <DiffusionMaps.RoomRuleDef>
+    <defName>DM_Freezer</defName>
+    <label>freezer</label>
+    <category>freezer</category>
+    <conditions><li Class="DiffusionMaps.Condition_TechLevel"><min>Industrial</min></li></conditions>
+    <minCells>12</minCells>
+    <cellsPerPawn>1</cellsPerPawn>
+    <maxCells>60</maxCells>
+  </DiffusionMaps.RoomRuleDef>
+
+  <!-- ================================ by technology -->
+
+  <DiffusionMaps.RoomRuleDef>
+    <defName>DM_Workshop</defName>
+    <label>workshop</label>
+    <category>workshop</category>
+    <conditions><li Class="DiffusionMaps.Condition_TechLevel"><min>Medieval</min></li></conditions>
+    <required>false</required>
+    <minCells>20</minCells>
+    <cellsPerPawn>1</cellsPerPawn>
+    <maxCells>80</maxCells>
+  </DiffusionMaps.RoomRuleDef>
+
+  <DiffusionMaps.RoomRuleDef>
+    <defName>DM_Lab</defName>
+    <label>research room</label>
+    <category>lab</category>
+    <conditions><li Class="DiffusionMaps.Condition_TechLevel"><min>Industrial</min></li></conditions>
+    <required>false</required>
+    <minCells>16</minCells>
+    <things><SimpleResearchBench>1~2</SimpleResearchBench></things>
+  </DiffusionMaps.RoomRuleDef>
+
+  <DiffusionMaps.RoomRuleDef>
+    <defName>DM_Hospital</defName>
+    <label>hospital</label>
+    <category>hospital</category>
+    <conditions><li Class="DiffusionMaps.Condition_TechLevel"><min>Industrial</min></li></conditions>
+    <required>false</required>
+    <minCells>16</minCells>
+    <cellsPerPawn>0.5</cellsPerPawn>
+    <maxCells>60</maxCells>
+    <things><HospitalBed>2~4</HospitalBed></things>
+  </DiffusionMaps.RoomRuleDef>
+
+  <DiffusionMaps.RoomRuleDef>
+    <defName>DM_BatteryRoom</defName>
+    <label>battery room</label>
+    <category>utility</category>
+    <conditions><li Class="DiffusionMaps.Condition_TechLevel"><min>Industrial</min></li></conditions>
+    <minCells>9</minCells>
+    <things><Battery>2~6</Battery></things>
+  </DiffusionMaps.RoomRuleDef>
+
+  <DiffusionMaps.RoomRuleDef>
+    <defName>DM_RecRoom</defName>
+    <label>recreation room</label>
+    <category>rec</category>
+    <conditions><li Class="DiffusionMaps.Condition_TechLevel"><min>Medieval</min></li></conditions>
+    <required>false</required>
+    <minCells>20</minCells>
+    <cellsPerPawn>1</cellsPerPawn>
+    <maxCells>80</maxCells>
+  </DiffusionMaps.RoomRuleDef>
+
+  <!-- ================================ by ideology and faction -->
+
+  <DiffusionMaps.RoomRuleDef MayRequire="Ludeon.RimWorld.Ideology">
+    <defName>DM_Temple</defName>
+    <label>temple</label>
+    <category>temple</category>
+    <conditions><li Class="DiffusionMaps.Condition_IdeoBuildings"/></conditions>
+    <minCells>30</minCells>
+    <cellsPerPawn>1.5</cellsPerPawn>
+    <maxCells>140</maxCells>
+    <ideoBuildings>true</ideoBuildings>
+  </DiffusionMaps.RoomRuleDef>
+
+  <!-- vanilla bases have no prison; this is ours: factions whose ideology keeps slaves -->
+  <DiffusionMaps.RoomRuleDef MayRequire="Ludeon.RimWorld.Ideology">
+    <defName>DM_SlaveQuarters</defName>
+    <label>slave quarters</label>
+    <category>barracks</category>
+    <conditions>
+      <li Class="DiffusionMaps.Condition_Precept"><anyOf><li>Slavery_Acceptable</li><li>Slavery_Honorable</li></anyOf></li>
+    </conditions>
+    <required>false</required>
+    <minCells>16</minCells>
+    <cellsPerPawn>0.5</cellsPerPawn>
+    <maxCells>60</maxCells>
+    <things><SleepingSpot>2~6</SleepingSpot></things>
+  </DiffusionMaps.RoomRuleDef>
+
+  <DiffusionMaps.RoomRuleDef MayRequire="Ludeon.RimWorld.Royalty">
+    <defName>DM_ThroneRoom</defName>
+    <label>throne room</label>
+    <category>temple</category>
+    <order>110</order>
+    <conditions><li Class="DiffusionMaps.Condition_Faction"><anyOf><li>Empire</li></anyOf></li></conditions>
+    <minCells>48</minCells>
+    <things><Throne>1</Throne><Brazier>2~4</Brazier></things>
+  </DiffusionMaps.RoomRuleDef>
+
+</Defs>

@@ -11,6 +11,8 @@ using DiffusionMaps;
 //   LayoutCheck <mod root> rock [n]          n layouts (2 mixed seeds) beside a wavy cliff: rock shell on and off (v1),
 //                                            dig depth 0, 3 and 5 (models with a condition input)
 //   LayoutCheck <mod root> program [n]       n layouts per colonist count with the room plan: completeness, attempts, types
+//   LayoutCheck <mod root> brief <file> [n] n layouts per setting, every settlement brief of the file planned on each:
+//                                            how much of it fits (file: "B <name>" then "R cells beds required category label")
 //   LayoutCheck <mod root> furniture [name] [n]  n planned layouts, every room furnished by Models/<name> (default f1_mdm)
 // Loads the native ONNX Runtime from <mod root>/Native/win-x64 the same way the mod does.
 static class Program
@@ -38,6 +40,10 @@ static class Program
                 return RockFace(model, args.Length > 2 ? int.Parse(args[2]) : 8);
             if (args.Length > 1 && args[1] == "program")
                 return Program_(model, args.Length > 2 ? int.Parse(args[2]) : 20);
+            if (args.Length > 2 && args[1] == "brief")
+                return Briefs(model, args[2], args.Length > 3 ? int.Parse(args[3]) : 64);
+            if (args.Length > 3 && args[1] == "repairfile")
+                return RepairFile(model, args[2], args[3]);
             if (args.Length > 1 && args[1] == "repair")
                 return Repair(model, args.Length > 2 ? int.Parse(args[2]) : 12);
             if (args.Length > 1 && args[1] == "furniture")
@@ -45,6 +51,68 @@ static class Program
                     args.Length > 3 ? int.Parse(args[3]) : 3);
             return Deterministic(model, args.Length > 1 ? args[1] : Path.Combine(modelDir, "ref_deterministic.txt"));
         }
+    }
+
+    static int Briefs(LayoutModel model, string path, int count)
+    {
+        var cats = new Categories(model.meta);
+        var briefs = new List<List<ProgramRoom>>();
+        foreach (string line in File.ReadAllLines(path))
+        {
+            if (line.StartsWith("B "))
+                briefs.Add(new List<ProgramRoom>());
+            else if (line.StartsWith("R "))
+            {
+                string[] f = line.Split(new[] { ' ' }, 6);
+                briefs[briefs.Count - 1].Add(new ProgramRoom
+                {
+                    cells = int.Parse(f[1]), beds = int.Parse(f[2]), required = f[3] == "1", category = f[4], label = f[5],
+                });
+            }
+        }
+        int k = model.meta.densityBuckets;
+        foreach (var (density, quality) in new[] { (4, 3), (k - 1, 3), (4, 2), (4, 1) })
+        {
+            var rng = new Random(23);
+            var layouts = new List<GeneratedLayout>();
+            for (int i = 0; i < count; i++)
+                layouts.Add(LayoutGenerator.Generate(model, cats, new GenerateOptions { density = density, quality = quality }, rng));
+            int pairs = 0, all = 0, requiredAll = 0, tries = 0, tryAll = 0, tryRequired = 0;
+            double asked = 0, placed = 0, under = 0, rooms = 0;
+            var missing = new Dictionary<string, int>();
+            foreach (var brief in briefs)
+            {
+                bool any = false, anyRequired = false;
+                for (int i = 0; i < layouts.Count; i++)
+                {
+                    RoomPlan plan = RoomPlanner.Plan((int[])layouts[i].grid.Clone(), layouts[i].size, cats, brief);
+                    pairs++;
+                    asked += brief.Count;
+                    placed += brief.Count - plan.missing.Count;
+                    under += plan.undersized;
+                    rooms += plan.rooms.Count;
+                    if (plan.Complete) all++;
+                    if (plan.requiredMissing == 0) requiredAll++;
+                    any |= plan.Complete;
+                    anyRequired |= plan.requiredMissing == 0;
+                    foreach (string m in plan.missing)
+                        missing[m] = missing.TryGetValue(m, out int c) ? c + 1 : 1;
+                    if (i % 4 == 3)
+                    {
+                        tries++;
+                        if (any) tryAll++;
+                        if (anyRequired) tryRequired++;
+                        any = anyRequired = false;
+                    }
+                }
+            }
+            Console.WriteLine($"== density {density}, quality {quality}: {briefs.Count} briefs x {count} layouts, {rooms / pairs:F1} typed rooms a layout, {asked / pairs:F1} asked");
+            Console.WriteLine($"   one layout: all required {100.0 * requiredAll / pairs:F0}%, everything {100.0 * all / pairs:F0}%; rooms placed {100 * placed / asked:F0}%, under size {under / pairs:F1} a layout");
+            Console.WriteLine($"   best of 4: all required {100.0 * tryRequired / Math.Max(tries, 1):F0}%, everything {100.0 * tryAll / Math.Max(tries, 1):F0}%");
+            Console.WriteLine("   missing per layout: " + string.Join(", ",
+                missing.OrderByDescending(m => m.Value).Take(8).Select(m => $"{m.Key} {m.Value / (double)pairs:F2}")));
+        }
+        return 0;
     }
 
     /// <summary>BlueprintReader over every .bp in data/raw: headers, cells, things, truncated files; one file in detail if named.</summary>
@@ -164,6 +232,26 @@ static class Program
     }
 
     /// <summary>Averages of the layout measures before and after repair, per seed setting; prints the first layout of each.</summary>
+        /// <summary>repairfile in out: LayoutRepair on a file of window grids (one byte per cell), for train/wall_room_stats.py.</summary>
+        static int RepairFile(LayoutModel model, string input, string output)
+        {
+            var cats = new Categories(model.meta);
+            byte[] data = File.ReadAllBytes(input);
+            int n = model.Size, cells = n * n;
+            for (int at = 0; at + cells <= data.Length; at += cells)
+            {
+                var grid = new int[cells];
+                for (int i = 0; i < cells; i++)
+                    grid[i] = data[at + i];
+                int[] fixedGrid = LayoutRepair.Repair(grid, n, cats, new RepairReport());
+                for (int i = 0; i < cells; i++)
+                    data[at + i] = (byte)fixedGrid[i];
+            }
+            File.WriteAllBytes(output, data);
+            Console.WriteLine($"repaired {data.Length / cells} windows");
+            return 0;
+        }
+
     static int Repair(LayoutModel model, int count)
     {
         var cats = new Categories(model.meta);

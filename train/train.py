@@ -43,6 +43,12 @@ v4 options:
   quality_buckets   K > 0 = quality input from <set>/quality.npz (tools/window_quality.py: walled area 1.0 and wealth
                     0.8, quartiles, so K = 4); quality_drop = share of windows trained with it unknown; sample_quality =
                     the bucket evaluation samples ask for (None: unknown, comparable with earlier runs)
+v7 options:
+  room_cap          C > 0 = rooms input from <set>/rooms.npz (train/rooms.py): rooms per type, capped at C; room_drop =
+                    share of windows trained with all counts unknown, room_cat_drop = share of the other windows' types
+                    each unknown on its own (a brief may name only some). Evaluation also samples sample_n whole val
+                    windows with their own counts and measures how closely the samples' rooms follow
+                    (rooms_follow_eNNN.json), against the same windows sampled without counts.
   init_from         a checkpoint to start from (fine-tune): its EMA weights, matched by name and shape; new inputs
                     (edge, quality) start fresh. Optimizer and schedule start new.
   sample_adjust     logit adjustment for the evaluation samples (0.5 = as the exported model); 0 = raw model
@@ -78,6 +84,7 @@ import metrics  # noqa: E402
 import model as model_lib  # noqa: E402
 import plot_run  # noqa: E402
 import render  # noqa: E402
+import rooms as rooms_lib  # noqa: E402
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 DEFAULTS = {
@@ -92,6 +99,7 @@ DEFAULTS = {
     "edge_input": 0, "edge_drop": 0.1,
     "quality_buckets": 0, "quality_drop": 0.2, "sample_quality": None, "init_from": None,
     "sample_adjust": 0.0, "forever": False, "cooldown": None,
+    "room_cap": 0, "room_drop": 0.2, "room_cat_drop": 0.25,
 }
 BOOT = 20      # resamples for the noise band and the real-subset floor of the distance-to-real chart
 
@@ -217,6 +225,35 @@ def start_cooldown(cfg, epochs):
     return resume, cfg, out
 
 
+def rooms_follow(ema, val_set, cfg, C, dev, bias, names, out, tag, all_exposed, qflag):
+    """Samples sample_n whole val windows (no rock) twice, with their own room counts and without, and measures the
+    samples' rooms against the counts asked: mean absolute error per window (summed over types), the totals, and the
+    share of windows within 1 room per type."""
+    cap = int(cfg["room_cap"])
+    pick = np.nonzero((val_set.whole_np == 1) & ~(val_set.cond_np > 0).any(axis=(1, 2)))[0]
+    pick = pick[np.random.default_rng(3).permutation(len(pick))[:cfg["sample_n"]]]
+    asked = val_set.rooms_np[pick].clip(max=cap)
+    n = len(pick)
+    win = tuple(val_set.cells.shape[1:])
+    res = {}
+    for label, rooms in (("with", torch.from_numpy(asked).to(dev)), ("without", None)):
+        g = torch.Generator(device=dev).manual_seed(7)
+        s = diffusion.sample(ema, n, win, C, steps=cfg["sample_steps"], temperature=cfg["temperature"],
+                             conf_noise=cfg["conf_noise"], generator=g, device=dev,
+                             whole=torch.ones(n, dtype=torch.long, device=dev), logit_bias=bias, edge=all_exposed(n),
+                             quality=qflag(n), rooms=rooms).cpu().numpy()
+        got = rooms_lib.counts(s, None, names).clip(max=cap)
+        err = np.abs(got - asked)
+        res[label] = {"mae": round(float(err.sum(1).mean()), 2), "total_got": round(float(got.sum(1).mean()), 2),
+                      "within1": round(float((err <= 1).all(1).mean()), 3),
+                      "bedroom_mae": round(float(err[:, 0].mean()), 2)}
+        if label == "with":
+            render.png_sheet(s, names, os.path.join(out, f"samples_rooms_{tag}.png"))
+    res["total_asked"] = round(float(asked.sum(1).mean()), 2)
+    json.dump(res, open(os.path.join(out, f"rooms_follow_{tag}.json"), "w"), indent=1)
+    return res
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("config")
@@ -273,6 +310,14 @@ def main():
         train_set.set_quality(use_quality)
         val_set.set_quality(use_quality)
         print("quality buckets (train):", np.bincount(train_set.quality_np, minlength=use_quality).tolist())
+    use_rooms = int(cfg["room_cap"])
+    if use_rooms:
+        train_set.set_rooms(use_rooms)
+        val_set.set_rooms(use_rooms)
+        cfg["room_types"] = len(train_set.room_types)
+        cfg["room_type_names"] = train_set.room_types
+        print(f"rooms input: {cfg['room_types']} types, cap {use_rooms}; mean rooms per window (train) "
+              f"{float(train_set.rooms.sum(1).float().mean()):.2f}")
     if use_edge:
         train_set.set_edge(use_edge)
         val_set.set_edge(use_edge)
@@ -280,6 +325,7 @@ def main():
         train_set.set_repeat(cfg["whole_repeat"])
         print(f"whole-base windows: train {int(train_set.whole_np.sum())}, val {int(val_set.whole_np.sum())}; "
               f"each {cfg['whole_repeat']}x per epoch")
+    json.dump(cfg, open(os.path.join(out, "config.json"), "w"), indent=1)
     empty_id = next(i for i, nm in train_set.names.items() if nm == "empty")
     print(f"device {dev}; train {len(train_set)} / val {len(val_set)} windows; {C} categories")
     print("class weights:", {train_set.names[i]: round(float(w), 2) for i, w in enumerate(weights.tolist())})
@@ -361,7 +407,7 @@ def main():
         net.train()
         t0 = time.perf_counter()
         loss_sum = torch.zeros((), device=dev)
-        for step, (x0, lm, cond, dens, whole, edge, qual) in enumerate(train_set.batches(cfg["batch"], gen), 1):
+        for step, (x0, lm, cond, dens, whole, edge, qual, rms) in enumerate(train_set.batches(cfg["batch"], gen), 1):
             if step % 500 == 0:     # progress line (one sync per 500 steps), so a stall shows within minutes
                 print(f"  epoch {epoch} step {step}/{steps_per_epoch}  {time.perf_counter() - t0:.0f}s", flush=True)
             if use_cond and cfg["unbuildable_p"]:
@@ -381,9 +427,14 @@ def main():
             if qual is not None:
                 drop = torch.rand(qual.shape[0], device=dev, generator=gen) < cfg["quality_drop"]
                 qual = torch.where(drop, torch.full_like(qual, use_quality), qual)
+            if rms is not None:
+                unknown = torch.full_like(rms, use_rooms + 1)
+                drop = torch.rand(rms.shape[0], device=dev, generator=gen) < cfg["room_drop"]
+                drop = drop[:, None] | (torch.rand(rms.shape, device=dev, generator=gen) < cfg["room_cat_drop"])
+                rms = torch.where(drop, unknown, rms)
             loss = diffusion.masked_loss(net, x0, lm, weights, mask_token, gen,
                                          cond=cond if use_cond else None, density=dens, region=region,
-                                         whole=whole if use_whole else None, edge=edge, quality=qual)
+                                         whole=whole if use_whole else None, edge=edge, quality=qual, rooms=rms)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(net.parameters(), cfg["grad_clip"])
@@ -399,7 +450,7 @@ def main():
                                   density=val_set.density, whole=val_set.whole if use_whole else None,
                                   chunk=cfg["batch"],
                                   edge=(lambda s: val_set.edge_grid(torch.arange(len(val_set.cells), device=dev)[s]))
-                                  if use_edge else None, quality=val_set.quality)
+                                  if use_edge else None, quality=val_set.quality, rooms=val_set.rooms)
         val_loss = float(sum(v[0] for v in res.values()) / len(res))
         val_acc = {p: round(float(v[1]), 4) for p, v in res.items()}
         dt = time.perf_counter() - t0
@@ -452,6 +503,10 @@ def main():
             print(metrics.table(ref, gen_m), flush=True)
             print(plot_run.distance_line(ref, gen_m, boot, floor), flush=True)
             rec["metrics"] = gen_m
+            if use_rooms:
+                rec["rooms_follow"] = rooms_follow(ema, val_set, cfg, C, dev, sample_bias, train_set.names, out, tag,
+                                                   all_exposed, qflag)
+                print("rooms follow: " + json.dumps(rec["rooms_follow"]), flush=True)
             if rock_idx is not None and len(rock_idx):
                 cond = val_set.cond[torch.from_numpy(rock_idx).to(dev)]
                 samples = diffusion.sample(ema, len(rock_idx), tuple(win), C, steps=cfg["sample_steps"],

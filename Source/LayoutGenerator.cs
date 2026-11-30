@@ -55,10 +55,23 @@ namespace DiffusionMaps
         public int? density;
         /// <summary>Colonists to plan the base for (RoomPlanner); null = keep the model's room types.</summary>
         public int? colonists;
-        /// <summary>With colonists: layouts sampled until one takes the whole program; the most complete is kept.</summary>
+        /// <summary>The rooms the base must have (SettlementBrief.Program); takes the place of colonists.</summary>
+        public List<ProgramRoom> program;
+        /// <summary>With colonists or a program: layouts sampled until one takes all of it; the most complete is kept.</summary>
         public int planAttempts = 4;
         /// <summary>Floor outside rooms from the buildings (FloorPlanner: paths between outside doors) instead of the model.</summary>
         public bool pathFloors = true;
+        /// <summary>
+        /// Sampling steps. 32, not the 16 the model was exported with: with 16, neighbouring cells decided in the same step
+        /// draw a wall line twice in places (34 cells of short doubled patches per base against 15 at 32, real 12;
+        /// train/wall_room_stats.py).
+        /// </summary>
+        public int steps = 32;
+        /// <summary>
+        /// Cover, traps and turrets. Off for now (user, 2026-11-29: security is a final step of its own): they are ruled
+        /// out while sampling, and the cover repair makes of loose walls is removed. Embrasures stay (placed as walls).
+        /// </summary>
+        public bool defense;
         /// <summary>
         /// The model's output as sampled, for looking at the model itself: no repair, floor step, room plan or furniture.
         /// Sampling is unchanged (rock and obstacle conditions, logit adjustment, no bridges).
@@ -81,7 +94,7 @@ namespace DiffusionMaps
 
         public override string ToString() =>
             (seeds == 0 ? "no seeds" : $"{seeds} {shape} seed{(seeds > 1 ? "s" : "")}") + (density.HasValue ? $", density {density}" : "") +
-            $", quality {(quality.HasValue ? quality.ToString() : "unknown")}, whole {whole}, edges {edge}, door bias {doorBias:0.0}" +
+            $", quality {(quality.HasValue ? quality.ToString() : "unknown")}, whole {whole}, edges {edge}, door bias {doorBias:0.00}, {steps} steps" +
             (colonists.HasValue && !raw ? $", program for {colonists} colonists" : "") + (raw ? ", raw model output" : "");
     }
 
@@ -129,18 +142,21 @@ namespace DiffusionMaps
             bool[] blocked = null, bool[] rock = null)
         {
             GeneratedLayout best = null;
-            bool plan = options.colonists.HasValue && !options.raw;
+            bool plan = (options.colonists.HasValue || options.program != null) && !options.raw;
             int attempts = plan ? Math.Max(1, options.planAttempts) : 1;
             for (int a = 1; a <= attempts; a++)
             {
                 GeneratedLayout layout = GenerateOnce(model, cats, options, rng, blocked, rock);
                 if (!plan)
                     return layout;
-                layout.plan = RoomPlanner.Plan(layout.grid, layout.size, cats, options.colonists.Value);
+                layout.plan = options.program != null
+                    ? RoomPlanner.Plan(layout.grid, layout.size, cats, options.program)
+                    : RoomPlanner.Plan(layout.grid, layout.size, cats, options.colonists.Value);
                 if (layout.plan == null)
                     return layout;
                 layout.plan.attempts = a;
-                if (best == null || layout.plan.missing.Count < best.plan.missing.Count)
+                if (best == null || layout.plan.requiredMissing < best.plan.requiredMissing
+                    || (layout.plan.requiredMissing == best.plan.requiredMissing && layout.plan.missing.Count < best.plan.missing.Count))
                     best = layout;
                 if (layout.plan.Complete)
                     break;
@@ -201,8 +217,13 @@ namespace DiffusionMaps
                 extraBias[cats.bridge] = -30f;
             if (cats.door >= 0)
                 extraBias[cats.door] += options.doorBias;
+            if (!options.defense)
+                foreach (int c in new[] { cats.cover, cats.trap, cats.turret })
+                    if (c >= 0)
+                        extraBias[c] = -30f;
             var watch = Stopwatch.StartNew();
-            layout.raw = model.Sample(rng, fixedCells: fixedCells, extraBias: extraBias, cond: cond, density: options.density,
+            layout.raw = model.Sample(rng, fixedCells: fixedCells, steps: options.steps, extraBias: extraBias, cond: cond,
+                density: options.density,
                 whole: options.whole, edgeLabels: options.edgeLabels, quality: options.quality);
             layout.sampleMs = watch.ElapsedMilliseconds;
             // rock stays rock, except free (diggable) rock cells the model built on: those are mined out
@@ -225,6 +246,8 @@ namespace DiffusionMaps
                 return layout;
             }
             layout.grid = LayoutRepair.Repair(layout.raw, w, cats, layout.repairs);
+            if (!options.defense)
+                RemoveDefense(layout.grid, cats);
             if (options.pathFloors)
                 FloorPlanner.Pave(layout.grid, w, cats, out layout.floorDropped, out layout.floorPaved);
             layout.after = LayoutStats.Of(layout.grid, w, cats);
@@ -235,6 +258,14 @@ namespace DiffusionMaps
         /// Rock cells within depth 4-steps of open ground (cells that are neither rock nor blocked), as the eroded-away
         /// outer layers in train/eval_v2.py's dig variant. The window edge doesn't count as open.
         /// </summary>
+        /// <summary>Empties cover, trap and turret cells (before FloorPlanner, which lays the outdoor floor anyway).</summary>
+        static void RemoveDefense(int[] grid, Categories cats)
+        {
+            for (int i = 0; i < grid.Length; i++)
+                if (grid[i] >= 0 && (grid[i] == cats.cover || grid[i] == cats.trap || grid[i] == cats.turret))
+                    grid[i] = cats.empty;
+        }
+
         static bool[] DigZone(bool[] rock, bool[] blocked, int w, int depth)
         {
             var zone = new bool[w * w];

@@ -335,3 +335,39 @@ Open items from earlier plans, unchanged:
   option 3).
 - `Models/f1_mdm/class_defs.json` (def shares derived from RealRuins data): fine for git under the 2026-11-24 rule
   (derived, not raw blueprints or the dump); commit it with the f1 model files.
+
+## Faction bases: the settlement brief (2026-11-29)
+
+Vanilla gives faction generation the faction (tech level, ideology, xenotypes), the tile, a defender budget and the bed
+count that budget buys; it has no prisons and only barracks.
+
+- [x] `SettlementBrief` (Source/SettlementBrief.cs): population and xenotypes, climate, hydroponics / cooling / heating
+  flags, rooms, and a `SecurityBrief` (tech level, points, loot value) for the later security step. Farms are a post step.
+- [x] Room rules in XML (`1.6/Defs/SettlementRooms.xml`, `RoomRuleDef`): mixed sleeping quarters (decided with the user).
+- [x] Dev action "Settlement brief (log)..." run on 33 factions: 10-21 rooms, 5-24 beds, 283-564+ floor cells; every
+  faction gets a temple, 24 get slave quarters; no sanguophages rolled.
+- [x] RoomPlanner takes the brief (required first, larger first; a room 75% of the asked size will do), the furnisher
+  places a rule's `things`, "Generate base..." has "settlement brief" as its default room plan.
+- [x] Fit of v6 to the 33 briefs, 64 layouts each (`LayoutCheck . brief <file>`), density 4 (the densest):
+
+  | quality | typed rooms (16.3 asked) | all required, 1 layout | all required, best of 4 | everything, best of 4 |
+  |---|---|---|---|---|
+  | 3 | 14.3 | 53% | 96% | 66% |
+  | 2 | 10.6 | 29% | 79% | 33% |
+  | 1 | 8.1 | 10% | 35% | 16% |
+
+  Most often missing: bedrooms (0.9 a layout), then the optional rooms. The limit is how many rooms the model draws.
+- [ ] Check the furnished brief rooms in game.
+- [ ] v7: give the model the room list as an input. Test run v7r_mdm (overnight 2026-11-29, `tools/overnight_v7.ps1`):
+  fine-tune from v6 with `rooms` (rooms per type, `train/rooms.py`: enclosed, 4-150 cells, typed by the most common
+  room-type cell, as RoomPlanner sees them; capped at 12; all unknown for 20% of windows, each type unknown for 25%).
+  The table starts at zero, so the run begins exactly at v6 (CPU smoke test). Every 4 epochs `rooms_follow_eNNN.json`:
+  64 whole val windows sampled with their own counts and without, error against the counts. Whole bases average 5.1
+  counted rooms, quality-3 whole bases 12.4 (27% have 16 or more; the briefs ask 10-21).
+- [x] Water in game (user, 2026-11-29: impassable like rock first, no new category): water and soft ground that a heavy
+  bridge can take go to the model as rock, so the dig band applies; where the layout builds on them a heavy bridge goes
+  under it. Unbridgeable ground, caves and off-map cells stay blocked. Edges already counted water as blocked.
+  Not yet seen in game.
+- [ ] Overnight 2026-11-29: terrain batches on the rest of blood 50% (backed up to `data/raw/rr_game/blood-250-50`),
+  then town 50%. Verified now 597, 138 with 2%+ water, 41 with 10%+.
+- [ ] Hook into faction base generation in place of vanilla's.

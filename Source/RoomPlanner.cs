@@ -4,6 +4,17 @@ using System.Linq;
 
 namespace DiffusionMaps
 {
+    /// <summary>One room a base must have (SettlementBrief.Program), as the planner needs it.</summary>
+    public class ProgramRoom
+    {
+        public string label, category;
+        /// <summary>Floor cells asked for; the planner settles for RoomPlanner.MinFit of it.</summary>
+        public int cells, beds;
+        public bool required = true;
+        /// <summary>Furniture the room must hold, by def name.</summary>
+        public readonly List<(string def, int count)> things = new List<(string, int)>();
+    }
+
     /// <summary>One room of a plan: its region (a LayoutGrid.Rooms label), the type it ends up with and its beds.</summary>
     public class PlannedRoom
     {
@@ -11,6 +22,8 @@ namespace DiffusionMaps
         public string type;
         /// <summary>The model's type for the room (its most common room-type cell); null if it had none.</summary>
         public string modelType;
+        /// <summary>The program room it was given to; null without a program.</summary>
+        public ProgramRoom request;
     }
 
     /// <summary>What RoomPlanner made of a layout.</summary>
@@ -22,6 +35,9 @@ namespace DiffusionMaps
 
         public bool Complete => missing.Count == 0;
 
+        // with a program
+        public int requested, requiredMissing, undersized;
+
         public PlannedRoom ForRegion(int region) => rooms.FirstOrDefault(r => r.region == region);
 
         /// <summary>Rooms whose type the plan changed.</summary>
@@ -31,6 +47,11 @@ namespace DiffusionMaps
         {
             var parts = rooms.GroupBy(r => r.type).OrderBy(g => g.Key).Select(g =>
                 g.Key == "barracks" || g.Key == "prison" ? $"{g.Key} {g.Count()} ({string.Join("+", g.Select(r => r.beds))} beds)" : $"{g.Key} {g.Count()}");
+            if (requested > 0)
+                return $"{requested - missing.Count}/{requested} rooms of the brief ({requiredMissing} required missing, {undersized} under size), " +
+                    $"beds {beds}/{colonists}" +
+                    (missing.Count > 0 ? "; missing " + string.Join(", ", missing.GroupBy(m => m).Select(g => g.Count() > 1 ? $"{g.Key} x{g.Count()}" : g.Key)) : "") +
+                    $"; attempt {attempts}";
             return $"beds {beds}/{colonists}: {string.Join(", ", parts)}; {Relabelled} of {rooms.Count} rooms relabelled" +
                 (missing.Count > 0 ? "; missing " + string.Join(", ", missing) : "") + $"; attempt {attempts}";
         }
@@ -72,11 +93,12 @@ namespace DiffusionMaps
             public PlannedRoom planned;
         }
 
-        /// <summary>Plans the layout and relabels its room cells in place. Returns null for models without room types.</summary>
-        public static RoomPlan Plan(int[] grid, int n, Categories cats, int colonists)
+        /// <summary>With a program, a room this share of the asked size still takes it.</summary>
+        public const double MinFit = 0.75;
+
+        /// <summary>The layout's rooms a type can go to (enclosed, MinRoom to MaxRoom cells), with model type and neighbours.</summary>
+        static Dictionary<int, Room> FindRooms(int[] grid, int n, Categories cats, out LayoutGrid.Regions found)
         {
-            if (cats.Id("bedroom") < 0)
-                return null;
             LayoutGrid.Regions regions = LayoutGrid.Rooms(grid, n, cats);
             var rooms = new Dictionary<int, Room>();
             var typeCounts = new Dictionary<int, Dictionary<int, int>>();
@@ -109,6 +131,104 @@ namespace DiffusionMaps
                         if (a != b)
                             rooms[a].neighbours.Add(b);
             }
+            found = regions;
+            return rooms;
+        }
+
+        /// <summary>Lists the planned rooms and writes their types into the grid where they differ from the model's.</summary>
+        static void Relabel(int[] grid, Categories cats, LayoutGrid.Regions regions, Dictionary<int, Room> rooms, RoomPlan plan)
+        {
+            foreach (Room r in rooms.Values.Where(r => r.planned != null).OrderBy(r => r.region))
+            {
+                plan.rooms.Add(r.planned);
+                if (r.planned.type == r.modelType)
+                    continue;
+                int id = cats.Id(r.planned.type == "prison" ? "barracks" : r.planned.type);
+                if (id < 0)
+                    continue;
+                for (int i = 0; i < grid.Length; i++)
+                    if (regions.label[i] == r.region && (grid[i] == cats.empty || grid[i] == cats.floor || cats.RoomType(grid[i])))
+                        grid[i] = id;
+            }
+        }
+
+        /// <summary>
+        /// Gives the layout's rooms to a program (a settlement brief): required rooms first, larger before smaller, each
+        /// to the free room that suits it best by size, the model's own type and neighbours. A program room no free room
+        /// can hold (MinFit of its size) is missing. Rooms left over keep the model's type, except spare sleeping rooms.
+        /// Returns null for models without room types.
+        /// </summary>
+        public static RoomPlan Plan(int[] grid, int n, Categories cats, IReadOnlyList<ProgramRoom> program)
+        {
+            if (cats.Id("bedroom") < 0)
+                return null;
+            Dictionary<int, Room> rooms = FindRooms(grid, n, cats, out LayoutGrid.Regions regions);
+            var plan = new RoomPlan { colonists = program.Sum(p => p.beds), requested = program.Count };
+            var pool = rooms.Values.Where(r => r.modelType != "hallway").OrderBy(r => r.region).ToList();
+            var chosen = new List<(string category, Room room)>();
+            bool Near(Room r, string category) => chosen.Any(c => c.category == category && r.neighbours.Contains(c.room.region));
+
+            foreach (ProgramRoom want in program.OrderByDescending(p => p.required).ThenByDescending(p => p.cells))
+            {
+                int least = Math.Max(MinRoom, (int)Math.Ceiling(want.cells * MinFit));
+                Room best = null;
+                double bestScore = double.MinValue;
+                foreach (Room r in pool)
+                {
+                    if (r.area < least)
+                        continue;
+                    // too small costs more than too large; a large room is better left for a large request
+                    double score = r.area < want.cells ? -(want.cells - r.area) : -(r.area - want.cells) / 3.0;
+                    if (r.modelType == want.category)
+                        score += 10;
+                    if ((want.category == "kitchen" && Near(r, "dining")) || (want.category == "dining" && Near(r, "kitchen"))
+                        || ((want.category == "storage" || want.category == "freezer") && Near(r, "kitchen")))
+                        score += 10;
+                    if (score > bestScore)
+                    {
+                        best = r;
+                        bestScore = score;
+                    }
+                }
+                if (best == null)
+                {
+                    plan.missing.Add(want.label);
+                    if (want.required)
+                        plan.requiredMissing++;
+                    continue;
+                }
+                best.planned = new PlannedRoom { region = best.region, area = best.area, modelType = best.modelType, type = want.category, beds = want.beds, request = want };
+                pool.Remove(best);
+                chosen.Add((want.category, best));
+                plan.beds += want.beds;
+                if (best.area < want.cells)
+                    plan.undersized++;
+            }
+
+            bool rec = false;
+            foreach (Room r in pool)
+            {
+                string type = r.modelType;
+                if (type == "bedroom" || type == "barracks")
+                {
+                    type = rec ? "storage" : "rec";
+                    rec = true;
+                }
+                if (type != null)
+                    r.planned = new PlannedRoom { region = r.region, area = r.area, modelType = r.modelType, type = type };
+            }
+            foreach (Room r in rooms.Values.Where(r => r.modelType == "hallway"))
+                r.planned = new PlannedRoom { region = r.region, area = r.area, modelType = r.modelType, type = r.modelType };
+            Relabel(grid, cats, regions, rooms, plan);
+            return plan;
+        }
+
+        /// <summary>Plans the layout and relabels its room cells in place. Returns null for models without room types.</summary>
+        public static RoomPlan Plan(int[] grid, int n, Categories cats, int colonists)
+        {
+            if (cats.Id("bedroom") < 0)
+                return null;
+            Dictionary<int, Room> rooms = FindRooms(grid, n, cats, out LayoutGrid.Regions regions);
 
             var plan = new RoomPlan { colonists = colonists };
             var pool = rooms.Values.Where(r => r.modelType != "hallway").OrderBy(r => r.region).ToList();
@@ -173,18 +293,7 @@ namespace DiffusionMaps
             foreach (Room r in rooms.Values.Where(r => r.modelType == "hallway"))
                 r.planned = new PlannedRoom { region = r.region, area = r.area, modelType = r.modelType, type = r.modelType };
 
-            foreach (Room r in rooms.Values.Where(r => r.planned != null).OrderBy(r => r.region))
-            {
-                plan.rooms.Add(r.planned);
-                if (r.planned.type == r.modelType)
-                    continue;
-                int id = cats.Id(r.planned.type == "prison" ? "barracks" : r.planned.type);
-                if (id < 0)
-                    continue;
-                for (int i = 0; i < grid.Length; i++)
-                    if (regions.label[i] == r.region && (grid[i] == cats.empty || grid[i] == cats.floor || cats.RoomType(grid[i])))
-                        grid[i] = id;
-            }
+            Relabel(grid, cats, regions, rooms, plan);
             return plan;
         }
 

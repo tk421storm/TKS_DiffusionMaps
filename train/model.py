@@ -66,7 +66,8 @@ class Attention(nn.Module):
 
 class UNet(nn.Module):
     def __init__(self, num_classes, base=64, mults=(1, 2, 4), nres=2, attn_levels=(2,), heads=4, dropout=0.1,
-                 cond_classes=0, density_buckets=0, whole_input=False, edge_input=False, quality_buckets=0):
+                 cond_classes=0, density_buckets=0, whole_input=False, edge_input=False, quality_buckets=0,
+                 room_types=0, room_cap=0):
         super().__init__()
         self.num_classes = num_classes
         tdim = 4 * base
@@ -80,6 +81,12 @@ class UNet(nn.Module):
         self.quality_buckets = quality_buckets
         self.quality_embed = nn.Embedding(quality_buckets + 1, tdim) if quality_buckets else None   # +1: unknown
         self.edge_embed = nn.Embedding(5, base, padding_idx=0) if edge_input else None   # none, 4 labels
+        # v7: rooms per type, one table row per (type, count 0..cap, unknown = cap + 1), summed over the types. Starts at
+        # zero, so a fine-tune begins exactly where the source model was.
+        self.room_types, self.room_cap = room_types, room_cap
+        self.rooms_embed = nn.Embedding(room_types * (room_cap + 2), tdim) if room_types else None
+        if self.rooms_embed is not None:
+            nn.init.zeros_(self.rooms_embed.weight)
         self.stem = nn.Conv2d(base, base, 3, padding=1)
         chs = [base * m for m in mults]
 
@@ -112,7 +119,7 @@ class UNet(nn.Module):
         self.out = nn.Sequential(nn.GroupNorm(8, prev), nn.SiLU(), nn.Conv2d(prev, num_classes, 1))
         self.base = base
 
-    def forward(self, tokens, ratio, cond=None, density=None, whole=None, edge=None, quality=None):
+    def forward(self, tokens, ratio, cond=None, density=None, whole=None, edge=None, quality=None, rooms=None):
         t = self.t_mlp(ratio_embedding(ratio, self.base))
         if self.density_embed is not None:
             if density is None:
@@ -122,6 +129,11 @@ class UNet(nn.Module):
             if quality is None:
                 quality = torch.full(tokens.shape[:1], self.quality_buckets, dtype=torch.long, device=tokens.device)
             t = t + self.quality_embed(quality)
+        if self.rooms_embed is not None:
+            if rooms is None:
+                rooms = torch.full((tokens.shape[0], self.room_types), self.room_cap + 1, dtype=torch.long, device=tokens.device)
+            offset = torch.arange(self.room_types, device=tokens.device) * (self.room_cap + 2)
+            t = t + self.rooms_embed(rooms.long() + offset).sum(1)
         if self.whole_embed is not None:
             if whole is None:
                 whole = torch.full(tokens.shape[:1], 2, dtype=torch.long, device=tokens.device)
@@ -155,4 +167,5 @@ def build(cfg, num_classes):
                 attn_levels=tuple(cfg["attn_levels"]), heads=cfg["heads"], dropout=cfg["dropout"],
                 cond_classes=cfg.get("cond_classes", 0), density_buckets=cfg.get("density_buckets", 0),
                 whole_input=bool(cfg.get("whole_input", False)), edge_input=bool(cfg.get("edge_input", 0)),
-                quality_buckets=int(cfg.get("quality_buckets", 0)))
+                quality_buckets=int(cfg.get("quality_buckets", 0)),
+                room_types=int(cfg.get("room_types", 0)) if cfg.get("room_cap") else 0, room_cap=int(cfg.get("room_cap", 0)))

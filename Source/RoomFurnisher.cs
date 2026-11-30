@@ -119,6 +119,20 @@ namespace DiffusionMaps
             string TypeOf(int label, List<int> cells) => plan?.ForRegion(label)?.type
                 ?? cats.Name(cells.GroupBy(i => grid[i]).OrderByDescending(g => g.Count()).ThenBy(g => g.Key).First().Key);
 
+            // what the brief asks a room to hold goes in first, so it gets the space
+            var briefPieces = new Dictionary<int, int>();
+            foreach (var pair in cellsByRoom.OrderBy(p => p.Key))
+            {
+                ProgramRoom want = plan?.ForRegion(pair.Key)?.request;
+                if (want == null || want.things.Count == 0)
+                    continue;
+                var room = new Room { map = map, rect = result.rect, grid = grid, label = regions.label, size = n, id = pair.Key, cats = cats, occupied = occupied, reserved = reserved };
+                briefPieces[pair.Key] = PlaceBriefThings(room, want, pair.Value, random, faction, wallStuff, result);
+                if (briefPieces[pair.Key] > 0)
+                    result.furnished.Add(new FurnishedRoom { type = want.category, cell = room.Cell(pair.Value[0]) });
+            }
+            map.regionAndRoomUpdater.TryRebuildDirtyRegionsAndRooms();
+
             var modelPieces = new Dictionary<int, int>();
             if (model != null)
             {
@@ -126,8 +140,11 @@ namespace DiffusionMaps
                 {
                     string type = TypeOf(pair.Key, pair.Value);
                     var room = new Room { map = map, rect = result.rect, grid = grid, label = regions.label, size = n, id = pair.Key, cats = cats, occupied = occupied, reserved = reserved };
-                    modelPieces[pair.Key] = FurnitureFromModel(model, room, type, pair.Value, random, faction, wallStuff, result);
-                    if (modelPieces[pair.Key] > 0)
+                    // a brief room's beds are its sleepers': once they are there the model adds no more
+                    PlannedRoom planned = plan?.ForRegion(pair.Key);
+                    bool noBeds = planned?.request != null && planned.beds > 0 && Beds(room, pair.Value) >= planned.beds;
+                    modelPieces[pair.Key] = FurnitureFromModel(model, room, type, pair.Value, random, faction, wallStuff, result, noBeds);
+                    if (modelPieces[pair.Key] > 0 && !briefPieces.ContainsKey(pair.Key))
                         result.furnished.Add(new FurnishedRoom { type = type, cell = room.Cell(pair.Value[0]) });
                 }
                 map.regionAndRoomUpdater.TryRebuildDirtyRegionsAndRooms();
@@ -143,22 +160,23 @@ namespace DiffusionMaps
                 int count = planned != null && planned.beds > 0 ? planned.beds : piece.count;
                 var room = new Room { map = map, rect = result.rect, grid = grid, label = regions.label, size = n, id = pair.Key, cats = cats, occupied = occupied, reserved = reserved };
                 bool fromModel = modelPieces.TryGetValue(pair.Key, out int fromModelCount) && fromModelCount > 0;
-                if (fromModel)
+                bool fromBrief = briefPieces.TryGetValue(pair.Key, out int briefCount) && briefCount > 0;
+                if (planned?.request != null && planned.beds > 0)
+                    count = Math.Max(0, planned.beds - Beds(room, pair.Value));
+                if (fromModel || fromBrief)
                 {
                     string role = room.Cell(pair.Value[0]).GetRoom(map)?.Role?.defName;
                     bool roleOk = ExpectedRoles.TryGetValue(type, out string expected)
                         ? role == expected || (type == "prison" && role == "PrisonCell")
                         : true;
                     // beds the program asks for count what the model already placed
-                    int beds = pair.Value.Select(i => room.Cell(i).GetFirstThing<Building_Bed>(map)).Where(b => b != null)
-                        .Distinct().Count(b => b.def.building.bed_humanlike);
                     if (planned != null && planned.beds > 0)
-                        count = Math.Max(0, count - beds);
+                        count = Math.Max(0, planned.beds - Beds(room, pair.Value));
                     else if (roleOk)
                         count = 0;
                     if (roleOk && count == 0)
                     {
-                        result.Count("role from the model");
+                        result.Count(fromBrief ? "role from the brief" : "role from the model");
                         continue;
                     }
                     if (!roleOk)
@@ -182,9 +200,80 @@ namespace DiffusionMaps
                 }
                 if (placed < count)
                     result.Count("no space in " + type);
-                if (placed > 0 && !fromModel)
+                if (placed > 0 && !fromModel && !fromBrief)
                     result.furnished.Add(new FurnishedRoom { type = type, cell = room.Cell(pair.Value[0]) });
             }
+        }
+
+        static int Beds(Room room, List<int> cells) => cells.Select(i => room.Cell(i).GetFirstThing<Building_Bed>(room.map))
+            .Where(b => b != null).Distinct().Count(b => b.def.building.bed_humanlike);
+
+        /// <summary>
+        /// A brief room's things: largest first, seats last and beside a table where there is one. Ideology buildings are
+        /// tied to the faction's precept, so altars count for its ideoligion. Returns pieces placed.
+        /// </summary>
+        static int PlaceBriefThings(Room room, ProgramRoom want, List<int> cells, Random random, Faction faction, ThingDef wallStuff,
+            LayoutPlacer.Result result)
+        {
+            int placed = 0;
+            var things = want.things.Select(t => (def: DefDatabase<ThingDef>.GetNamedSilentFail(t.def), t.count)).Where(t => t.def != null)
+                .OrderBy(t => t.def.building?.isSittable == true).ThenByDescending(t => t.def.Size.x * t.def.Size.z).ToList();
+            foreach (var (def, count) in things)
+                for (int copy = 0; copy < count; copy++)
+                {
+                    bool seat = def.building?.isSittable == true;
+                    Thing thing;
+                    try
+                    {
+                        thing = (seat ? PlaceSeat(room, def, cells, random, faction, wallStuff, result) : null)
+                            ?? Place(room, def, cells, random, faction, wallStuff, result);
+                        Precept_Building precept = faction?.ideos?.PrimaryIdeo?.PreceptsListForReading.OfType<Precept_Building>()
+                            .FirstOrDefault(p => p.ThingDef == def);
+                        CompStyleable style = thing?.TryGetComp<CompStyleable>();
+                        if (precept != null && style != null)
+                            style.SourcePrecept = precept;
+                    }
+                    catch (Exception e)
+                    {
+                        Log.Warning($"[DiffusionMaps] brief: placing {def.defName} failed: {e.Message}");
+                        result.Count("brief: spawn failed " + def.defName);
+                        break;
+                    }
+                    if (thing == null)
+                    {
+                        // seats are as many as fit
+                        if (!seat)
+                            result.Count("brief: no space for " + def.defName);
+                        continue;
+                    }
+                    placed++;
+                    result.Count("brief pieces");
+                }
+            return placed;
+        }
+
+        /// <summary>A seat on a free cell beside an eating surface in the room, facing it; null if there is none.</summary>
+        static Thing PlaceSeat(Room room, ThingDef def, List<int> cells, Random random, Faction faction, ThingDef wallStuff,
+            LayoutPlacer.Result result)
+        {
+            foreach (int i in cells.OrderBy(_ => random.Next()).ToList())
+            {
+                IntVec3 c = room.Cell(i);
+                if (!Fits(room, def, CellRect.SingleCell(c)))
+                    continue;
+                for (int r = 0; r < 4; r++)
+                {
+                    var rot = new Rot4(r);
+                    Building table = (c + rot.FacingCell).GetEdifice(room.map);
+                    if (table != null && table.def.surfaceType == SurfaceType.Eat)
+                    {
+                        Thing seat = LayoutPlacer.Spawn(def, wallStuff, c, room.map, faction, result, rot);
+                        room.occupied[i] = true;
+                        return seat;
+                    }
+                }
+            }
+            return null;
         }
 
         /// <summary>Rooms larger than this (bounding box side) are left to the rules: the model's training set stops at 30.</summary>
@@ -230,7 +319,7 @@ namespace DiffusionMaps
         /// an impassable thing next to a door, and leave the room's open floor connected. Returns pieces placed.
         /// </summary>
         static int FurnitureFromModel(FurnitureModel model, Room room, string type, List<int> cells, Random random, Faction faction,
-            ThingDef wallStuff, LayoutPlacer.Result result)
+            ThingDef wallStuff, LayoutPlacer.Result result, bool noBeds = false)
         {
             Categories cats = room.cats;
             int[] cond = model.Window(room.size, cells, i => cats.Blocking(room.grid[i]), i => room.grid[i] == cats.door,
@@ -277,6 +366,8 @@ namespace DiffusionMaps
                         own.Add(li);
                 }
                 var defs = DefsFor(model, p.ClassName, faction);
+                if (noBeds && defs.Count > 0 && defs[0].def.IsBed)
+                    continue;
                 if (defs.Count == 0)
                 {
                     result.Count("model: no def for " + p.ClassName);

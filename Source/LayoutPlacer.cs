@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using RimWorld;
 using RimWorld.BaseGen;
 using Verse;
@@ -21,7 +22,11 @@ namespace DiffusionMaps
             /// <summary>Where the layout was built (the model's whole window).</summary>
             public CellRect rect;
             /// <summary>Cells in the requested square: natural rock, and other cells that can't be built on.</summary>
-            public int rock, obstacles;
+            /// <summary>water: bridgeable water and soft ground, given to the model as rock (WaterAsRock).</summary>
+            public int rock, obstacles, water;
+            /// <summary>Window cells of bridgeable water or soft ground; where the layout builds on one, a heavy bridge
+            /// goes under it.</summary>
+            public bool[] waterCells;
             public readonly Dictionary<string, int> placed = new Dictionary<string, int>();
             public readonly List<RoomFurnisher.FurnishedRoom> furnished = new List<RoomFurnisher.FurnishedRoom>();
             /// <summary>Furniture model: rooms sampled, time spent sampling, and ASCII pictures of the first few rooms.</summary>
@@ -56,16 +61,22 @@ namespace DiffusionMaps
 
             var blocked = new bool[w * w];
             var rock = new bool[w * w];
+            var water = new bool[w * w];
+            // condition models only: v1 models would wall water in like a rock shell
+            bool waterAsRock = model.HasCondition && HeavyBridge != null;
             for (int z = 0; z < w; z++)
                 for (int x = 0; x < w; x++)
                 {
                     IntVec3 c = origin + new IntVec3(x, 0, z);
                     int i = z * w + x;
                     rock[i] = c.InBounds(map) && IsNaturalRock(c, map);
-                    blocked[i] = !c.InBounds(map) || (!rock[i] && IsObstacle(c, map));
+                    water[i] = waterAsRock && c.InBounds(map) && !rock[i] && Bridgeable(c, map);
+                    blocked[i] = !c.InBounds(map) || (!rock[i] && !water[i] && IsObstacle(c, map));
                     if (rect.Contains(c))
                     {
-                        if (rock[i])
+                        if (water[i])
+                            result.water++;
+                        else if (rock[i])
                             result.rock++;
                         else if (blocked[i])
                             result.obstacles++;
@@ -76,7 +87,10 @@ namespace DiffusionMaps
             var cats = new Categories(model.meta);
             if (options.furnitureModel && !options.raw)
                 result.furnitureModel = DiffusionMapsMod.Furniture;
-            result.layout = LayoutGenerator.Generate(model, cats, options, new Random(seed), blocked, rock);
+            result.waterCells = water;
+            // water is rock to the model: something to build around, which it may build into as far as the dig depth
+            var rockOrWater = rock.Select((r, i) => r || water[i]).ToArray();
+            result.layout = LayoutGenerator.Generate(model, cats, options, new Random(seed), blocked, rockOrWater);
             result.rect = rect;
 
             ClearRect(map, result.rect);
@@ -108,6 +122,32 @@ namespace DiffusionMaps
                 if (t.def.building != null && t.def.building.isNaturalRock)
                     return t;
             return null;
+        }
+
+        static TerrainDef heavyBridge;
+        static bool heavyBridgeLooked;
+
+        static TerrainDef HeavyBridge
+        {
+            get
+            {
+                if (!heavyBridgeLooked)
+                {
+                    heavyBridge = DefDatabase<TerrainDef>.GetNamedSilentFail("HeavyBridge");
+                    heavyBridgeLooked = true;
+                }
+                return heavyBridge;
+            }
+        }
+
+        /// <summary>Water or soft ground (no Heavy affordance) a heavy bridge can go on, not under a mountain roof.</summary>
+        static bool Bridgeable(IntVec3 c, Map map)
+        {
+            if (map.roofGrid.RoofAt(c) is RoofDef roof && roof.isNatural)
+                return false;
+            TerrainDef t = c.GetTerrain(map);
+            return !t.affordances.Contains(TerrainAffordanceDefOf.Heavy) && !t.IsFloor
+                && map.terrainGrid.FoundationAt(c) == null && t.affordances.Contains(HeavyBridge.terrainAffordanceNeeded);
         }
 
         /// <summary>Other cells the layout must leave empty: open ground under a mountain roof (caves), and terrain that
@@ -157,7 +197,15 @@ namespace DiffusionMaps
                     IntVec3 c = new IntVec3(result.rect.minX + x, 0, result.rect.minZ + z);
                     int v = grid[z * n + x];
                     if (v != cats.empty && v != Categories.Rock)
-                        MineRock(c, map, result);
+                    {
+                        if (result.waterCells != null && result.waterCells[z * n + x])
+                        {
+                            map.terrainGrid.SetFoundation(c, HeavyBridge);
+                            result.Count("HeavyBridge");
+                        }
+                        else
+                            MineRock(c, map, result);
+                    }
                     if (v == cats.wall || v == cats.embrasure)
                         // no embrasure building in the base game; a wall keeps the line closed
                         Spawn(ThingDefOf.Wall, wallStuff, c, map, faction, result);
@@ -224,7 +272,8 @@ namespace DiffusionMaps
 
         static void SetFloor(TerrainDef floor, IntVec3 c, Map map, Result result)
         {
-            if (!c.GetTerrain(map).affordances.Contains(floor.terrainAffordanceNeeded))
+            // with a bridge under the cell its affordances count
+            if (!c.GetAffordances(map).Contains(floor.terrainAffordanceNeeded))
                 return;
             map.terrainGrid.SetTerrain(c, floor);
             result.Count(floor.defName);

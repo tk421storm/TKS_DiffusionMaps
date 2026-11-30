@@ -14,8 +14,10 @@ namespace DiffusionMaps
         public static readonly GenerateChoices Current = new GenerateChoices();
 
         public Faction faction;
-        /// <summary>0-2: ColonistChoices; 3: the model's room types (no plan); 4: raw model output.</summary>
-        public int plan = 3;
+        /// <summary>0-2: ColonistChoices; 3: the model's room types (no plan); 4: raw model output; 5: the faction's
+        /// settlement brief.</summary>
+        public int plan = BriefPlan;
+        public const int BriefPlan = 5;
         public static readonly int[] ColonistChoices = { 3, 6, 10 };
         /// <summary>Quality bucket (best = K-1); null = unknown.</summary>
         public int? quality = 3;
@@ -118,8 +120,9 @@ namespace DiffusionMaps
                     new FloatMenuOption($"{f.Name} ({f.def.label}, {f.def.techLevel})", () => c.faction = f)).ToList()));
             l.Gap(4f);
 
-            Row(l, "Room plan", "Rooms typed for a colonist count (RoomPlanner), the model's own room types, or the model's output untouched.",
-                new[] { ("3 colonists", 0), ("6 colonists", 1), ("10 colonists", 2), ("model's rooms", 3), ("raw output", 4) },
+            Row(l, "Room plan", "The faction's settlement brief on this map's tile (1.6/Defs/SettlementRooms.xml), rooms typed for a colonist count, " +
+                "the model's own room types, or the model's output untouched.",
+                new[] { ("settlement brief", GenerateChoices.BriefPlan), ("3 colonists", 0), ("6 colonists", 1), ("10 colonists", 2), ("model's rooms", 3), ("raw output", 4) },
                 c.plan, v => c.plan = v);
             if (m.HasQuality)
             {

@@ -10,6 +10,8 @@ v5 sets also hold `exposed_q` (N, 4, 4): per window side (N, E, S, W) and quarte
 south to north) 0 base, 1 exposed, 2 unknown, 3 blocked (tools/windows.py). With set_edge(band) the batches carry an
 edge grid (B, H, W): cells within `band` of an edge hold their nearest quarter's label + 1, the rest 0. As a grid it
 turns and flips with the window, so augmentation needs nothing extra.
+v7: <set>/rooms.npz (train/rooms.py) holds per window the rooms per type; with set_rooms the batches carry them
+(B, R), counts capped, unchanged by turns and flips.
 Furniture sets (manifest "task": "furniture", tools/furniture_set.py) hold `rtype` (room type), used as the density
 input as it is (no bucketing); their train cells stay int16 on the device (400k rooms) and become int64 per batch.
 They augment with the 4 turns only, and a turn also turns the anchor tokens (manifest "token_rot").
@@ -59,6 +61,14 @@ class WindowSet:
             if not np.array_equal(q[split + "_source"], d["source"]):
                 raise SystemExit(f"{qpath} was scored on another cut of the set: rerun tools/window_quality.py")
             self.quality_np, self.quality_buckets = q[split].astype(np.int64), int(q["buckets"])
+        self.rooms = None
+        self.rooms_np = None
+        rpath = os.path.join(set_dir, "rooms.npz")
+        if os.path.exists(rpath):
+            r = np.load(rpath)
+            if np.array_equal(r[split + "_source"], d["source"]):
+                self.rooms_np, self.room_cap = r[split].astype(np.int64), int(r["cap"])
+                self.room_types = [str(t) for t in r["types"]]
         self.structure_share = np.isin(self.cells_np, self.structure_ids).mean(axis=(1, 2))
         self.density = None
         self.rtype_np = d["rtype"].astype(np.int64) if "rtype" in d.files else None
@@ -88,6 +98,14 @@ class WindowSet:
         if buckets != self.quality_buckets:
             raise SystemExit(f"quality_buckets {buckets}, but the set's quality.npz has {self.quality_buckets}")
         self.quality = torch.from_numpy(self.quality_np).to(self.device)
+
+    def set_rooms(self, cap):
+        """Batches carry the window's room counts per type (train/rooms.py), capped at cap."""
+        if self.rooms_np is None:
+            raise SystemExit("room_cap needs <set>/rooms.npz of this cut of the set (python -I train/rooms.py <set>)")
+        if cap > self.room_cap:
+            raise SystemExit(f"room_cap {cap}, but rooms.npz was capped at {self.room_cap}")
+        self.rooms = torch.from_numpy(np.minimum(self.rooms_np, cap)).to(self.device)
 
     def set_repeat(self, whole_repeat):
         """Each whole-base window appears whole_repeat times per epoch (they are rarer than slices)."""
@@ -123,7 +141,7 @@ class WindowSet:
 
     def batches(self, batch, generator, augment=True):
         """One epoch of shuffled batches of (cells, loss_mask, cond, density bucket or None, whole flag, edge grid or
-        None, quality bucket or None); each batch gets one random rotation/flip (8 symmetries)."""
+        None, quality bucket or None, room counts or None); each batch gets one random rotation/flip (8 symmetries)."""
         perm = self.order[torch.randperm(len(self), device=self.device, generator=generator)]
         for i in range(0, len(self) - batch + 1, batch):
             idx = perm[i:i + batch]
@@ -138,7 +156,8 @@ class WindowSet:
                 if self.token_rot is not None:
                     x = self.token_rot[k][x]
             yield (x, m, c, (self.density[idx] if self.density is not None else None), self.whole[idx], e,
-                   self.quality[idx] if self.quality is not None else None)
+                   self.quality[idx] if self.quality is not None else None,
+                   self.rooms[idx] if self.rooms is not None else None)
 
 
 def edge_index(W, band):

@@ -11,7 +11,7 @@ namespace DiffusionMaps
 
         public override string ToString() =>
             $"{diagonalFills} diagonal joints filled, {straysRemoved} stray walls removed, " +
-            $"{gapDoors} gaps made doors, {leaksClosed} room leaks closed, {pocketsFilled} pockets filled, {looseToCover} loose walls made cover, {misplacedDoors} misplaced doors removed, " +
+            $"{gapDoors} gaps made doors, {leaksClosed} room leaks closed, {pocketsFilled} pockets filled, {looseToCover} loose wall cells cleared (cover, removed when defense is off), {misplacedDoors} misplaced doors removed, " +
             $"{addedDoors} doors added ({rockDoors} mined through rock), {doorsMerged} side-by-side doors walled, {unresolvedRooms} rooms still unreachable";
     }
 
@@ -47,8 +47,9 @@ namespace DiffusionMaps
         static bool Open(Categories cats, int v) => !cats.WallLike(v);
 
         /// <summary>
-        /// Two wall-like cells touching only corner to corner leave a diagonal leak. Fill one of the two open cells,
-        /// preferring the one outside rooms so no room loses floor space; the fill matches fences when both are fences.
+        /// Two wall-like cells touching only corner to corner leave a diagonal leak. Fill one of the two open cells: the
+        /// one that doesn't make a 2x2 block of built wall (a doubled-up lump), then the one outside rooms so no room loses
+        /// floor space; the fill matches fences when both are fences.
         /// </summary>
         static void FillDiagonalJoints(int[] g, int n, Categories cats, RepairReport report)
         {
@@ -62,21 +63,35 @@ namespace DiffusionMaps
                         int i = z * n + x;
                         int a = i, b = i + 1, c = i + n, d = i + n + 1;
                         if (cats.WallLike(g[a]) && cats.WallLike(g[d]) && Open(cats, g[b]) && Open(cats, g[c]))
-                            changed |= Fill(g, regions, b, c, g[a], g[d], cats, report);
+                            changed |= Fill(g, n, regions, b, c, g[a], g[d], cats, report);
                         else if (cats.WallLike(g[b]) && cats.WallLike(g[c]) && Open(cats, g[a]) && Open(cats, g[d]))
-                            changed |= Fill(g, regions, a, d, g[b], g[c], cats, report);
+                            changed |= Fill(g, n, regions, a, d, g[b], g[c], cats, report);
                     }
                 if (!changed)
                     break;
             }
         }
 
-        static bool Fill(int[] g, LayoutGrid.Regions regions, int p, int q, int wallA, int wallB, Categories cats, RepairReport report)
+        static bool Fill(int[] g, int n, LayoutGrid.Regions regions, int p, int q, int wallA, int wallB, Categories cats,
+            RepairReport report)
         {
-            int pick = regions.Enclosed(p) && !regions.Enclosed(q) ? q : p;
+            int Cost(int i) => (MakesBlock(g, n, i, cats) ? 2 : 0) + (regions.Enclosed(i) ? 1 : 0);
+            int pick = Cost(q) < Cost(p) ? q : p;
             g[pick] = wallA == cats.fence && wallB == cats.fence ? cats.fence : cats.wall;
             report.diagonalFills++;
             return true;
+        }
+
+        /// <summary>Would a wall at i complete a 2x2 block of built wall (rock doesn't count)?</summary>
+        static bool MakesBlock(int[] g, int n, int i, Categories cats)
+        {
+            bool Built(int x, int z) => x >= 0 && z >= 0 && x < n && z < n && g[z * n + x] != Categories.Rock && cats.WallLike(g[z * n + x]);
+            int cx = i % n, cz = i / n;
+            for (int dx = -1; dx <= 1; dx += 2)
+                for (int dz = -1; dz <= 1; dz += 2)
+                    if (Built(cx + dx, cz) && Built(cx, cz + dz) && Built(cx + dx, cz + dz))
+                        return true;
+            return false;
         }
 
         /// <summary>Wall-like cells with no wall-like neighbour become floor (if mostly surrounded by floor) or empty.</summary>
