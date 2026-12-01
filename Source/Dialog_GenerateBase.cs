@@ -32,6 +32,8 @@ namespace DiffusionMaps
         public int whole = 1;
         public float doorBias = GenerateOptions.DefaultDoorBias;
         public int digDepth = 3;
+        /// <summary>Dig models (v8): GenerateOptions.digBias.</summary>
+        public float digBias = GenerateOptions.DefaultDigBias;
         public bool furnitureModel = true;
         /// <summary>Vanilla's settlement beside ours (not with a sweep).</summary>
         public bool compare;
@@ -44,6 +46,7 @@ namespace DiffusionMaps
             raw = plan == 4,
             rockShell = rockShell,
             digDepth = digDepth,
+            digBias = digBias,
             density = density,
             furnitureModel = furnitureModel,
             quality = quality,
@@ -108,7 +111,9 @@ namespace DiffusionMaps
             if (m.HasEdge) inputs.Add($"edges ({m.meta.edgeBand} deep)");
             if (m.HasDensity) inputs.Add("density");
             if (m.HasWhole) inputs.Add("whole base");
-            if (m.HasCondition) inputs.Add("rock and obstacles");
+            if (m.HasCondition) inputs.Add(m.Dig ? "rock and water (digs)" : "rock and obstacles");
+            if (m.HasRooms) inputs.Add("rooms per type");
+            if (m.HasKnown) inputs.Add("terrain known");
             l.Label($"Model {DiffusionMapsMod.ModelName}, {m.Size}x{m.Size}, epoch {m.meta.epoch}; inputs: {string.Join(", ", inputs)}.");
             l.Gap(6f);
 
@@ -149,7 +154,12 @@ namespace DiffusionMaps
             if (m.HasWhole)
                 Row(l, "Whole base", "Whether the window holds a whole base or a slice of a bigger one.",
                     new[] { ("whole base", 1), ("slice", 0), ("unknown", 2) }, c.whole, v => c.whole = v);
-            if (m.HasCondition)
+            if (m.Dig)
+                Slider(l, "Dig bias", "How the base treats mountains and water. Negative: carve into the mountain and bridge " +
+                    "out over water. Positive: hug the mountain and keep to dry land, building around it. 0 is the model as " +
+                    $"trained; {GenerateOptions.DefaultDigBias:0.0} (default) matches how much real bases dig and bridge.",
+                    c.digBias, -3f, 3f, 0.25f, v => c.digBias = v, GenerateOptions.DefaultDigBias);
+            else if (m.HasCondition)
                 Row(l, "Dig depth", "Rock this close to open ground is left to the model; where it builds, the rock is mined.",
                     new[] { ("0", 0), ("3", 3), ("5", 5) }, c.digDepth, v => c.digDepth = v);
             else
@@ -174,6 +184,25 @@ namespace DiffusionMaps
                     () => DebugActions.OnClick(UI.MouseCell(), GenerateChoices.Current));
             }
             l.End();
+        }
+
+        /// <summary>A labelled slider snapped to step, with "carve" and "hug" ends and a reset button.</summary>
+        static void Slider(Listing_Standard l, string label, string tip, float current, float min, float max, float step,
+            Action<float> set, float reset)
+        {
+            Rect row = l.GetRect(RowHeight);
+            Rect labelRect = row.LeftPartPixels(LabelWidth);
+            Widgets.Label(labelRect, $"{label}: {current:+0.00;-0.00;0}");
+            TooltipHandler.TipRegion(labelRect, tip);
+            const float resetWidth = 70f;
+            var slider = new Rect(row.x + LabelWidth, row.y + 6f, row.width - LabelWidth - resetWidth - 8f, row.height - 6f);
+            float v = Widgets.HorizontalSlider(slider, current, min, max, false, null, "carve into it", "hug the mountain", step);
+            TooltipHandler.TipRegion(slider, tip);
+            if (Math.Abs(v - current) > 1e-4f)
+                set(v);
+            if (Widgets.ButtonText(new Rect(slider.xMax + 8f, row.y, resetWidth, row.height), "reset"))
+                set(reset);
+            l.Gap(4f);
         }
 
         static void Row<T>(Listing_Standard l, string label, string tip, (string text, T value)[] choices, T current, Action<T> set)

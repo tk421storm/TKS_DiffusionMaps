@@ -12,6 +12,8 @@ edge grid (B, H, W): cells within `band` of an edge hold their nearest quarter's
 turns and flips with the window, so augmentation needs nothing extra.
 v7: <set>/rooms.npz (train/rooms.py) holds per window the rooms per type; with set_rooms the batches carry them
 (B, R), counts capped, unchanged by turns and flips.
+v8 sets also hold `terrain_known` (1 = the window's obstacle layer is the true terrain); <set>/water.npz
+(train/water.py) holds per window its water cells (true terrain only), for set_repeat's water_repeat.
 Furniture sets (manifest "task": "furniture", tools/furniture_set.py) hold `rtype` (room type), used as the density
 input as it is (no bucketing); their train cells stay int16 on the device (400k rooms) and become int64 per batch.
 They augment with the 4 turns only, and a turn also turns the anchor tokens (manifest "token_rot").
@@ -48,6 +50,14 @@ class WindowSet:
         self.cond = torch.from_numpy(self.cond_np).to(device)
         self.whole_np = d["whole"].astype(np.int64) if "whole" in d.files else np.zeros(len(d["cells"]), np.int64)
         self.whole = torch.from_numpy(self.whole_np).to(device)
+        self.known_np = d["terrain_known"].astype(np.int64) if "terrain_known" in d.files else None
+        self.known = torch.from_numpy(self.known_np).to(device) if self.known_np is not None else None
+        self.water_np = None
+        wpath = os.path.join(set_dir, "water.npz")
+        if os.path.exists(wpath):
+            wz = np.load(wpath)
+            if np.array_equal(wz[split + "_source"], d["source"]):
+                self.water_np = wz[split]
         self.order = torch.arange(len(d["cells"]), device=device)   # indices one epoch goes through (set_repeat)
         self.exposed_q_np = d["exposed_q"].reshape(len(d["cells"]), 16) if "exposed_q" in d.files else None
         self.exposed_q = (torch.from_numpy(self.exposed_q_np.astype(np.int64)).to(device)
@@ -107,11 +117,17 @@ class WindowSet:
             raise SystemExit(f"room_cap {cap}, but rooms.npz was capped at {self.room_cap}")
         self.rooms = torch.from_numpy(np.minimum(self.rooms_np, cap)).to(self.device)
 
-    def set_repeat(self, whole_repeat):
-        """Each whole-base window appears whole_repeat times per epoch (they are rarer than slices)."""
-        idx = np.arange(len(self.whole_np))
-        extra = np.repeat(np.nonzero(self.whole_np)[0], max(0, int(whole_repeat) - 1))
-        self.order = torch.from_numpy(np.concatenate([idx, extra])).to(self.device)
+    def set_repeat(self, whole_repeat, water_repeat=1, water_min=32):
+        """Each whole-base window appears whole_repeat times per epoch (they are rarer than slices), each window with
+        at least water_min water cells (water.npz) water_repeat times; a window that is both takes the larger."""
+        n = np.ones(len(self.whole_np), np.int64)
+        n[self.whole_np == 1] = max(1, int(whole_repeat))
+        if water_repeat > 1:
+            if self.water_np is None:
+                raise SystemExit("water_repeat needs <set>/water.npz of this cut of the set (python -I train/water.py <set>)")
+            wet = self.water_np >= water_min
+            n[wet] = np.maximum(n[wet], int(water_repeat))
+        self.order = torch.from_numpy(np.repeat(np.arange(len(n)), n)).to(self.device)
 
     def class_weights(self, power, cap, power_by_name=None):
         """Per-category loss weights ~ frequency^-power over cells that count for the loss, capped, mean 1 per cell.
@@ -141,7 +157,7 @@ class WindowSet:
 
     def batches(self, batch, generator, augment=True):
         """One epoch of shuffled batches of (cells, loss_mask, cond, density bucket or None, whole flag, edge grid or
-        None, quality bucket or None, room counts or None); each batch gets one random rotation/flip (8 symmetries)."""
+        None, quality bucket or None, room counts or None, terrain known or None); each batch gets one random rotation/flip (8 symmetries)."""
         perm = self.order[torch.randperm(len(self), device=self.device, generator=generator)]
         for i in range(0, len(self) - batch + 1, batch):
             idx = perm[i:i + batch]
@@ -157,7 +173,8 @@ class WindowSet:
                     x = self.token_rot[k][x]
             yield (x, m, c, (self.density[idx] if self.density is not None else None), self.whole[idx], e,
                    self.quality[idx] if self.quality is not None else None,
-                   self.rooms[idx] if self.rooms is not None else None)
+                   self.rooms[idx] if self.rooms is not None else None,
+                   self.known[idx] if self.known is not None else None)
 
 
 def edge_index(W, band):

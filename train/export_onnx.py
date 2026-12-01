@@ -10,6 +10,10 @@ Checks:
 v2b models also take `cond` (int64 [batch, H, W]: 0 free, 1 rock, 2 unbuildable) and `density` (int64 [batch]:
 bucket 0..K-1, K = unknown). The checks then run on the reference scene (reference_scene), the one the C# check uses.
 v4 models also take `whole` (int64 [batch]: 0 slice, 1 whole base, 2 unknown); the checks and the game use 1.
+v7 models also take `rooms` (int64 [batch, R]: rooms per type 0..cap, cap + 1 = unknown); the checks use REFERENCE_ROOMS.
+v8 models also take `known` (int64 [batch]: 0 rebuilt terrain, 1 true terrain, 2 unknown; the game uses 1) and sample
+with dig: obstacle cells (cond 1: rock, water) start hidden and the model may build there, only cond 2 is fixed;
+dig_bias is added to the empty logit on obstacle cells (the checks use REFERENCE_DIG_BIAS).
 
 Usage (inside WSL, needs `pip install onnx onnxruntime` in the venv):
   ~/venvs/dm/bin/python -u train/export_onnx.py runs/v1_mdm/ckpt_best.pt [--steps 16] [--opset 17]
@@ -40,6 +44,14 @@ def load(ckpt_path):
 
 # Reference scene for models with a condition input; tools/csharp_check builds the same one.
 REFERENCE_DENSITY = 2
+# v7+: a settlement brief's kind of room list (every other type 0); v8: true terrain and a dig bias that isn't 0
+REFERENCE_ROOMS = {"bedroom": 3, "dining": 1, "kitchen": 1, "storage": 1, "workshop": 1}
+REFERENCE_KNOWN = 1
+REFERENCE_DIG_BIAS = 1.0
+
+
+def reference_rooms(names, cap):
+    return np.array([min(REFERENCE_ROOMS.get(t, 0), cap) for t in names], np.int64)
 
 
 def reference_edge(w, band):
@@ -60,14 +72,15 @@ def reference_scene(w):
 
 
 def ort_sample(session, n, size, num_classes, steps, logit_bias=None, cond=None, density=None, empty_id=0, whole=None,
-               edge=None, quality=None):
+               edge=None, quality=None, rooms=None, known=None, dig=False, dig_bias=0.0):
     """Deterministic MaskGIT sampler in numpy + ONNX Runtime; the reference for the C# port.
-    cond: optional (n, H, W) int64, non-zero cells fixed as empty_id; density, whole: optional (n,) int64."""
+    cond: optional (n, H, W) int64, non-zero cells fixed as empty_id (with dig only cond 2); density, whole, known:
+    optional (n,) int64; rooms: optional (n, R) int64."""
     H, W = size
     mask_token = num_classes
     x = np.full((n, H, W), mask_token, np.int64)
     if cond is not None:
-        x = np.where(cond > 0, empty_id, x)
+        x = np.where((cond == 2) if dig else (cond > 0), empty_id, x)
     start = (x == mask_token).reshape(n, -1).sum(1)
     extra = {}
     if cond is not None:
@@ -80,12 +93,18 @@ def ort_sample(session, n, size, num_classes, steps, logit_bias=None, cond=None,
         extra["edge"] = edge.astype(np.int64)
     if quality is not None:
         extra["quality"] = quality.astype(np.int64)
+    if rooms is not None:
+        extra["rooms"] = rooms.astype(np.int64)
+    if known is not None:
+        extra["known"] = known.astype(np.int64)
     for k in range(steps):
         masked = x == mask_token
         ratio = masked.reshape(n, -1).mean(1).astype(np.float32)
         logits = session.run(None, {"tokens": x, "ratio": ratio, **extra})[0].transpose(0, 2, 3, 1)
         if logit_bias is not None:
             logits = logits + logit_bias
+        if dig and dig_bias and cond is not None:
+            logits[..., empty_id] += np.float32(dig_bias) * (cond == 1).astype(np.float32)
         logits = logits - logits.max(-1, keepdims=True)
         logp = logits - np.log(np.exp(logits).sum(-1, keepdims=True))
         pick, conf = logp.argmax(-1), logp.max(-1)
@@ -101,10 +120,10 @@ def ort_sample(session, n, size, num_classes, steps, logit_bias=None, cond=None,
 class Inputs(torch.nn.Module):
     """The network with exactly the inputs the model uses, so the ONNX graph has no unused ones."""
 
-    def __init__(self, net, cond, density, whole=False, edge=False, quality=False):
+    def __init__(self, net, cond, density, whole=False, edge=False, quality=False, rooms=False, known=False):
         super().__init__()
         self.net, self.cond, self.density, self.whole, self.edge = net, cond, density, whole, edge
-        self.quality = quality
+        self.quality, self.rooms, self.known = quality, rooms, known
 
     def forward(self, tokens, ratio, *rest):
         rest = list(rest)
@@ -113,7 +132,9 @@ class Inputs(torch.nn.Module):
         whole = rest.pop(0) if self.whole else None
         edge = rest.pop(0) if self.edge else None
         quality = rest.pop(0) if self.quality else None
-        return self.net(tokens, ratio, cond, density, whole, edge, quality)
+        rooms = rest.pop(0) if self.rooms else None
+        known = rest.pop(0) if self.known else None
+        return self.net(tokens, ratio, cond, density, whole, edge, quality, rooms, known)
 
 
 def main():
@@ -147,6 +168,10 @@ def main():
     use_whole = bool(cfg.get("whole_input"))
     use_edge = int(cfg.get("edge_input", 0))
     use_quality = int(cfg.get("quality_buckets", 0))
+    room_names = list(cfg.get("room_type_names") or []) if cfg.get("room_cap") and cfg.get("room_types") else []
+    room_cap = int(cfg.get("room_cap", 0)) if room_names else 0
+    use_known = bool(cfg.get("known_input"))
+    dig = bool(cfg.get("dig"))
     names = {int(k): v for k, v in state["names"].items()}
     empty_id = next(k for k, v in names.items() if v == "empty")
     inputs = {"tokens": "int64 [batch, H, W] (row 0 = south)", "ratio": "float32 [batch] masked fraction"}
@@ -162,12 +187,18 @@ def main():
     if use_quality:
         inputs["quality"] = (f"int64 [batch] quality bucket 0..{use_quality - 1} (walled area and wealth, "
                              f"tools/window_quality.py; {use_quality - 1} = best), {use_quality} = unknown")
+    if room_names:
+        inputs["rooms"] = (f"int64 [batch, {len(room_names)}] rooms per type (rooms_input order) 0..{room_cap}, "
+                           f"{room_cap + 1} = unknown")
+    if use_known:
+        inputs["known"] = "int64 [batch] terrain: 0 rebuilt from the blueprint, 1 true terrain (the game), 2 unknown"
     # Everything the in-game sampler needs besides the network itself.
     meta = {"window": win, "num_classes": C, "mask_token": C,
             "categories": names, "chars": {int(k): v for k, v in state["chars"].items()},
             "cond_classes": cfg.get("cond_classes", 0), "density_buckets": buckets,
             "density_edges": state.get("density_edges") or [],
             "whole_input": use_whole, "edge_band": use_edge, "quality_buckets": use_quality,
+            "rooms_input": room_names, "room_cap": room_cap, "known_input": use_known, "dig": dig,
             "inputs": inputs,
             "output": "logits float32 [batch, C, H, W]",
             "logit_bias": bias.tolist(), "adjust": args.adjust,
@@ -210,8 +241,17 @@ def main():
         in_names.append("quality")
         ex_args.append(torch.tensor([0, use_quality]))
         axes["quality"] = {0: "batch"}
+    if room_names:
+        in_names.append("rooms")
+        ex_args.append(torch.tensor([[1] * len(room_names), [room_cap + 1] * len(room_names)]))
+        axes["rooms"] = {0: "batch"}
+    if use_known:
+        in_names.append("known")
+        ex_args.append(torch.tensor([1, 2]))
+        axes["known"] = {0: "batch"}
     # eval(): export restores the module's training flag afterwards, and that would switch dropout on in net
-    torch.onnx.export(Inputs(net, use_cond, buckets > 0, use_whole, use_edge > 0, use_quality > 0).eval(), tuple(ex_args), onnx_path, input_names=in_names,
+    torch.onnx.export(Inputs(net, use_cond, buckets > 0, use_whole, use_edge > 0, use_quality > 0, bool(room_names),
+                             use_known).eval(), tuple(ex_args), onnx_path, input_names=in_names,
                       output_names=["logits"], dynamic_axes=axes, opset_version=args.opset, dynamo=False)
     size_mb = os.path.getsize(onnx_path) / 2 ** 20
     print(f"exported {onnx_path} ({size_mb:.1f} MB, opset {args.opset})")
@@ -243,8 +283,16 @@ def main():
     if use_quality:
         qual_t = torch.arange(args.n) % (use_quality + 1)
         feeds["quality"] = qual_t.numpy()
+    rooms_t = known_t = None
+    if room_names:
+        rooms_t = torch.from_numpy(np.stack([reference_rooms(room_names, room_cap)] * args.n))
+        rooms_t[::2] = room_cap + 1            # every other one unknown
+        feeds["rooms"] = rooms_t.numpy()
+    if use_known:
+        known_t = torch.arange(args.n) % 3
+        feeds["known"] = known_t.numpy()
     with torch.no_grad():
-        ref = net(t, r, cond_t, dens_t, whole_t, edge_t, qual_t).numpy()
+        ref = net(t, r, cond_t, dens_t, whole_t, edge_t, qual_t, rooms_t, known_t).numpy()
     got = sess.run(None, feeds)[0]
     diff = float(np.abs(ref - got).max())
     agree = float((ref.argmax(1) == got.argmax(1)).mean())
@@ -257,6 +305,9 @@ def main():
     wh = np.ones(args.n, np.int64) if use_whole else None
     ed = np.stack([reference_edge(win, use_edge)] * args.n) if use_edge else None
     qu = np.full(args.n, use_quality - 1, np.int64) if use_quality else None     # best bucket
+    ro = np.stack([reference_rooms(room_names, room_cap)] * args.n) if room_names else None
+    kn = np.full(args.n, REFERENCE_KNOWN, np.int64) if use_known else None
+    db = REFERENCE_DIG_BIAS if dig else 0.0
     with torch.no_grad():
         ts = diffusion.sample(net, args.n, (win, win), C, steps=args.steps, device="cpu", deterministic=True,
                               logit_bias=torch.from_numpy(bias),
@@ -264,8 +315,10 @@ def main():
                               density=None if dens is None else torch.from_numpy(dens), empty_id=empty_id,
                               whole=None if wh is None else torch.from_numpy(wh),
                               edge=None if ed is None else torch.from_numpy(ed),
-                              quality=None if qu is None else torch.from_numpy(qu)).numpy()
-    os_ = ort_sample(sess, args.n, (win, win), C, args.steps, bias, scene, dens, empty_id, wh, ed, qu)
+                              quality=None if qu is None else torch.from_numpy(qu),
+                              rooms=None if ro is None else torch.from_numpy(ro),
+                              known=None if kn is None else torch.from_numpy(kn), dig=dig, dig_bias=db).numpy()
+    os_ = ort_sample(sess, args.n, (win, win), C, args.steps, bias, scene, dens, empty_id, wh, ed, qu, ro, kn, dig, db)
     same = float((ts == os_).mean())
     print(f"2. deterministic sampling ({args.steps} steps, {args.n} windows): {same:.4%} identical cells")
     report["sampling_identical_cells"] = same
@@ -286,7 +339,8 @@ def main():
         t0 = time.perf_counter()
         ort_sample(s, 1, (win, win), C, args.steps, bias, None if scene is None else scene[:1],
                    None if dens is None else dens[:1], empty_id, None if wh is None else wh[:1],
-                   None if ed is None else ed[:1], None if qu is None else qu[:1])
+                   None if ed is None else ed[:1], None if qu is None else qu[:1], None if ro is None else ro[:1],
+                   None if kn is None else kn[:1], dig, db)
         full = time.perf_counter() - t0
         label = "1 thread" if threads == 1 else "all threads"
         print(f"3. CPU {label}: {fwd * 1000:.1f} ms per forward, {full:.2f} s per {args.steps}-step sample")

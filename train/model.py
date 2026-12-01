@@ -67,7 +67,7 @@ class Attention(nn.Module):
 class UNet(nn.Module):
     def __init__(self, num_classes, base=64, mults=(1, 2, 4), nres=2, attn_levels=(2,), heads=4, dropout=0.1,
                  cond_classes=0, density_buckets=0, whole_input=False, edge_input=False, quality_buckets=0,
-                 room_types=0, room_cap=0):
+                 room_types=0, room_cap=0, known_input=False):
         super().__init__()
         self.num_classes = num_classes
         tdim = 4 * base
@@ -78,6 +78,10 @@ class UNet(nn.Module):
         self.density_buckets = density_buckets
         self.density_embed = nn.Embedding(density_buckets + 1, tdim) if density_buckets else None   # +1: unknown
         self.whole_embed = nn.Embedding(3, tdim) if whole_input else None      # slice, whole, unknown
+        # v8: terrain known (0 rebuilt from the blueprint, 1 true terrain, 2 unknown); starts at zero like rooms_embed
+        self.known_embed = nn.Embedding(3, tdim) if known_input else None
+        if self.known_embed is not None:
+            nn.init.zeros_(self.known_embed.weight)
         self.quality_buckets = quality_buckets
         self.quality_embed = nn.Embedding(quality_buckets + 1, tdim) if quality_buckets else None   # +1: unknown
         self.edge_embed = nn.Embedding(5, base, padding_idx=0) if edge_input else None   # none, 4 labels
@@ -119,7 +123,8 @@ class UNet(nn.Module):
         self.out = nn.Sequential(nn.GroupNorm(8, prev), nn.SiLU(), nn.Conv2d(prev, num_classes, 1))
         self.base = base
 
-    def forward(self, tokens, ratio, cond=None, density=None, whole=None, edge=None, quality=None, rooms=None):
+    def forward(self, tokens, ratio, cond=None, density=None, whole=None, edge=None, quality=None, rooms=None,
+                known=None):
         t = self.t_mlp(ratio_embedding(ratio, self.base))
         if self.density_embed is not None:
             if density is None:
@@ -134,6 +139,10 @@ class UNet(nn.Module):
                 rooms = torch.full((tokens.shape[0], self.room_types), self.room_cap + 1, dtype=torch.long, device=tokens.device)
             offset = torch.arange(self.room_types, device=tokens.device) * (self.room_cap + 2)
             t = t + self.rooms_embed(rooms.long() + offset).sum(1)
+        if self.known_embed is not None:
+            if known is None:
+                known = torch.full(tokens.shape[:1], 2, dtype=torch.long, device=tokens.device)
+            t = t + self.known_embed(known.long())
         if self.whole_embed is not None:
             if whole is None:
                 whole = torch.full(tokens.shape[:1], 2, dtype=torch.long, device=tokens.device)
@@ -168,4 +177,5 @@ def build(cfg, num_classes):
                 cond_classes=cfg.get("cond_classes", 0), density_buckets=cfg.get("density_buckets", 0),
                 whole_input=bool(cfg.get("whole_input", False)), edge_input=bool(cfg.get("edge_input", 0)),
                 quality_buckets=int(cfg.get("quality_buckets", 0)),
-                room_types=int(cfg.get("room_types", 0)) if cfg.get("room_cap") else 0, room_cap=int(cfg.get("room_cap", 0)))
+                room_types=int(cfg.get("room_types", 0)) if cfg.get("room_cap") else 0, room_cap=int(cfg.get("room_cap", 0)),
+                known_input=bool(cfg.get("known_input", False)))

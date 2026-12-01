@@ -1,0 +1,48 @@
+<!doctype html><meta charset="utf-8"><title>Rock rebuild</title>
+<style>body{background:#111;color:#ddd;font:14px system-ui;margin:20px;max-width:1500px}
+table{border-collapse:collapse;margin:8px 0 20px}td,th{border:1px solid #333;padding:3px 8px;text-align:right}
+td:first-child,th:first-child{text-align:left}img{image-rendering:pixelated;max-width:100%}
+figure{display:block;margin:14px 0}figcaption{color:#999;font-size:12px}
+.k{display:inline-block;width:12px;height:12px;vertical-align:middle;margin:0 4px 0 12px}</style>
+<h1>"Before" rock from blueprints, scored against the in-game terrain</h1>
+<p>949 verified blueprints (mountain reproduced, water not contradicting). Truth rock
+3,454,099 cells; rock left standing in the blueprints ("after")
+2,629,077; dug (truth rock that isn't after rock: what the rebuild has to find)
+891,400.</p>
+<h2>Rock left standing ("after" rock, what training sees as rock)</h2>
+<table><tr><th>mountain rule</th><th>truth rock found</th><th>recall</th><th>precision</th></tr>
+<tr><td>old</td><td>2,073,240</td><td>0.600</td><td>0.975</td></tr><tr><td>new</td><td>2,562,699</td><td>0.742</td><td>0.975</td></tr>
+</table><p>old = segment.mountain_labels as the extract uses it: a roof blob whose boundary is mostly next to walls is
+dropped as a constructed roof leaking out, which also drops dug-in bases (their tunnels and rooms line the blob with
+walls). new = also keep a blob with roofed cells 7+ cells from every wall and thing (a constructed roof needs a
+support within 6). The rebuild below starts from the new rule.</p>
+<h2>Rebuilding the dug rock</h2>
+<p>kN = closing N times (dilate N, erode N). Caps: none; roofed = only roofed cells and walls/doors (mining keeps the
+roof); roofed_rooms = roofed plus roofed rooms whose walls mostly touch rock; roof = every roofed cell (and walls among
+them) except free-standing buildings (segment.classify). dug_recall = share of dug cells
+rebuilt; false_fill_per_dug = rebuilt cells that are open ground in truth, per dug cell.</p>
+<table><tr><th>setting</th><th>precision</th><th>recall</th><th>IoU</th><th>dug recall</th><th>false fill / dug</th></tr>
+<tr><td>k0 none</td><td>0.975</td><td>0.742</td><td>0.728</td><td>0.000</td><td>0.000</td></tr><tr><td>k0 roof</td><td>0.857</td><td>0.861</td><td>0.753</td><td>0.461</td><td>0.467</td></tr><tr><td>k2 none</td><td>0.968</td><td>0.774</td><td>0.754</td><td>0.123</td><td>0.025</td></tr><tr><td>k2 roofed</td><td>0.972</td><td>0.763</td><td>0.746</td><td>0.082</td><td>0.012</td></tr><tr><td>k2 roofed_rooms</td><td>0.965</td><td>0.798</td><td>0.776</td><td>0.217</td><td>0.035</td></tr><tr><td>k4 none</td><td>0.953</td><td>0.797</td><td>0.766</td><td>0.212</td><td>0.073</td></tr><tr><td>k4 roofed</td><td>0.969</td><td>0.778</td><td>0.760</td><td>0.140</td><td>0.020</td></tr><tr><td>k4 roofed_rooms</td><td>0.964</td><td>0.800</td><td>0.777</td><td>0.227</td><td>0.039</td></tr><tr><td>k6 none</td><td>0.933</td><td>0.815</td><td>0.770</td><td>0.283</td><td>0.141</td></tr><tr><td>k6 roofed</td><td>0.967</td><td>0.791</td><td>0.770</td><td>0.190</td><td>0.027</td></tr><tr><td>k6 roofed_rooms</td><td>0.963</td><td>0.804</td><td>0.780</td><td>0.240</td><td>0.043</td></tr><tr><td>k10 none</td><td>0.887</td><td>0.837</td><td>0.756</td><td>0.367</td><td>0.311</td></tr><tr><td>k10 roofed</td><td>0.962</td><td>0.804</td><td>0.780</td><td>0.242</td><td>0.045</td></tr><tr><td>k10 roofed_rooms</td><td>0.959</td><td>0.811</td><td>0.784</td><td>0.269</td><td>0.059</td></tr><tr><td>k2 roof</td><td>0.856</td><td>0.861</td><td>0.752</td><td>0.461</td><td>0.474</td></tr><tr><td>k4 roof</td><td>0.855</td><td>0.861</td><td>0.751</td><td>0.462</td><td>0.478</td></tr><tr><td>k6 roofed_rooms3</td><td>0.960</td><td>0.811</td><td>0.785</td><td>0.269</td><td>0.053</td></tr><tr><td>k6 roofed_rooms6</td><td>0.960</td><td>0.814</td><td>0.787</td><td>0.279</td><td>0.056</td></tr><tr><td>k10 roofed_rooms3</td><td>0.956</td><td>0.817</td><td>0.788</td><td>0.292</td><td>0.068</td></tr><tr><td>k10 roofed_rooms6</td><td>0.956</td><td>0.819</td><td>0.789</td><td>0.300</td><td>0.071</td></tr></table>
+<p>Water: 183 of these maps have bridges (19,769 bridge cells, 9,702 of them on truth water or
+soft ground); truth water/soft cells 817,980.</p>
+<h2>Maps, best setting by IoU (k10 roofed_rooms6)</h2>
+<p>The first 6: the maps with the most dug rock. The rest: picked at random among maps with at
+least 5% rock.</p>
+<p>Each map, same scale, north up. <b>Left: the blueprint</b>, all the rebuild sees:
+<span class=k style="background:#403c4a"></span>roof
+<span class=k style="background:#968264"></span>floor
+<span class=k style="background:#c8be78"></span>thing
+<span class=k style="background:#d7d7d7"></span>wall
+<span class=k style="background:#96918c"></span>smoothed rock wall
+<span class=k style="background:#e68c28"></span>door
+<span class=k style="background:#3ca0aa"></span>bridge.<br>
+<b>Middle: the truth</b> from the in-game terrain check
+<span class=k style="background:#787068"></span>rock
+<span class=k style="background:#284682"></span>water or soft ground.<br>
+<b>Right: the rebuild</b>, scored against the truth:
+<span class=k style="background:#5a5650"></span>after rock (given)
+<span class=k style="background:#5aaa5a"></span>rebuilt, right
+<span class=k style="background:#c83c32"></span>rebuilt, open in truth
+<span class=k style="background:#e69628"></span>rock missed
+<span class=k style="background:#5adce6"></span>bridged water</p>
+<figure><img src='map00.png'><figcaption>BFC07FD2: truth rock 13,981, after rock 2,203, dug 11,780, rebuilt 578 of it (5%), wrongly filled 79</figcaption></figure><figure><img src='map01.png'><figcaption>BEDB1D90: truth rock 24,234, after rock 12,964, dug 11,511, rebuilt 5,928 of it (51%), wrongly filled 181</figcaption></figure><figure><img src='map02.png'><figcaption>E886F415: truth rock 24,142, after rock 12,951, dug 11,334, rebuilt 901 of it (8%), wrongly filled 91</figcaption></figure><figure><img src='map03.png'><figcaption>28C6B576: truth rock 22,096, after rock 12,057, dug 10,420, rebuilt 1,761 of it (17%), wrongly filled 38</figcaption></figure><figure><img src='map04.png'><figcaption>00DF128E: truth rock 31,048, after rock 20,763, dug 10,291, rebuilt 2,778 of it (27%), wrongly filled 326</figcaption></figure><figure><img src='map05.png'><figcaption>74E223A8: truth rock 24,254, after rock 15,465, dug 8,987, rebuilt 2,346 of it (26%), wrongly filled 113</figcaption></figure><figure><img src='map06.png'><figcaption>ED06C21D: truth rock 23,336, after rock 18,389, dug 5,043, rebuilt 985 of it (20%), wrongly filled 3</figcaption></figure><figure><img src='map07.png'><figcaption>9AECEE03: truth rock 7,921, after rock 7,882, dug 1,885, rebuilt 1,436 of it (76%), wrongly filled 11</figcaption></figure><figure><img src='map08.png'><figcaption>307ABF31: truth rock 3,917, after rock 3,447, dug 535, rebuilt 38 of it (7%), wrongly filled 1</figcaption></figure><figure><img src='map09.png'><figcaption>0DB6EAAA: truth rock 4,248, after rock 3,802, dug 472, rebuilt 17 of it (4%), wrongly filled 77</figcaption></figure><figure><img src='map10.png'><figcaption>02201DCB: truth rock 775, after rock 597, dug 181, rebuilt 0 of it (0%), wrongly filled 0</figcaption></figure><figure><img src='map11.png'><figcaption>AD0B8C7B: truth rock 153, after rock 113, dug 40, rebuilt 0 of it (0%), wrongly filled 0</figcaption></figure>

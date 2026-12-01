@@ -31,6 +31,7 @@ def counts(cells, cond, names, types=None):
     """(N, R) int counts of rooms per type for (N, W, W) cells and cond (cond None: no rock)."""
     ids = {v: k for k, v in names.items()}
     barrier = [ids[n] for n in BARRIERS if n in ids]
+    empty = ids.get("empty", 0)
     types = room_types(names) if types is None else types
     col = {t: j for j, t in enumerate(types)}
     lut = np.full(max(names) + 2, -1, np.int64)
@@ -40,7 +41,7 @@ def counts(cells, cond, names, types=None):
     for n, c in enumerate(cells):
         open_ = ~np.isin(c, barrier)
         if cond is not None:
-            open_ &= cond[n] != 1
+            open_ &= ~((cond[n] == 1) & (c == empty))      # v8: dug cells on the obstacle layer are rooms
         lab, k = ndimage.label(open_)
         if k == 0:
             continue

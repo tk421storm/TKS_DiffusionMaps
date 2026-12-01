@@ -65,7 +65,8 @@ namespace DiffusionMaps
                 int[] grid = m.Sample(null, deterministic: true, cond: m.HasCondition ? LayoutModel.ReferenceScene(m.Size) : null,
                     density: m.HasDensity ? LayoutModel.ReferenceDensity : (int?)null,
                     edgeLabels: m.HasEdge ? LayoutModel.ReferenceEdge() : null,
-                    quality: m.HasQuality ? LayoutModel.ReferenceQuality : (int?)null);
+                    quality: m.HasQuality ? LayoutModel.ReferenceQuality : (int?)null,
+                    rooms: m.HasRooms ? m.ReferenceRooms() : null, digBias: m.Dig ? LayoutModel.ReferenceDigBias : 0f);
                 string dir = Path.Combine(DiffusionMapsMod.Instance.Content.RootDir, "runs");
                 Directory.CreateDirectory(dir);
                 string path = Path.Combine(dir, "ingame_deterministic.txt");
@@ -216,12 +217,16 @@ namespace DiffusionMaps
                     GeneratedLayout layout = result.layout;
                     if (jobs.Count > 1)
                         report.AppendLine($"== {job.label}");
-                    string rockMode = model.HasCondition ? $"dig depth {options.digDepth}, {layout.dug} rock cells dug" : $"rock shell {(options.rockShell ? "on" : "off")}";
+                    string rockMode = model.Dig ? $"dig bias {options.digBias:0.00}, {layout.dug} rock and water cells built into"
+                        : model.HasCondition ? $"dig depth {options.digDepth}, {layout.dug} rock cells dug" : $"rock shell {(options.rockShell ? "on" : "off")}";
                     report.AppendLine($"ours     {result.rect} sampled in {layout.sampleMs} ms, seed {seed}, {layout.seedsPlaced} seeds placed, {rockMode}, {result.rock} rock, {result.water} bridgeable water and {result.obstacles} other obstacle cells");
                     if (model.HasEdge)
                         report.AppendLine("  edges:  " + (options.edgeLabels == null ? "none"
                             : readings[k] != null ? readings[k].ToString()
                             : options.edge.ToString()));
+                    if (model.HasRooms)
+                        report.AppendLine("  rooms input: " + (layout.roomCounts == null ? "unknown"
+                            : string.Join(", ", model.meta.roomsInput.Select((t, i) => (t, n: layout.roomCounts[i])).Where(p => p.n > 0).Select(p => $"{p.n} {p.t}"))));
                     report.AppendLine($"  model:  {layout.before}");
                     report.AppendLine(options.raw ? "  repair: skipped (raw model output)" : $"  repair: {layout.repairs}");
                     if (options.pathFloors && !options.raw)

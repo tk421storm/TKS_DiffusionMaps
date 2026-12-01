@@ -49,6 +49,15 @@ quarter it is masked as in step 4.
 Stretched rock (v5, "stretch_rock"): beyond the captured rectangle the last captured row / column of rock is carried
 outward instead of open ground (cond 1 there, and it counts toward blocked sides).
 
+Obstacles (v8, "obstacle" section, tools/obstacle.py): the mountain mask comes from the fixed mountain rule, and cond
+is the "before" obstacle layer (rock and water before the player dug or bridged: the true terrain for verified
+blueprints, else the rock rebuild) instead of the rock left standing. Cells of it that hold something built (dug
+rooms, tunnels, walls, bridged floors) stay in the loss, so the model learns to dig and bridge; the rest is out of it.
+Room typing still uses the rock left standing. terrain_known uint8 [N] = 1 for windows of verified blueprints.
+
+Beyond the blueprint ("max_outside_fraction", v8): windows with more than that share of their cells outside the
+captured rectangle (the padding: nothing known there) are dropped (the user, 2026-11-30: 60%, too little data).
+
 Output <out>/: train.npz and val.npz (cells uint8 [N,W,W], loss_mask bool, cond uint8 [N,W,W] (0 free,
 1 rock), source int32 [N,3] = snapshot index, z, x of the window's lower-left corner in snapshot cells,
 may be negative, whole uint8 [N] = 1 if the window holds the whole base; v5: exposed uint8 [N,4] (N, E, S, W),
@@ -72,6 +81,7 @@ from scipy import ndimage
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import categories  # noqa: E402
 import extract  # noqa: E402
+import obstacle  # noqa: E402
 import rooms  # noqa: E402
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -85,13 +95,13 @@ DEFAULTS = {
 K8 = np.ones((3, 3), bool)
 
 _cfg = _cats = _rooms = None   # set per worker by _init
-_natural = _ships = _killbox = None
+_natural = _ships = _killbox = _obst = None
 _wall_id = 0
 SIDES = ("N", "E", "S", "W")
 
 
 def _init(cfg, vocab):
-    global _cfg, _cats, _rooms, _natural, _ships, _killbox, _wall_id
+    global _cfg, _cats, _rooms, _natural, _ships, _killbox, _wall_id, _obst
     _cfg = cfg
     _wall_id = vocab["edifice"]["names"].index("Wall") if "Wall" in vocab["edifice"]["names"] else 0
     _cats = categories.Categories(cfg, vocab)
@@ -99,6 +109,7 @@ def _init(cfg, vocab):
     rx = re.compile(cfg["natural_edifices"]) if cfg.get("natural_edifices") else None
     _natural = np.array([bool(rx and n and rx.search(n)) for n in vocab["edifice"]["names"]], bool)
     _ships = np.load(os.path.join(HERE, "..", cfg["gravship"]["masks"])) if cfg.get("gravship") else None
+    _obst = obstacle.Obstacles(vocab, cfg["obstacle"]) if cfg.get("obstacle") else None
     _killbox = collections.defaultdict(list)
     if cfg.get("killbox"):
         import csv
@@ -244,6 +255,10 @@ def windows_for(path):
         stats["natural_edifice_cells"] += int(nat.sum())
     if "closed_gaps" in e:
         stats["closed_gap_cells"] += int(e["closed_gaps"].sum())
+    before, known = None, 0
+    if _obst is not None:
+        e["mountain"], before, known = _obst.layers(sid, e)
+        stats["snapshots_terrain_known"] += known
     rock = rock_mask(e, cat, empty_id) | nat
     ship = _ships[sid] if _ships is not None and sid in _ships.files else None
     if ship is not None:
@@ -261,6 +276,10 @@ def windows_for(path):
         blocking = ((e["edifice_flag"] & 3) > 0) | rock
         for c, n in _rooms.assign(e, cat, blocking, e["valid"]).items():
             stats[f"rooms_{names[c]}"] += n
+    if before is not None:
+        stats["rock_standing_cells"] += int(rock.sum())
+        rock = rock | before
+        stats["obstacle_cells"] += int(rock.sum())
     struct = np.isin(cat, cats.structure_ids())
     building = e["building"]
     if ship is not None:
@@ -285,6 +304,7 @@ def windows_for(path):
     pad = lambda a, v: np.pad(a, P, constant_values=v)
     catp, structp, compp, buildp = pad(cat, 0), pad(struct, False), pad(comp, 0), pad(building, 0)
     validp = pad(e["valid"], True)
+    capturedp = pad(np.ones(e["valid"].shape, bool), False)     # inside the blueprint's captured rectangle
     H = int(e["valid"].any(1).nonzero()[0].max()) + 1 if e["valid"].any() else 0
     if H < e["valid"].shape[0]:            # truncated: nothing above the cut is known
         validp[P + H:, :] = False
@@ -297,6 +317,8 @@ def windows_for(path):
             rockp[P + H:, :] = False
     else:
         rockp = pad(rock, False)
+    # out of the loss: obstacle cells with nothing built on them (without an obstacle section: all rock, as before)
+    freep = rockp & (catp == empty_id) if before is not None else rockp
     dropp = np.zeros(validp.shape, bool)              # out of the loss: ships, killbox regions
     if ship is not None:
         dropp |= pad(ship, False)
@@ -338,7 +360,7 @@ def windows_for(path):
     Z, X, invalid = window_sums(~validp, W, cfg["stride"])
     _, _, mountain = window_sums(mountp, W, cfg["stride"])
     _, _, structure = window_sums(structp, W, cfg["stride"])
-    _, _, rock_cells = window_sums(rockp, W, cfg["stride"])
+    _, _, rock_cells = window_sums(freep, W, cfg["stride"])     # unbuilt obstacle: dug rooms don't count as rock
     stats["candidates"] += Z.size
     ok = invalid == 0
     stats["rejected_invalid"] += int((~ok).sum())
@@ -346,6 +368,12 @@ def windows_for(path):
     stats["rejected_mountain"] += int((ok & ~ok2).sum())
     ok3 = ok2 & (structure >= cfg["min_structure_cells"])
     stats["rejected_little_structure"] += int((ok2 & ~ok3).sum())
+    max_out = cfg.get("max_outside_fraction")
+    if max_out is not None:
+        _, _, captured = window_sums(capturedp, W, cfg["stride"])
+        ok4 = ok3 & (captured >= (1 - max_out) * W * W)
+        stats["rejected_beyond_blueprint"] += int((ok3 & ~ok4).sum())
+        ok3 = ok4
 
     picks = []
     keep_cut = bool(ex and ex.get("keep_cut_on_base"))
@@ -372,14 +400,14 @@ def windows_for(path):
         if bad and cfg["edge_policy"] == "reject":
             stats["rejected_cut_or_class"] += 1
             continue
-        loss = ~rockp[z:z + W, x:x + W] & ~dropp[z:z + W, x:x + W]
+        loss = ~freep[z:z + W, x:x + W] & ~dropp[z:z + W, x:x + W]
         if bad:
             m = np.isin(cw, bad)
             if cfg["mask_grow"]:
                 m = ndimage.binary_dilation(m, K8, iterations=cfg["mask_grow"])
             loss &= ~m
         usable = int((structp[z:z + W, x:x + W] & loss).sum())
-        masked = 1 - (loss | rockp[z:z + W, x:x + W]).mean()    # rock doesn't count as masked
+        masked = 1 - (loss | freep[z:z + W, x:x + W]).mean()    # rock doesn't count as masked
         if usable < cfg["min_structure_cells"] or masked > cfg["max_masked_fraction"]:
             stats["rejected_masked_too_much"] += 1
             continue
@@ -405,7 +433,7 @@ def windows_for(path):
     wb = cfg.get("whole_base")
     if wb:
         extra = whole_window(cfg, wb, comp, boxes, comp_bad_class, set(b_comp[1:].tolist()), catp, compp, structp,
-                             validp, rockp, e, H, path, stats, dropp)
+                             validp, rockp, e, H, path, stats, dropp, freep)
         if extra is not None:
             (z0, z1), (x0, x1) = extra["contains"]
             for k, (_, z, x, _) in enumerate(chosen):
@@ -421,7 +449,7 @@ def windows_for(path):
                 stats["whole_rejected_window"] += 1
     stats["windows"] += len(chosen)
     stats["windows_whole"] += sum(whole)
-    stats["windows_with_mask"] += sum(1 for _, z, x, loss in chosen if not (loss | rockp[z:z + W, x:x + W]).all())
+    stats["windows_with_mask"] += sum(1 for _, z, x, loss in chosen if not (loss | freep[z:z + W, x:x + W]).all())
     stats["windows_with_rock"] += sum(1 for _, z, x, _ in chosen if rockp[z:z + W, x:x + W].any())
     out = []
     for (_, z, x, loss), w in zip(chosen, whole):
@@ -429,7 +457,7 @@ def windows_for(path):
         quarters = (exposed_sides(ex, basep, insidep, rockp, edgep, z, x, W, w, parts=4) if ex
                     else [[2] * 4 for _ in SIDES])
         stats["sides_mixed_quarters"] += sum(len(set(q)) > 1 for q in quarters)
-        if w and keep_cut and (~loss & ~rockp[z:z + W, x:x + W]).any():
+        if w and keep_cut and (~loss & ~freep[z:z + W, x:x + W]).any():
             # whole-base slices are exposed all round, so pieces kept for a "base" side are masked again
             cw = compp[z:z + W, x:x + W]
             for i in np.unique(cw[loss & structp[z:z + W, x:x + W]]):
@@ -447,12 +475,13 @@ def windows_for(path):
         for s, v in zip(SIDES, sides):
             stats[f"side_{s}_{SIDE_LABELS[v]}"] += 1
         out.append((catp[z:z + W, x:x + W].copy(), loss, rockp[z:z + W, x:x + W].astype(np.uint8), z - P, x - P, w,
-                    sides, kb, quarters))
+                    sides, kb, quarters, known))
+    stats["windows_terrain_known"] += known * len(out)
     return sid, out, stats
 
 
 def whole_window(cfg, wb, comp, boxes, comp_bad_class, with_building, catp, compp, structp, validp, rockp, e, H, path,
-                 stats, dropp):
+                 stats, dropp, freep=None):
     """The whole base of a snapshot, if it fits (module docstring, step 6). Returns None, or {"contains": ((z0, z1),
     (x0, x1)) = the padded window corners that hold it with the margin, "window": (usable, z, x, loss) or None}."""
     W, P, margin = cfg["window"], cfg["window"], wb.get("margin", 2)
@@ -486,7 +515,7 @@ def whole_window(cfg, wb, comp, boxes, comp_bad_class, with_building, catp, comp
     rng = np.random.default_rng(zlib.crc32(os.path.basename(path).encode()))
     z, x = int(rng.integers(z0, z1 + 1)), int(rng.integers(x0, x1 + 1))
     result = {"contains": ((z0, z1), (x0, x1)), "window": None}
-    if not validp[z:z + W, x:x + W].all() or rockp[z:z + W, x:x + W].sum() > cfg["max_rock_fraction"] * W * W:
+    if not validp[z:z + W, x:x + W].all() or (rockp if freep is None else freep)[z:z + W, x:x + W].sum() > cfg["max_rock_fraction"] * W * W:
         return result
     cw = compp[z:z + W, x:x + W]
     bad = []
@@ -496,7 +525,7 @@ def whole_window(cfg, wb, comp, boxes, comp_bad_class, with_building, catp, comp
         bz, bx = boxes[i - 1]
         if (bz.start + P < z or bz.stop + P > z + W or bx.start + P < x or bx.stop + P > x + W or comp_bad_class[i]):
             bad.append(i)
-    loss = ~rockp[z:z + W, x:x + W] & ~dropp[z:z + W, x:x + W]
+    loss = ~(rockp if freep is None else freep)[z:z + W, x:x + W] & ~dropp[z:z + W, x:x + W]
     if bad:
         m = np.isin(cw, bad)
         if cfg["mask_grow"]:
@@ -505,6 +534,13 @@ def whole_window(cfg, wb, comp, boxes, comp_bad_class, with_building, catp, comp
     usable = int((structp[z:z + W, x:x + W] & loss).sum())
     if usable < cfg["min_structure_cells"]:
         return result
+    max_out = cfg.get("max_outside_fraction")
+    if max_out is not None:
+        H0, W0 = e["valid"].shape
+        inside = max(0, min(z + W, P + H0) - max(z, P)) * max(0, min(x + W, P + W0) - max(x, P))
+        if inside < (1 - max_out) * W * W:
+            stats["whole_beyond_blueprint"] += 1
+            return result
     result["window"] = (usable, z, x, loss)
     return result
 
@@ -550,6 +586,9 @@ def main():
     ap.add_argument("--out", default=None)
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     ap.add_argument("--limit", type=int, default=0, help="first N snapshots (a quick look; not a training set)")
+    ap.add_argument("--sample", type=int, default=0, help="N random snapshots (a quick look; not a training set)")
+    ap.add_argument("--with-verified", action="store_true",
+                    help="with --sample: also every snapshot of the obstacle section's verified list")
     args = ap.parse_args()
     cfg = dict(DEFAULTS)
     cfg.update(json.load(open(args.config, encoding="utf-8")))
@@ -571,6 +610,13 @@ def main():
         sids = [s for s in sids if s not in gone]
         dropped["gravship " + "/".join(gs.get("drop", []))] = n0 - len(sids)
         print(f"gravship: dropped {n0 - len(sids)} ({', '.join(gs.get('drop', []))}), {len(sids)} kept")
+    if args.sample:
+        import random
+        pick = set(random.Random(cfg["seed"]).sample(sids, min(args.sample, len(sids))))
+        if args.with_verified and cfg.get("obstacle"):
+            vf = os.path.join(HERE, "..", cfg["obstacle"].get("verified", "data/terrain_verified.txt"))
+            pick |= set(l.strip() for l in open(vf, encoding="utf-8")) & set(sids)
+        sids = sorted(pick)
     if args.limit:
         sids = sids[:args.limit]
     paths = [os.path.join(args.extract, s + ".npz") for s in sids]
@@ -590,7 +636,7 @@ def main():
             stats.update(st)
             stats["snapshots_with_windows"] += bool(wins)
             split = "val" if is_val(sid) else "train"
-            for cells, loss, cond, z, x, whole, sides, kb, quarters in wins:
+            for cells, loss, cond, z, x, whole, sides, kb, quarters, known in wins:
                 s = sets[split]
                 s["cells"].append(cells)
                 s["loss_mask"].append(loss)
@@ -600,6 +646,7 @@ def main():
                 s["exposed"].append(sides)
                 s["killbox"].append(kb)
                 s["exposed_q"].append(quarters)
+                s["terrain_known"].append(known)
             biomes[split][index[sid].get("biome")] += len(wins)
 
     counts = {}
@@ -615,6 +662,8 @@ def main():
             extra = dict(exposed=np.array(s["exposed"], np.uint8).reshape(n, 4),
                          killbox=np.array(s["killbox"], np.uint8).reshape(n),
                          exposed_q=np.array(s["exposed_q"], np.uint8).reshape(n, 4, 4))
+        if cfg.get("obstacle"):
+            extra["terrain_known"] = np.array(s["terrain_known"], np.uint8).reshape(n)
         np.savez_compressed(os.path.join(out, split + ".npz"), cells=cells, loss_mask=loss, cond=cond,
                             source=np.array(s["source"], np.int32).reshape(n, 3), whole=whole, **extra)
         hist = np.bincount(cells[loss].ravel(), minlength=max(c["id"] for c in cfg["categories"]) + 1)

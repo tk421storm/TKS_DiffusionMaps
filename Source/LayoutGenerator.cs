@@ -48,9 +48,20 @@ namespace DiffusionMaps
         /// <summary>
         /// Models with a condition input: rock cells this close to open ground (4-steps) are left free for the model; where
         /// it builds there the rock is mined, the rest stays rock. 0 = rock is fixed as is. 3 matches how real bases hug
-        /// and dig into rock (docs/HISTORY.md, v2 evaluation).
+        /// and dig into rock (docs/HISTORY.md, v2 evaluation). Not used by dig models (v8), which take digBias instead.
         /// </summary>
         public int digDepth = 3;
+        /// <summary>
+        /// Dig models (v8): all rock and water is the model's to build into; this is added to its "empty" logit there.
+        /// Above 0 the base hugs the mountain and keeps to dry land, below 0 it carves into rock and bridges water.
+        /// </summary>
+        public float digBias = DefaultDigBias;
+        /// <summary>v8, train/dig_sweep.py (docs/history/v8_mdm/2026-12-01_dig_bias): at 0.5 the model builds on 26% of the
+        /// rock and water of verified maps (real bases 25%) and bridges 13% of water (real 9%); 0 digs 36%, 1.0 18%.</summary>
+        public const float DefaultDigBias = 0.5f;
+        /// <summary>Models with the rooms input (v7+): with a program, its rooms per type go to the model (types it doesn't
+        /// ask for as 0); without one they are unknown.</summary>
+        public bool roomsInput = true;
         /// <summary>Models with a density input: structure-share bucket 0 (sparse) to K-1 (dense); null = unknown.</summary>
         public int? density;
         /// <summary>Colonists to plan the base for (RoomPlanner); null = keep the model's room types.</summary>
@@ -94,7 +105,8 @@ namespace DiffusionMaps
 
         public override string ToString() =>
             (seeds == 0 ? "no seeds" : $"{seeds} {shape} seed{(seeds > 1 ? "s" : "")}") + (density.HasValue ? $", density {density}" : "") +
-            $", quality {(quality.HasValue ? quality.ToString() : "unknown")}, whole {whole}, edges {edge}, door bias {doorBias:0.00}, {steps} steps" +
+            $", quality {(quality.HasValue ? quality.ToString() : "unknown")}, whole {whole}, edges {edge}, door bias {doorBias:0.00}, " +
+            $"dig bias {digBias:0.0}, {steps} steps" +
             (colonists.HasValue && !raw ? $", program for {colonists} colonists" : "") + (raw ? ", raw model output" : "");
     }
 
@@ -108,8 +120,11 @@ namespace DiffusionMaps
         public LayoutStats before, after;
         public long sampleMs;
         public int seedsPlaced;
-        /// <summary>Rock cells of the window the model built on (mined out; condition models with digDepth > 0).</summary>
+        /// <summary>Rock (and water) cells of the window the model built on: mined out or bridged (condition models with
+        /// digDepth > 0, or dig models).</summary>
         public int dug;
+        /// <summary>The rooms input given to the model (HasRooms models; null = unknown).</summary>
+        public int[] roomCounts;
         /// <summary>The room program (GenerateOptions.colonists); grid already carries its room types.</summary>
         public RoomPlan plan;
         /// <summary>FloorPlanner: model floor cells dropped outside rooms, path cells paved.</summary>
@@ -178,7 +193,8 @@ namespace DiffusionMaps
             if (model.HasCondition)
             {
                 cond = new int[w * w];
-                diggable = DigZone(rock, blocked, w, options.digDepth);
+                // dig models (v8) choose where to build into rock and water themselves: all of it is diggable
+                diggable = model.Dig ? (rock != null ? (bool[])rock.Clone() : new bool[w * w]) : DigZone(rock, blocked, w, options.digDepth);
             }
             for (int i = 0; i < fixedCells.Length; i++)
             {
@@ -187,7 +203,8 @@ namespace DiffusionMaps
                 {
                     fixedCells[i] = -1;
                     if (rock != null && rock[i])
-                        cond[i] = diggable[i] ? 0 : 1;
+                        // dig models see the rock as rock (1) and may still build there; older ones get the dig zone as free
+                        cond[i] = model.Dig || !diggable[i] ? 1 : 0;
                     else if (blocked != null && blocked[i])
                         cond[i] = 2;
                 }
@@ -221,10 +238,13 @@ namespace DiffusionMaps
                 foreach (int c in new[] { cats.cover, cats.trap, cats.turret })
                     if (c >= 0)
                         extraBias[c] = -30f;
+            if (model.HasRooms && options.roomsInput && options.program != null && !options.raw)
+                layout.roomCounts = model.RoomCounts(options.program.ConvertAll(r => r.category));
             var watch = Stopwatch.StartNew();
             layout.raw = model.Sample(rng, fixedCells: fixedCells, steps: options.steps, extraBias: extraBias, cond: cond,
                 density: options.density,
-                whole: options.whole, edgeLabels: options.edgeLabels, quality: options.quality);
+                whole: options.whole, edgeLabels: options.edgeLabels, quality: options.quality,
+                rooms: layout.roomCounts, known: LayoutModel.KnownTrue, digBias: options.digBias);
             layout.sampleMs = watch.ElapsedMilliseconds;
             // rock stays rock, except free (diggable) rock cells the model built on: those are mined out
             if (rock != null)

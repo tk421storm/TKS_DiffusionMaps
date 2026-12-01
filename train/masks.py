@@ -62,7 +62,7 @@ def unbuildable(cells, cond, empty_id, p, generator, frac=(0.05, 0.35), edge_p=0
     strip = ((s == 0) & (ys < d)) | ((s == 1) & (ys >= H - d)) | ((s == 2) & (xs < d)) | ((s == 3) & (xs >= W - d))
     blob = blob | (strip & edge[:, None, None])
     blob &= (cells == empty_id) & (cond == 0) & use[:, None, None]
-    busy = (cells != empty_id) & (cond == 0)
+    busy = cells != empty_id      # built cells, dug ones (v8: built on cond 1) included; rock cells are empty anyway
     blob = drop_touching(blob, busy, iters=H + W)
     return torch.where(blob, torch.full_like(cond, 2), cond)
 

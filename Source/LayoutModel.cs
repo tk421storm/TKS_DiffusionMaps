@@ -31,6 +31,14 @@ namespace DiffusionMaps
         [DataMember(Name = "edge_band")] public int edgeBand;
         /// <summary>v5: quality buckets K (input 0..K-1, K-1 best, K = unknown; tools/window_quality.py); 0 = no quality input.</summary>
         [DataMember(Name = "quality_buckets")] public int qualityBuckets;
+        /// <summary>v7: room types of the rooms input, in input order (RoomCounts); empty = no rooms input.</summary>
+        [DataMember(Name = "rooms_input")] public string[] roomsInput;
+        /// <summary>v7: rooms per type are capped at this; cap + 1 = unknown.</summary>
+        [DataMember(Name = "room_cap")] public int roomCap;
+        /// <summary>v8: the model takes a terrain flag (0 rebuilt, 1 true terrain, 2 unknown); the game's terrain is true.</summary>
+        [DataMember(Name = "known_input")] public bool knownInput;
+        /// <summary>v8: trained to dig: rock and water (condition 1) are left to the model, only condition 2 is fixed.</summary>
+        [DataMember(Name = "dig")] public bool dig;
         [DataMember(Name = "logit_bias")] public float[] logitBias;
         [DataMember(Name = "adjust")] public float adjust;
         [DataMember(Name = "sampler")] public SamplerMeta sampler;
@@ -121,6 +129,40 @@ namespace DiffusionMaps
         /// <summary>The quality input for "unknown".</summary>
         public int QualityUnknown => meta.qualityBuckets;
 
+        /// <summary>The model takes room counts per type (v7).</summary>
+        public bool HasRooms => meta.roomsInput != null && meta.roomsInput.Length > 0 && meta.roomCap > 0;
+
+        /// <summary>The model takes the terrain flag (v8).</summary>
+        public bool HasKnown => meta.knownInput;
+
+        /// <summary>The model builds into rock and water itself (v8): no dig zone, a dig bias instead.</summary>
+        public bool Dig => meta.dig && HasCondition;
+
+        /// <summary>Terrain flag values (v8): the game always knows its terrain.</summary>
+        public const int KnownRebuilt = 0, KnownTrue = 1, KnownUnknown = 2;
+
+        /// <summary>
+        /// The rooms input from a list of room categories (one entry per room): rooms per type in input order, capped;
+        /// types not in the list are 0, categories the model doesn't have are left out. null = all unknown.
+        /// </summary>
+        public int[] RoomCounts(IEnumerable<string> categories)
+        {
+            var counts = new int[meta.roomsInput.Length];
+            if (categories == null)
+            {
+                for (int t = 0; t < counts.Length; t++)
+                    counts[t] = meta.roomCap + 1;
+                return counts;
+            }
+            foreach (string c in categories)
+            {
+                int t = Array.IndexOf(meta.roomsInput, c);
+                if (t >= 0 && counts[t] < meta.roomCap)
+                    counts[t]++;
+            }
+            return counts;
+        }
+
         /// <summary>Edge labels (train/data.py, tools/windows.py SIDE_LABELS), per quarter of each side.</summary>
         public const int EdgeBase = 0, EdgeExposed = 1, EdgeUnknown = 2, EdgeBlocked = 3;
         public static readonly string[] EdgeLabelNames = { "base", "exposed", "unknown", "blocked" };
@@ -179,8 +221,10 @@ namespace DiffusionMaps
         /// <param name="whole">whole-base flag, used when HasWhole: 1 whole base, 0 slice, 2 unknown</param>
         /// <param name="edge">edge grid (EdgeGrid), used when HasEdge; null = none</param>
         /// <param name="quality">quality bucket, used when HasQuality</param>
+        /// <param name="rooms">rooms per type (RoomCounts), used when HasRooms; null = all unknown</param>
+        /// <param name="known">terrain flag, used when HasKnown</param>
         public float[] Logits(long[] tokens, float maskedRatio, long[] cond = null, long density = 0, long whole = 1,
-            long[] edge = null, long quality = 0)
+            long[] edge = null, long quality = 0, long[] rooms = null, long known = KnownTrue)
         {
             int n = Size;
             var values = new List<OrtValue>();
@@ -206,6 +250,20 @@ namespace DiffusionMaps
                     inputs["edge"] = Add(OrtValue.CreateTensorValueFromMemory(edge ?? new long[n * n], new long[] { 1, n, n }));
                 if (HasQuality)
                     inputs["quality"] = Add(OrtValue.CreateTensorValueFromMemory(new[] { quality }, new long[] { 1 }));
+                if (HasRooms)
+                {
+                    int r = meta.roomsInput.Length;
+                    long[] roomInput = rooms;
+                    if (roomInput == null)
+                    {
+                        roomInput = new long[r];
+                        for (int t = 0; t < r; t++)
+                            roomInput[t] = meta.roomCap + 1;
+                    }
+                    inputs["rooms"] = Add(OrtValue.CreateTensorValueFromMemory(roomInput, new long[] { 1, r }));
+                }
+                if (HasKnown)
+                    inputs["known"] = Add(OrtValue.CreateTensorValueFromMemory(new[] { known }, new long[] { 1 }));
                 using (var runOptions = new RunOptions())
                 using (var results = session.Run(runOptions, inputs, outputNames))
                     return results[0].GetTensorDataAsSpan<float>().ToArray();
@@ -228,9 +286,14 @@ namespace DiffusionMaps
         /// whole: whole-base flag (HasWhole models): 1 whole base, 0 slice, 2 unknown.
         /// edgeLabels: 16 edge labels, side * 4 + quarter (HasEdge models); null = none.
         /// quality: bucket (HasQuality models); null = unknown.
+        /// rooms: rooms per type (HasRooms models, RoomCounts); null = unknown.
+        /// known: terrain flag (HasKnown models); the game's terrain is true.
+        /// digBias: Dig models: added to the empty logit on rock and water cells (condition 1), which are left to the
+        /// model instead of fixed; above 0 keeps more of them untouched, below 0 digs and bridges more.
         /// </summary>
         public int[] Sample(Random rng, bool deterministic = false, int[] fixedCells = null, int? steps = null, float[] extraBias = null,
-            int[] cond = null, int? density = null, int whole = 1, int[] edgeLabels = null, int? quality = null)
+            int[] cond = null, int? density = null, int whole = 1, int[] edgeLabels = null, int? quality = null,
+            int[] rooms = null, int known = KnownTrue, float digBias = 0f)
         {
             int n = Size, cells = n * n, classes = meta.numClasses, mask = meta.maskToken;
             int stepCount = steps ?? meta.sampler.steps;
@@ -253,10 +316,22 @@ namespace DiffusionMaps
             long densityInput = density ?? DensityUnknown;
             long[] edgeInput = HasEdge ? EdgeGrid(edgeLabels) : null;
             long qualityInput = quality ?? QualityUnknown;
+            long[] roomsInput = null;
+            if (HasRooms && rooms != null)
+            {
+                roomsInput = new long[rooms.Length];
+                for (int t = 0; t < rooms.Length; t++)
+                    roomsInput[t] = rooms[t];
+            }
+            bool dig = Dig && condInput != null;
 
             var x = new long[cells];
             for (int i = 0; i < cells; i++)
-                x[i] = condInput != null && condInput[i] > 0 ? empty : fixedCells != null && fixedCells[i] >= 0 ? fixedCells[i] : mask;
+            {
+                // fixed as empty: obstacles (with dig only condition 2; rock and water are the model's to build into)
+                bool fixedEmpty = condInput != null && (dig ? condInput[i] == 2 : condInput[i] > 0);
+                x[i] = fixedEmpty ? empty : fixedCells != null && fixedCells[i] >= 0 ? fixedCells[i] : mask;
+            }
             int start = 0;
             for (int i = 0; i < cells; i++)
                 if (x[i] == mask)
@@ -272,7 +347,8 @@ namespace DiffusionMaps
                 for (int i = 0; i < cells; i++)
                     if (x[i] == mask)
                         maskedCount++;
-                float[] logits = Logits(x, (float)maskedCount / cells, condInput, densityInput, whole, edgeInput, qualityInput);
+                float[] logits = Logits(x, (float)maskedCount / cells, condInput, densityInput, whole, edgeInput, qualityInput,
+                    roomsInput, known);
                 double noiseScale = meta.sampler.confNoise * (1.0 - (k + 1.0) / stepCount);
 
                 for (int i = 0; i < cells; i++)
@@ -285,9 +361,14 @@ namespace DiffusionMaps
                     // log-softmax over classes of (logits + bias) / temperature, in float32 steps like the
                     // Python sampler, so near-ties in confidence order the same way
                     float max = float.NegativeInfinity;
+                    bool digCell = dig && digBias != 0f && condInput[i] == 1;
                     for (int c = 0; c < classes; c++)
                     {
-                        float l = (logits[c * cells + i] + bias[c]) / temperature;
+                        // the same order of float additions as the Python samplers: logit bias, then dig bias
+                        float l = logits[c * cells + i] + bias[c];
+                        if (digCell && c == empty)
+                            l += digBias;
+                        l /= temperature;
                         logp[c] = l;
                         if (l > max)
                             max = l;
@@ -355,6 +436,19 @@ namespace DiffusionMaps
 
         /// <summary>train/ort_reference.py REFERENCE_QUALITY (the best bucket).</summary>
         public const int ReferenceQuality = 3;
+
+        /// <summary>train/export_onnx.py REFERENCE_DIG_BIAS (Dig models).</summary>
+        public const float ReferenceDigBias = 1f;
+
+        /// <summary>train/export_onnx.py REFERENCE_ROOMS (HasRooms models).</summary>
+        public int[] ReferenceRooms()
+        {
+            var list = new List<string>();
+            foreach (var (type, count) in new[] { ("bedroom", 3), ("dining", 1), ("kitchen", 1), ("storage", 1), ("workshop", 1) })
+                for (int k = 0; k < count; k++)
+                    list.Add(type);
+            return RoomCounts(list);
+        }
 
         /// <summary>train/export_onnx.py reference_edge: the east side blocked (the reference scene's rock), the rest exposed.</summary>
         public static int[] ReferenceEdge()

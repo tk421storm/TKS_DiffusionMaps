@@ -10,7 +10,7 @@ namespace DiffusionMaps
         public static DiffusionMapsMod Instance { get; private set; }
 
         /// <summary>Models/&lt;name&gt;: v5 (64x64, edge and quality inputs, set v5_64_preview); v1 to v4 still load.</summary>
-        public const string ModelName = "v6_mdm";
+        public const string ModelName = "v8_mdm";
 
         public static DiffusionMapsSettings Settings { get; private set; }
 

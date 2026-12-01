@@ -33,6 +33,7 @@ def compute(cells, names, cond=None):
     wall, door = ids.get("wall", -1), ids.get("door", -1)
     fence, mounted, floor = ids.get("fence", -1), ids.get("wall_mounted", -1), ids.get("floor", -1)
     embrasure = ids.get("embrasure", -1)
+    empty_id = ids.get("empty", 0)
     room_ids = np.array([i for i, nm in names.items() if nm not in BASE], int)
     n = len(cells)
     out = {}
@@ -51,7 +52,7 @@ def compute(cells, names, cond=None):
     for i, c in enumerate(cells):
         wl = np.isin(c, [wall, door, fence, mounted, embrasure])
         if cond is not None:
-            wl |= cond[i] > 0
+            wl |= (cond[i] > 0) & (c == empty_id)      # v8: built obstacle cells (dug) are what was built
         p = np.pad(wl, 1)
         nbr = p[:-2, 1:-1].astype(int) + p[2:, 1:-1] + p[1:-1, :-2] + p[1:-1, 2:]
         blocks = np.isin(c, [wall, fence, mounted, embrasure])

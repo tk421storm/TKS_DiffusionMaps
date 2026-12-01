@@ -49,6 +49,13 @@ v7 options:
                     each unknown on its own (a brief may name only some). Evaluation also samples sample_n whole val
                     windows with their own counts and measures how closely the samples' rooms follow
                     (rooms_follow_eNNN.json), against the same windows sampled without counts.
+v8 options:
+  dig               true = cond 1 is the "before" obstacle layer (v8 sets): its cells are hidden and predicted like
+                    free ones, untouched obstacle counts in the loss as empty (diffusion.py); samples may dig
+  known_input       true = terrain-known flag input (sets with terrain_known); known_drop = share trained unknown.
+                    Evaluation samples rock windows with their own flag.
+  water_repeat      windows with at least water_min water cells (<set>/water.npz, train/water.py) appear this many
+                    times per epoch
   init_from         a checkpoint to start from (fine-tune): its EMA weights, matched by name and shape; new inputs
                     (edge, quality) start fresh. Optimizer and schedule start new.
   sample_adjust     logit adjustment for the evaluation samples (0.5 = as the exported model); 0 = raw model
@@ -100,6 +107,7 @@ DEFAULTS = {
     "quality_buckets": 0, "quality_drop": 0.2, "sample_quality": None, "init_from": None,
     "sample_adjust": 0.0, "forever": False, "cooldown": None,
     "room_cap": 0, "room_drop": 0.2, "room_cat_drop": 0.25,
+    "dig": False, "known_input": False, "known_drop": 0.1, "water_repeat": 1, "water_min": 32,
 }
 BOOT = 20      # resamples for the noise band and the real-subset floor of the distance-to-real chart
 
@@ -321,12 +329,23 @@ def main():
     if use_edge:
         train_set.set_edge(use_edge)
         val_set.set_edge(use_edge)
-    if use_whole:
-        train_set.set_repeat(cfg["whole_repeat"])
+    use_known = bool(cfg["known_input"])
+    if use_known and train_set.known is None:
+        raise SystemExit("known_input needs a set with terrain_known (v8 sets: tools/windows.py obstacle section)")
+    if use_known:
+        print(f"terrain known: train {int(train_set.known_np.sum())}, val {int(val_set.known_np.sum())} windows")
+    dig_empty = None
+    if use_whole or cfg["water_repeat"] > 1:
+        train_set.set_repeat(cfg["whole_repeat"] if use_whole else 1, cfg["water_repeat"], cfg["water_min"])
         print(f"whole-base windows: train {int(train_set.whole_np.sum())}, val {int(val_set.whole_np.sum())}; "
               f"each {cfg['whole_repeat']}x per epoch")
+        if cfg["water_repeat"] > 1:
+            print(f"water windows (>= {cfg['water_min']} water cells): train "
+                  f"{int((train_set.water_np >= cfg['water_min']).sum())}, each {cfg['water_repeat']}x per epoch; "
+                  f"epoch of {len(train_set)} windows")
     json.dump(cfg, open(os.path.join(out, "config.json"), "w"), indent=1)
     empty_id = next(i for i, nm in train_set.names.items() if nm == "empty")
+    dig_empty = empty_id if cfg["dig"] else None
     print(f"device {dev}; train {len(train_set)} / val {len(val_set)} windows; {C} categories")
     print("class weights:", {train_set.names[i]: round(float(w), 2) for i, w in enumerate(weights.tolist())})
 
@@ -407,7 +426,7 @@ def main():
         net.train()
         t0 = time.perf_counter()
         loss_sum = torch.zeros((), device=dev)
-        for step, (x0, lm, cond, dens, whole, edge, qual, rms) in enumerate(train_set.batches(cfg["batch"], gen), 1):
+        for step, (x0, lm, cond, dens, whole, edge, qual, rms, kn) in enumerate(train_set.batches(cfg["batch"], gen), 1):
             if step % 500 == 0:     # progress line (one sync per 500 steps), so a stall shows within minutes
                 print(f"  epoch {epoch} step {step}/{steps_per_epoch}  {time.perf_counter() - t0:.0f}s", flush=True)
             if use_cond and cfg["unbuildable_p"]:
@@ -432,9 +451,13 @@ def main():
                 drop = torch.rand(rms.shape[0], device=dev, generator=gen) < cfg["room_drop"]
                 drop = drop[:, None] | (torch.rand(rms.shape, device=dev, generator=gen) < cfg["room_cat_drop"])
                 rms = torch.where(drop, unknown, rms)
+            if use_known:
+                drop = torch.rand(kn.shape, device=dev, generator=gen) < cfg["known_drop"]
+                kn = torch.where(drop, torch.full_like(kn, 2), kn)
             loss = diffusion.masked_loss(net, x0, lm, weights, mask_token, gen,
                                          cond=cond if use_cond else None, density=dens, region=region,
-                                         whole=whole if use_whole else None, edge=edge, quality=qual, rooms=rms)
+                                         whole=whole if use_whole else None, edge=edge, quality=qual, rooms=rms,
+                                         known=kn if use_known else None, dig_empty=dig_empty)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(net.parameters(), cfg["grad_clip"])
@@ -450,7 +473,8 @@ def main():
                                   density=val_set.density, whole=val_set.whole if use_whole else None,
                                   chunk=cfg["batch"],
                                   edge=(lambda s: val_set.edge_grid(torch.arange(len(val_set.cells), device=dev)[s]))
-                                  if use_edge else None, quality=val_set.quality, rooms=val_set.rooms)
+                                  if use_edge else None, quality=val_set.quality, rooms=val_set.rooms,
+                                  known=val_set.known if use_known else None, dig_empty=dig_empty)
         val_loss = float(sum(v[0] for v in res.values()) / len(res))
         val_acc = {p: round(float(v[1]), 4) for p, v in res.items()}
         dt = time.perf_counter() - t0
@@ -508,13 +532,16 @@ def main():
                                                    all_exposed, qflag)
                 print("rooms follow: " + json.dumps(rec["rooms_follow"]), flush=True)
             if rock_idx is not None and len(rock_idx):
-                cond = val_set.cond[torch.from_numpy(rock_idx).to(dev)]
+                ridx = torch.from_numpy(rock_idx).to(dev)
+                cond = val_set.cond[ridx]
                 samples = diffusion.sample(ema, len(rock_idx), tuple(win), C, steps=cfg["sample_steps"],
                                            temperature=cfg["temperature"], conf_noise=cfg["conf_noise"],
                                            generator=g, device=dev, cond=cond, empty_id=empty_id,
                                            whole=flag(len(rock_idx)), logit_bias=sample_bias,
-                                           edge=val_set.edge_grid(torch.from_numpy(rock_idx).to(dev))
-                                           if use_edge else None, quality=qflag(len(rock_idx))).cpu().numpy()
+                                           edge=val_set.edge_grid(ridx) if use_edge else None,
+                                           quality=qflag(len(rock_idx)),
+                                           known=val_set.known[ridx] if use_known else None,
+                                           dig=bool(cfg["dig"])).cpu().numpy()
                 cnp = cond.cpu().numpy()
                 rock_m = metrics.compute(samples, train_set.names, cnp)
                 with open(os.path.join(out, f"samples_rock_{tag}.txt"), "w", encoding="utf-8") as f:

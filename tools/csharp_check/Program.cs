@@ -5,7 +5,7 @@ using System.IO;
 using System.Linq;
 using DiffusionMaps;
 
-// Usage (--model <name> picks Models/<name>, default v6_mdm, as the mod):
+// Usage (--model <name> picks Models/<name>, default v8_mdm, as the mod):
 //   LayoutCheck <mod root> [reference.txt]   deterministic sample vs the Python reference, plus timing
 //   LayoutCheck <mod root> repair [n]        generate n layouts per seed setting, measures before and after repair
 //   LayoutCheck <mod root> rock [n]          n layouts (2 mixed seeds) beside a wavy cliff: rock shell on and off (v1),
@@ -20,7 +20,7 @@ static class Program
     static int Main(string[] argv)
     {
         var list = argv.ToList();
-        string modelName = "v6_mdm";
+        string modelName = "v8_mdm";
         int at = list.IndexOf("--model");
         if (at >= 0)
         {
@@ -209,7 +209,8 @@ static class Program
         int[] grid = model.Sample(null, deterministic: true, cond: model.HasCondition ? LayoutModel.ReferenceScene(n) : null,
             density: model.HasDensity ? LayoutModel.ReferenceDensity : (int?)null,
             edgeLabels: model.HasEdge ? LayoutModel.ReferenceEdge() : null,
-            quality: model.HasQuality ? LayoutModel.ReferenceQuality : (int?)null);
+            quality: model.HasQuality ? LayoutModel.ReferenceQuality : (int?)null,
+            rooms: model.HasRooms ? model.ReferenceRooms() : null, digBias: model.Dig ? LayoutModel.ReferenceDigBias : 0f);
         string[] want = File.ReadAllLines(reference).Where(l => l.Length > 0).ToArray();
         int same = 0;
         for (int z = 0; z < n; z++)
@@ -308,15 +309,18 @@ static class Program
         int w = model.Size;
         int rockLost = 0, unreachable = 0;
         int problems = 0;
-        var settings = model.HasCondition
-            ? new[] { (false, 0), (false, 3), (false, 5) }
-            : new[] { (false, 0), (true, 0) };
-        foreach ((bool shell, int dig) in settings)
+        // dig models (v8): dig bias settings; older condition models: dig depth; v1: rock shell
+        var settings = model.Dig
+            ? new[] { (false, 0, -1f), (false, 0, 0f), (false, 0, GenerateOptions.DefaultDigBias), (false, 0, 1.5f) }
+            : model.HasCondition
+            ? new[] { (false, 0, 0f), (false, 3, 0f), (false, 5, 0f) }
+            : new[] { (false, 0, 0f), (true, 0, 0f) };
+        foreach ((bool shell, int dig, float digBias) in settings)
         {
-            string label = model.HasCondition ? $"dig depth {dig}" : $"rock shell {(shell ? "on" : "off")}";
+            string label = model.Dig ? $"dig bias {digBias:0.0}" : model.HasCondition ? $"dig depth {dig}" : $"rock shell {(shell ? "on" : "off")}";
             var rng = new Random(5);
             double rooms = 0, rockRooms = 0, built = 0;
-            int rockDoors = 0, seedsPlaced = 0, dug = 0;
+            int rockDoors = 0, seedsPlaced = 0, dug = 0, rockCells = 0;
             for (int i = 0; i < count; i++)
             {
                 double phase = rng.NextDouble() * 6;
@@ -324,8 +328,11 @@ static class Program
                 for (int z = 0; z < w; z++)
                     for (int x = 0; x < w; x++)
                         rock[z * w + x] = x > 32 + 4 * Math.Sin(z / 4.0 + phase);
-                var options = new GenerateOptions { seeds = 2, shape = SeedShape.Mixed, rockShell = shell, digDepth = dig };
+                var options = new GenerateOptions { seeds = 2, shape = SeedShape.Mixed, rockShell = shell, digDepth = dig, digBias = digBias };
                 GeneratedLayout layout = LayoutGenerator.Generate(model, cats, options, rng, rock: rock);
+                foreach (bool r in rock)
+                    if (r)
+                        rockCells++;
                 rooms += layout.after.rooms;
                 built += layout.after.wallLike;
                 rockDoors += layout.repairs.rockDoors;
@@ -361,7 +368,7 @@ static class Program
             }
             Console.WriteLine($"== {label}: {count} layouts: {built / count:F0} built wall-like cells, " +
                 $"{rooms / count:F1} rooms, {rockRooms / count:F1} rooms using rock, {rockDoors} doors mined through rock, " +
-                $"{dug / (double)count:F1} rock cells dug, {seedsPlaced} seeds placed");
+                $"{dug / (double)count:F1} rock cells dug ({100.0 * dug / Math.Max(1, rockCells):F1}% of the rock), {seedsPlaced} seeds placed");
         }
         Console.WriteLine(problems == 0 ? "rock check: ok"
             : $"rock check: {problems} problems ({rockLost} rock cells overwritten, {unreachable} rooms unreachable)");
